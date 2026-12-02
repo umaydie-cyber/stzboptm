@@ -1147,12 +1147,16 @@ export class BattleHero {
         return true;
     }
 
-    applyNoRecoverUntil(until, source) {
+    applyNoRecoverUntil(until, source, skill) {
         if (this.Storage.lianzhongSiegeImmunityUntil > this.Manger.Round) {
             this.Manger.Record.pushRecord(this, '的【敛众定气】免疫了本次围困', 1);
             return false;
         }
         if (this.tryChengyuDebuff('siege', source)) return false;
+        const type = skill?.type ?? 0;
+        if (this.State.noRecoverUntil <= this.Manger.Round) this.Storage.siegeBySourceType = {};
+        const siege = this.Storage.siegeBySourceType ??= { 0: this.State.noRecoverUntil || 0 };
+        siege[type] = Math.max(siege[type] || 0, until);
         this.State.noRecoverUntil = Math.max(this.State.noRecoverUntil || 0, until);
         return true;
     }
@@ -1905,11 +1909,18 @@ export class BattleHero {
         //TODO 后续添加 暴走 恐慌 妖术 燃烧 动摇 围困 时添加清除
     }
 
-    // 郝昭行动前净化自身有害效果，不按战法类型限制来源。
-    clearAllHarmfulEffects(skill) {
+    clearActiveDebuffs(skill) {
+        return this.clearAllHarmfulEffects(skill, [2, 3]);
+    }
+
+    clearAllHarmfulEffects(skill, sourceTypes = null) {
         let removed = 0;
+        const canRemove = type => !sourceTypes || sourceTypes.includes(type);
         for (const name of ['confusion', 'rage', 'activeLimit', 'attackLimit']) {
-            if (this.State[name]?.rounds > 0) {
+            const state = this.State[name];
+            const from = state?.from;
+            const type = from?.skill?.type ?? from?.hero?.Skills?.[from.skill]?.type;
+            if (state?.rounds > 0 && canRemove(type)) {
                 this.State[name] = { rounds: 0, from: { hero: null, skill: 0 } };
                 this.StateFlag[name] = false;
                 removed++;
@@ -1918,25 +1929,34 @@ export class BattleHero {
         for (const name of ['attackDamageSub', 'inteDamageSub', 'activeDamageSub',
             'beAttackDamageAdd', 'beInteDamageAdd', 'beActiveDamageAdd']) {
             for (const key of Object.keys(this.State[name])) {
-                if (this.State[name][key]) {
+                const state = this.State[name][key];
+                if (state && canRemove(state.from?.type)) {
                     this.State[name][key] = null;
                     removed++;
                 }
             }
         }
-        removed += Object.keys(this.State.continuousDamage).length;
-        this.State.continuousDamage = {};
-        if (this.State.noRecoverUntil > this.Manger.Round) {
-            this.State.noRecoverUntil = 0;
+        for (const [name, effect] of Object.entries(this.State.continuousDamage)) {
+            if (!canRemove(effect.skill?.type)) continue;
+            delete this.State.continuousDamage[name];
             removed++;
         }
-        if (this.State.wenfaSource) {
+        if (this.State.noRecoverUntil > this.Manger.Round) {
+            const siege = this.Storage.siegeBySourceType ?? { 0: this.State.noRecoverUntil };
+            for (const [type, until] of Object.entries(siege)) {
+                if (!canRemove(Number(type))) continue;
+                delete siege[type];
+                if (until > this.Manger.Round) removed++;
+            }
+            this.State.noRecoverUntil = Math.max(0, ...Object.values(siege));
+        }
+        if (this.State.wenfaSource && canRemove(3)) {
             this.State.wenfaSource = null;
             removed++;
         }
         for (const hooks of Object.values(this.HOOKS)) {
             for (const [tag, hook] of Object.entries(hooks)) {
-                if (hook.type !== 'debuff') continue;
+                if (hook.type !== 'debuff' || !canRemove(hook.skill?.type) || (sourceTypes && !hook.canClear)) continue;
                 hook.cleanup?.();
                 delete hooks[tag];
                 removed++;

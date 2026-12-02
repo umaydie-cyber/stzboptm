@@ -1077,12 +1077,14 @@ const addAllPoints = type => {
                 <div class="title">{{ ["","指挥","主动","追击","被动"][group.type] }}</div>
                 <div class="content">
                     <div class="skill" v-for="s in group.skills" :key="s.id" @click="saveSkill(s.id)">
-                        <div class="skill-container">
+                        <div class="skill-container" :title="s.awakened ? s.name : undefined">
                             <img :src="`/stzboptm/assets/ui/skill_${s.level === 'C' ? 'b' : s.level.toLowerCase()}.png`" alt="" class="skill-border">
                             <img :src="`/stzboptm/assets/ui/skill_${skilltypeclass[s.type - 1]}.png`" alt="" class="skill-type">
                             <div :class="`skill-name ${s.level.toLowerCase()}`">
-                                {{ s.name }}
-                            </div> 
+                                <span v-if="s.awakened" class="awakened-skill-name">{{ s.name.slice(0, -1) }}</span>
+                                <template v-else>{{ s.name }}</template>
+                            </div>
+                            <span v-if="s.awakened" class="awakening-badge">觉</span>
                         </div>
                     </div>
                 </div>
@@ -2316,6 +2318,21 @@ const addAllPoints = type => {
                             height: 70%;
                         }
 
+                        &>.awakening-badge {
+                            position: absolute;
+                            top: 12%;
+                            right: 10%;
+                            z-index: 3;
+                            padding: 3px 5px;
+                            border: 1px solid #e2c581;
+                            border-radius: 4px;
+                            background: #302519;
+                            color: #ffe2a0;
+                            font-size: clamp(14px, 1.35vw, 21px);
+                            font-weight: 700;
+                            line-height: 1;
+                        }
+
                         &>.skill-name {
                             width: 95%;
                             height: 20%;
@@ -2332,6 +2349,10 @@ const addAllPoints = type => {
                             z-index: 3;
                             bottom: -6%;
                             font-family: "FZLBJW";
+
+                            .awakened-skill-name {
+                                white-space: nowrap;
+                            }
 
                             &.s{
                                 background-image: url(/assets/ui/skill_s_b.png);

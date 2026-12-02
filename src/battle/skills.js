@@ -19,9 +19,9 @@ import { BattleHero } from "./battleHero";
 const DINGZUO_RECOVERY_DOUBLING_INT = 100;
 const WEIZHEN_DAMAGE_DOUBLING_SPEED = 400;
 
-function createWeizhenSkill(id, name, damageRate, baseBonus) {
+function createWeizhenSkill(id, name, damageRate, baseBonus, awakened = false) {
     return {
-        id, name, level: 'A', type: 2, target: 2, target_type: 'enemy', limit: 4, rate: 30, study: true,
+        id, name, awakened, level: 'A', type: 2, target: 2, target_type: 'enemy', limit: 4, rate: 30, study: true,
         desc: `使敌军群体陷入动摇，发动或受到普通攻击后产生逃兵（伤害率${damageRate}%），每名目标最多触发2次。使其受到的攻击伤害提高${baseBonus}%（受速度属性影响）。两种效果均持续2回合且无法被移除。张辽发动时，动摇伤害无视规避`,
         callskill(self, currentRate) {
             if (!getRandomBool(currentRate)) return false;
@@ -64,8 +64,8 @@ function applyDoubleAttackPreparation(target, skill) {
     return true;
 }
 
-function applyNoRecover(target, until, source) {
-    if (typeof target.applyNoRecoverUntil === 'function') return target.applyNoRecoverUntil(until, source);
+function applyNoRecover(target, until, source, skill) {
+    if (typeof target.applyNoRecoverUntil === 'function') return target.applyNoRecoverUntil(until, source, skill);
     target.State.noRecoverUntil = Math.max(target.State.noRecoverUntil || 0, until);
     return true;
 }
@@ -115,7 +115,7 @@ export const __SKILLS__ = [
             const { Manger: manager } = self;
             const allies = self.getTarget(this.limit, this.target, 2).filter(ally => skillSupportsArmy(this, ally.BisicArm));
             manager.Record.pushRecord(self, `发动【${this.name}】`);
-            for (const ally of allies) ally.clearAllHarmfulEffects(this);
+            for (const ally of allies) ally.clearActiveDebuffs(this);
 
             const [enemy] = self.getTarget(this.limit, 1);
             enemy?.beHurt(self, { type: 1, rate: 145 }, this);
@@ -241,7 +241,7 @@ export const __SKILLS__ = [
         }
     },
     createWeizhenSkill(1110, '威震逍遥', 125, 24),
-    createWeizhenSkill(1111, '威震逍遥觉', 159.7, 30.7),
+    createWeizhenSkill(1111, '威震逍遥觉', 159.7, 30.7, true),
     {
         id: 1109, name: '单骑救主',
         desc: '每次受到伤害后，使我军单体规避接下来受到的1次伤害，同时使敌方单体造成的所有伤害降低25.0%（受防御属性影响），持续1回合。最多触发7次。赵云发动时，战斗开始后前2回合免疫怯战',
@@ -289,7 +289,7 @@ export const __SKILLS__ = [
             const { Manger: manager } = self;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             const allies = self.getTarget(this.limit, this.target, 2);
-            for (const ally of allies) ally.clearAllHarmfulEffects(this);
+            for (const ally of allies) ally.clearActiveDebuffs(this);
             const baseRate = 85;
             const recovery = calcRecover(self, baseRate, baseRate / DINGZUO_RECOVERY_DOUBLING_INT, 2);
             for (const ally of allies) {
@@ -851,7 +851,7 @@ export const __SKILLS__ = [
                     if (!target || target.Arms <= 0 || target.Camp === ally.Camp) return;
                     const rate = ally.getRealSkillRate(40);
                     if (!getRandomBool(rate)) return;
-                    if (applyNoRecover(target, self.Manger.Round + 1, ally))
+                    if (applyNoRecover(target, self.Manger.Round + 1, ally, this))
                         self.Manger.Record.pushActionRecord(ally, target, `的【${this.name}】使`, '陷入围困，1回合内无法恢复兵力', 1);
                 }, this, self);
             }
@@ -1883,7 +1883,7 @@ export const __SKILLS__ = [
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
             self.getTarget(this.limit, this.target).forEach(enemy => {
                 enemy.clearActiveBuffs();
-                if (applyNoRecover(enemy, self.Manger.Round + 1, self))
+                if (applyNoRecover(enemy, self.Manger.Round + 1, self, this))
                     self.Manger.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, '无法恢复兵力，持续1回合', 1);
             });
             return true;
@@ -2680,7 +2680,7 @@ export const __SKILLS__ = [
             const alreadyBlocked = enemies.some(e => e.Arms > 0 && e.State.noRecoverUntil > self.Manger.Round);
             enemies.filter(e => e.Arms > 0).forEach(e => {
                 e.beHurt(self, { type: 2, rate: 153 }, this);
-                if (applyNoRecover(e, self.Manger.Round + 2, self))
+                if (applyNoRecover(e, self.Manger.Round + 2, self, this))
                     self.Manger.Record.pushRecord(e, '无法恢复兵力，持续2回合', 1);
             });
             if (alreadyBlocked) {
@@ -2922,7 +2922,7 @@ export const __SKILLS__ = [
                 self.getTarget(range, 2).forEach(target => {
                     target.beHurt(self, { type: 2, rate: clacSkillAdditionRate(230, 2.25, self.Attrs.int) }, this);
                     if (target.Arms > 0) {
-                        if (applyNoRecover(target, self.Manger.Round + 1, self))
+                        if (applyNoRecover(target, self.Manger.Round + 1, self, this))
                             self.Manger.Record.pushRecord(target, '无法恢复兵力，持续1回合', 1);
                     }
                 });
@@ -3116,7 +3116,7 @@ export const __SKILLS__ = [
             return self.addReadySkill(this, 1, () => {
                 const enemies = self.getTarget(this.limit, 3);
                 for (const enemy of enemies) {
-                    if (!enemy.tryQiqinDefense?.('控制', self) && applyNoRecover(enemy, self.Manger.Round + 2, self)) {
+                    if (!enemy.tryQiqinDefense?.('控制', self) && applyNoRecover(enemy, self.Manger.Round + 2, self, this)) {
                         self.Manger.Record.pushRecord(enemy, '受到【火烧连营】围困，持续1回合', 1);
                     }
                 }
@@ -3166,7 +3166,7 @@ export const __SKILLS__ = [
             self.Manger.Record.pushRecord(self, `的攻击发动【${this.name}】（策略伤害率 ${rate}%）`);
             target.beHurt(self, { type: 2, rate }, this);
             if (target.Arms > 0 && !target.tryQiqinDefense('控制', self) &&
-                applyNoRecover(target, self.Manger.Round + 2, self)) {
+                applyNoRecover(target, self.Manger.Round + 2, self, this)) {
                 self.Manger.Record.pushRecord(target, '陷入围困，2 回合内无法恢复兵力', 1);
             }
         }

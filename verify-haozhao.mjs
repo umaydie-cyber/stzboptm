@@ -18,14 +18,15 @@ try {
     const config = { id: hero.id, level: 40, up: 5, arms: 10000,
         extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 }, equipskill: [] };
     const haozhao = new BattleHero(config, 'blue', manager, 120);
+    const lvMeng = new BattleHero({ ...config, id: 1009 }, 'red', manager, 120);
     const originalDefense = haozhao.Attrs.def;
     const originalIntelligence = haozhao.Attrs.int;
     skill.callskill(haozhao);
     assert.equal(haozhao.Attrs.def, originalDefense + 100);
     assert.equal(haozhao.Attrs.int, originalIntelligence + 25);
 
-    haozhao.State.attackLimit = { rounds: 2, from: { hero: {}, skill: white } };
-    haozhao.State.activeLimit = { rounds: 2, from: { hero: {}, skill: gongqi } };
+    haozhao.State.attackLimit = { rounds: 2, from: { hero: lvMeng, skill: white } };
+    haozhao.State.activeLimit = { rounds: 2, from: { hero: lvMeng, skill: gongqi } };
     haozhao.State.continuousDamage['恐慌'] = { damage: 100 };
     haozhao.State.noRecoverUntil = 3;
     haozhao.addState('beAttackDamageAdd', 10, -1, gongqi, haozhao);

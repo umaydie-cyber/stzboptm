@@ -9,6 +9,7 @@ try {
     const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
     const { Record } = await vite.ssrLoadModule('/src/battle/record.js');
     const skill = __SKILLS__.find(item => item.name === '敛众定气');
+    const quhu = __SKILLS__.find(item => item.name === '驱虎吞狼');
     assert.deepEqual([skill.level, skill.type, skill.limit, skill.rate, skill.study], ['A', 2, 3, 40, true]);
     assert.equal(__SKILLS__.filter(item => item.id === skill.id).length, 1);
     const config = (id, equipped = 0) => ({ id, level: 40, up: 0, arms: 10000,
@@ -27,8 +28,8 @@ try {
         for (const ally of allies) {
             ally.Arms = 8000;
             ally.HurtArms = 2000;
-            ally.State.confusion.rounds = 1;
-            assert(ally.applyNoRecoverUntil(6, enemy));
+            ally.State.confusion = { rounds: 1, from: { hero: enemy, skill: quhu } };
+            assert(ally.applyNoRecoverUntil(6, enemy, quhu));
         }
         let roll = 0;
         Math.random = () => ++roll === 100 ? 0.40 : 0.99999;

@@ -24,7 +24,10 @@ try {
     const [farEnemy, , target] = enemies;
     manager.BlueTeam = { hero: [caster, infantry, archer] };
     manager.RedTeam = { hero: enemies };
-    for (const ally of manager.BlueTeam.hero) ally.State.attackLimit.rounds = 1;
+    const activeSource = { type: 2 };
+    for (const ally of manager.BlueTeam.hero) {
+        ally.State.attackLimit = { rounds: 1, from: { hero: farEnemy, skill: activeSource } };
+    }
     Math.random = () => 0.99;
     assert.equal(skill.callskill(caster, 35), false);
     assert.equal(caster.State.attackLimit.rounds, 1);
@@ -72,6 +75,40 @@ try {
     assert.equal(caster.Storage.quanjunAttackBonus.remaining, 2);
     caster.clearActiveBuffs();
     assert.equal(caster.Storage.quanjunAttackBonus, undefined);
+
+    const baiyi = __SKILLS__.find(item => item.name === '白衣渡江');
+    const quhu = __SKILLS__.find(item => item.name === '驱虎吞狼');
+    const hezong = __SKILLS__.find(item => item.name === '合纵连横');
+    const wenfa = __SKILLS__.find(item => item.name === '文伐');
+    const lvMeng = hero(1009, 'red');
+    const xunYu = hero(1016, 'red');
+    manager.RedTeam.hero = [lvMeng, xunYu];
+    for (const purify of [skill, __SKILLS__.find(item => item.name === '敛众定气')]) {
+        manager.Round = 1;
+        for (const ally of [caster, infantry, archer]) {
+            ally.clearAllHarmfulEffects(purify);
+            ally.Arms = 10000;
+        }
+        baiyi.callskill(lvMeng);
+        quhu.callskill(xunYu, 30);
+        wenfa.callskill(xunYu, caster);
+        caster.addState('attackDamageSub', 15, 2, { id: 9001, name: '被动减伤', type: 4 }, lvMeng);
+        assert.equal(caster.State.noRecoverUntil, 3);
+        assert.equal(infantry.State.noRecoverUntil, 3);
+        assert(infantry.applyNoRecoverUntil(2, lvMeng, hezong));
+        assert.equal(caster.State.wenfaSource, xunYu);
+        assert.equal(purify.callskill(caster, purify.rate), true);
+        assert.equal(caster.State.noRecoverUntil, 0);
+        assert.equal(infantry.State.noRecoverUntil, 2);
+        assert.equal(caster.State.wenfaSource, null);
+        assert.equal(caster.State.attackLimit.rounds, 2);
+        assert.equal(caster.State.attackDamageSub.passive.value, 15);
+        assert.equal(archer.State.noRecoverUntil, purify === skill ? 3 : 0);
+        manager.Round = 3;
+        const before = caster.Arms;
+        caster.callHook('行动时');
+        assert(caster.Arms < before, '白衣渡江的指挥伤害仍须结算');
+    }
     console.log('全军突击发动、净化顺序、兵种限制、六档谋略和逐将消耗验证通过');
 } finally {
     Math.random = originalRandom;
