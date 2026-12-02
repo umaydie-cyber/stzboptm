@@ -41,6 +41,7 @@ jobs:
       - run: node verify-hezonglianheng.mjs
       - run: node verify-dianwei.mjs
       - run: node verify-damage-labels.mjs
+      - run: node verify-sima-family-title.mjs
       - run: npm run build
       - uses: actions/upload-pages-artifact@v4
         with:

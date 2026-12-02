@@ -6,7 +6,8 @@ try {
   const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
   const { __SKILLS__ } = await vite.ssrLoadModule('/src/battle/skills.js');
   const messages = [];
-  const manager = { Round: 1, Over: false, Record: {
+  const manager = { Round: 1, Over: false, addStat() {}, Record: {
+    Records: messages,
     pushRecord: (...v) => messages.push(v), pushActionRecord: (...v) => messages.push(v)
   }, BlueTeam: { hero: [] }, RedTeam: { hero: [] } };
   const make = camp => new BattleHero({id: 1001, level: 50, up: 0, extraAttrsAlloc: {}, equipskill: []}, camp, manager, 100);

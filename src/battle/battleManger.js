@@ -5,6 +5,7 @@
 import { BattleHero } from "./battleHero";
 import { Record } from './record';
 import { WHITE_CLOAK_INFANTRY } from './infantryTypes';
+import { hasSimaFamilyTitle, simaFamilyTitle } from './teamTitles';
 import { keepTwoDecimal } from "../uilts";
 
 const BattleRound = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8];
@@ -148,6 +149,7 @@ export class BattleManger {
         this.applyTroopBonus(team);
         this.applyCampBonus(team, generalPlatformLevel);
         this.applyDongwuDaduDu(team);
+        this.applySimaFamilyTitle(team);
         this.applyFourCampSpecials(team);
     }
 
@@ -162,6 +164,17 @@ export class BattleManger {
             hero.Attrs.spd = keepTwoDecimal(hero.Attrs.spd + 19);
             hero.OriginAttrs.int = hero.Attrs.int;
             hero.OriginAttrs.spd = hero.Attrs.spd;
+        }
+    }
+
+    applySimaFamilyTitle(team){
+        team.simaFamilyTitle = hasSimaFamilyTitle(team.hero.map(hero => hero.Name));
+        if (!team.simaFamilyTitle) return;
+        for (const hero of team.hero) {
+            for (const [key, value] of Object.entries(simaFamilyTitle.bonuses)) {
+                hero.Attrs[key] = keepTwoDecimal(hero.Attrs[key] + value);
+                hero.OriginAttrs[key] = hero.Attrs[key];
+            }
         }
     }
 
@@ -242,7 +255,8 @@ export class BattleManger {
         team.generalPlatformLevel = Number.isFinite(parsedLevel)
             ? Math.max(0, Math.min(10, Math.round(parsedLevel)))
             : 10;
-        if (team.hero.some(hero => hero.SkillsOrder?.includes(1078))) {
+        const disabledBySkill = team.hero.some(hero => hero.SkillsOrder?.includes(1078));
+        if (disabledBySkill && !team.hero.some(hero => hero.CommandImmune)) {
             team.campBonus = { disabledBySkill: true };
             return;
         }
@@ -260,8 +274,9 @@ export class BattleManger {
         }
 
         const rate = (count === 3 ? 5 : 3) + team.generalPlatformLevel * 0.5;
-        team.campBonus = { camp, count, rate, affectedHeroes };
-        affectedHeroes.forEach(hero => this.addTeamAttributeBonus(hero, TEAM_ATTRS, rate));
+        const recipients = disabledBySkill ? affectedHeroes.filter(hero => hero.CommandImmune) : affectedHeroes;
+        team.campBonus = { camp, count, rate, affectedHeroes: recipients, ...(disabledBySkill && { disabledBySkill }) };
+        recipients.forEach(hero => this.addTeamAttributeBonus(hero, TEAM_ATTRS, rate));
     }
 
     getTroopBonusDescription(team){
@@ -273,7 +288,12 @@ export class BattleManger {
 
     getCampBonusDescription(team){
         const prefix = `阵营加成（点将台${team.generalPlatformLevel}级）`;
-        if (team.campBonus?.disabledBySkill) return `${prefix}：受【合纵连横】影响，未生效`;
+        if (team.campBonus?.disabledBySkill) {
+            const { affectedHeroes, rate } = team.campBonus;
+            return affectedHeroes?.length
+                ? `${prefix}：仅${affectedHeroes.map(hero => hero.Name).join('、')}获得全属性+${rate}%（免疫【合纵连横】）`
+                : `${prefix}：受【合纵连横】影响，未生效`;
+        }
         if (!team.campBonus) return `${prefix}：未触发（三名武将阵营均不同）`;
         const { camp, count, rate, affectedHeroes } = team.campBonus;
         const scope = count === 2 ? `（仅作用于${affectedHeroes.map(hero => hero.Name).join('、')}）` : '';
@@ -311,6 +331,7 @@ export class BattleManger {
         this.Record.pushSysRecord(this.getTroopBonusDescription(this.BlueTeam),1);
         this.Record.pushSysRecord(this.getCampBonusDescription(this.BlueTeam),1);
         if (this.BlueTeam.dongwuDaduDu) this.Record.pushSysRecord('称号【东吴大都督】：全队谋略+20、速度+19', 1);
+        if (this.BlueTeam.simaFamilyTitle) this.Record.pushSysRecord(simaFamilyTitle.label, 1);
         this.getFourCampDescriptions(this.BlueTeam).forEach(message => this.Record.pushSysRecord(message, 1));
         this.Record.pushSysRecord('【守方阵容】');
         [...this.RedTeam.hero].forEach(e=>{
@@ -319,6 +340,7 @@ export class BattleManger {
         this.Record.pushSysRecord(this.getTroopBonusDescription(this.RedTeam),1);
         this.Record.pushSysRecord(this.getCampBonusDescription(this.RedTeam),1);
         if (this.RedTeam.dongwuDaduDu) this.Record.pushSysRecord('称号【东吴大都督】：全队谋略+20、速度+19', 1);
+        if (this.RedTeam.simaFamilyTitle) this.Record.pushSysRecord(simaFamilyTitle.label, 1);
         this.getFourCampDescriptions(this.RedTeam).forEach(message => this.Record.pushSysRecord(message, 1));
 
         for (let index = 0; index < BattleRound.length; index++) {
@@ -399,6 +421,7 @@ export class BattleManger {
                         e.callCommandSkill()
                     }else{
                         if(this.Over)return;
+                        e.LastActionRound = this.Round;
                         e.Manger.Record.pushHeroRoundStart(e);
                         e.clearStateRounds();
                         if (e.Storage.budongrushan) e.clearAllHarmfulEffects(e.Storage.budongrushan);

@@ -3,7 +3,7 @@ import { __SKILLS__, BIRUI_ZHIQI_ID } from './battle/skills';
 import { effectiveArmy } from './battle/armys';
 import { infantryTypesForHero } from './battle/infantryTypes';
 import { INFANTRY_TRAIT_IDS } from './battle/infantryTraits';
-import { CAVALRY_TYPE_IDS } from './battle/cavalryTypes';
+import { cavalryTypesForHero } from './battle/cavalryTypes';
 import { CAVALRY_TRAIT_IDS } from './battle/cavalryTraits';
 import { BOW_TYPE_IDS } from './battle/bowTypes';
 import { BOW_TRAIT_IDS } from './battle/bowTraits';
@@ -47,7 +47,7 @@ export function validateBuild(build) {
                 !hero.infantryType || hero.infantryType === 'basic')))) {
             throw new Error('构筑中的步兵特性数据无效');
         }
-        if (hero.cavalryType != null && (!CAVALRY_TYPE_IDS.has(hero.cavalryType) ||
+        if (hero.cavalryType != null && (!cavalryTypesForHero(hero.id).some(type => type.id === hero.cavalryType) ||
             (army !== 3 && hero.cavalryType !== 'basic'))) {
             throw new Error('构筑中的骑兵兵种数据无效');
         }

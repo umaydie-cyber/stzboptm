@@ -525,5 +525,40 @@ export const __HEROS__ = [
         id: 1048, name: '关银屏', camp: 1, star: 5, cost: 30, army: 2, limit: 2, skill: 1114,
         attrs: { atk: 80, def: 84, int: 63, spd: 33, des: 15 },
         attrs_grow: { atk: 1.52, def: 1.85, int: 0.63, spd: 0.43, des: 1.17 }
+    },
+    {
+        id: 1049, name: '卫瓘', camp: 6, star: 5, cost: 30, army: 2, limit: 2, skill: 1120,
+        attrs: { atk: 88, def: 84, int: 85, spd: 52, des: 15 },
+        attrs_grow: { atk: 1.62, def: 1.55, int: 1.57, spd: 0.78, des: 1.35 }
+    },
+    {
+        id: 1050, name: '木鹿大王', camp: 5, star: 5, cost: 30, army: 3, limit: 3, skill: 1122, infantryConversion: 'tribal',
+        attrs: { atk: 82, def: 85, int: 83, spd: 75, des: 16 },
+        attrs_grow: { atk: 1.80, def: 1.86, int: 1.82, spd: 1.64, des: 1.44 }
+    },
+    {
+        id: 1051, name: 'SP姜维', camp: 1, star: 5, cost: 25, army: 1, limit: 3, skill: 1123,
+        attrs: { atk: 92, def: 89, int: 91, spd: 61, des: 9 },
+        attrs_grow: { atk: 1.61, def: 1.68, int: 1.21, spd: 0.82, des: 0.65 }
+    },
+    {
+        id: 1052, name: 'SP赵云', camp: 1, star: 5, cost: 35, army: 2, limit: 3, skill: 1124,
+        attrs: { atk: 101, def: 92, int: 78, spd: 65, des: 13 },
+        attrs_grow: { atk: 2.27, def: 2.23, int: 1.12, spd: 1.14, des: 1.38 }
+    },
+    {
+        id: 1053, name: '严颜', camp: 1, star: 5, cost: 30, army: 3, limit: 2, skill: 1125,
+        attrs: { atk: 83, def: 97, int: 68, spd: 84, des: 5 },
+        attrs_grow: { atk: 1.71, def: 2.14, int: 0.89, spd: 1.47, des: 0.39 }
+    },
+    {
+        id: 1054, name: '司马师', camp: 6, star: 5, cost: 30, army: 3, limit: 2, skill: 1126,
+        attrs: { atk: 78, def: 90, int: 94, spd: 85, des: 5 },
+        attrs_grow: { atk: 1.17, def: 1.66, int: 2.22, spd: 1.42, des: 0.45 }
+    },
+    {
+        id: 1055, name: '司马昭', camp: 6, star: 5, cost: 30, army: 3, limit: 2, skill: 1130,
+        attrs: { atk: 82, def: 83, int: 91, spd: 92, des: 5 },
+        attrs_grow: { atk: 1.23, def: 1.68, int: 1.99, spd: 1.54, des: 0.45 }
     }
 ]

@@ -4,8 +4,15 @@
 
 import { keepTwoDecimal, roundEightNine } from "../uilts";
 
+function applyChijieSnapshotStack(attacker, damageInfo, attribute) {
+    if (!attacker.Storage?.chijieZhenxi || damageInfo.skipChijieStack) return;
+    attacker.applyChijieStack(attribute);
+    damageInfo.chijieSnapshotRound = attacker.Manger.Round;
+}
+
 // 计算物理伤害
 export const clacAttackDamage = (attacker, target, damageInfo, skill) => {
+    applyChijieSnapshotStack(attacker, damageInfo, 'atk');
     let damageAddition = getDamageAddition(attacker, target, damageInfo, skill);
 
 
@@ -47,6 +54,7 @@ export const clacAttackDamage = (attacker, target, damageInfo, skill) => {
 
 // 计算策略伤害
 export const clacInteDamage = (attacker, target, damageInfo, skill) => {
+    applyChijieSnapshotStack(attacker, damageInfo, 'int');
     let damageAddition = getDamageAddition(attacker, target, damageInfo, skill);
 
     let DamageRate = damageInfo.rate * getLianweiWave(attacker);
@@ -70,6 +78,7 @@ export const clacInteDamage = (attacker, target, damageInfo, skill) => {
 
 // 计算燃烧/恐慌/妖术伤害
 export const clacInte2Damage = (attacker, target, damageInfo, skill) => {
+    applyChijieSnapshotStack(attacker, damageInfo, 'int');
     let damageAddition = getDamageAddition(attacker, target, damageInfo, skill);
 
     let DamageRate = damageInfo.rate * getLianweiWave(attacker);
@@ -207,7 +216,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     if (attacker.BowTraits?.includes('direct') && attacker.Manger.Round >= 1)
         special('弓兵·直射', 10 - 2 * Math.max(0, Math.abs(attacker.Index - target.Index) - 1), attacker);
     if (target.InfantryType === 'guard') special('禁卫', -6, target);
-    for (const { name, value } of damageInfo.whiteCloakReductions || []) special(name, value, target);
+    for (const { name, value, hero } of damageInfo.hitReductions || []) special(name, value, hero ?? target);
     if (target.CavalryType === 'iron') {
         const controls = ['confusion', 'rage', 'attackLimit', 'activeLimit']
             .filter(name => target.State[name]?.rounds > 0).length;
@@ -223,7 +232,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         if (attacker.Storage.chengjianStacks) special('乘间击隙', attacker.Storage.chengjianStacks * 15, attacker);
         const weizhen = target.Storage.weizhenAttackDamageTaken;
         if (weizhen?.expiresRound > target.Manger.Round) special(weizhen.skill.name, weizhen.value, weizhen.source);
-        if (target.Storage.yifudangguan && target.Posname === '前锋' &&
+        if (!target.CommandImmune && target.Storage.yifudangguan && target.Posname === '前锋' &&
             target.Manger.Round >= 1 && target.Manger.Round <= 2) {
             special('一夫当关', -(19 + target.Attrs.def * 0.38), target);
         }
@@ -639,6 +648,9 @@ function shuffleArray(array) {
 }
 
 export function getRandomBool(probability) {
+    if (Number.isFinite(probability) && !Number.isInteger(probability)) {
+        return Math.random() * 100 < probability;
+    }
     let results = [];
     for (let i = 0; i < 100; i++) {
         results.push(i < probability);

@@ -2,7 +2,7 @@ import { BOW_TYPES } from './bowTypes';
 import { BOW_TRAITS } from './bowTraits';
 import { INFANTRY_TYPES, infantryTypesForHero } from './infantryTypes';
 import { INFANTRY_TRAITS } from './infantryTraits';
-import { CAVALRY_TYPES } from './cavalryTypes';
+import { CAVALRY_TYPES, cavalryTypesForHero } from './cavalryTypes';
 import { CAVALRY_TRAITS } from './cavalryTraits';
 
 /**
@@ -38,16 +38,21 @@ export const ARMY_OPTIONS = {
 };
 
 export function effectiveArmy(hero, config) {
-    return hero?.bowConversion && config.bowType === hero.bowConversion ? 1 : hero?.army;
+    if (hero?.bowConversion && config.bowType === hero.bowConversion) return 1;
+    if (hero?.infantryConversion && config.infantryType === hero.infantryConversion) return 2;
+    return hero?.army;
 }
 
 export function armyTypesForHero(hero) {
     const options = ARMY_OPTIONS[hero?.army];
     if (!options) return [];
-    const types = hero.army === 2 ? infantryTypesForHero(hero.id) : options.types;
+    const types = { 2: infantryTypesForHero, 3: cavalryTypesForHero }[hero.army]?.(hero.id) ?? options.types;
     const choices = types.map(type => ({ ...type, army: hero.army }));
     if (hero.bowConversion) {
         choices.push({ ...BOW_TYPES.find(type => type.id === hero.bowConversion), army: 1 });
+    }
+    if (hero.infantryConversion) {
+        choices.push({ ...INFANTRY_TYPES.find(type => type.id === hero.infantryConversion), army: 2 });
     }
     return choices;
 }
