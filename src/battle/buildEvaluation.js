@@ -4,7 +4,8 @@ import { weightedEnvironmentScore } from './environmentScore';
 import { createHeroConfig, HERO_ATTRIBUTES, heroAttributePoints } from '../heroPool';
 import { BATTLE_METRICS, DEFAULT_EVALUATION_METRIC } from './statistics';
 import { treasureSpecs, treasureEvaluationVariants } from './treasures';
-import { ARMY_OPTIONS, armyEvaluationVariants } from './armyEvaluation';
+import { armyEvaluationVariants } from './armyEvaluation';
+import { ARMY_OPTIONS, effectiveArmy, withArmyChoice } from './armys';
 
 function replaceHero(current, { skill, config, extraAttrsAlloc }) {
     return {
@@ -42,13 +43,13 @@ function evaluationSlots(build, evaluation, heroPool) {
     if (evaluation === 'army') {
         return build.heros.flatMap((hero, heroIndex) => {
             const heroId = Number(hero.id);
-            const army = __HEROS__.find(item => item.id === heroId)?.army;
+            const army = effectiveArmy(__HEROS__.find(item => item.id === heroId), hero);
             const options = ARMY_OPTIONS[army];
             if (!options) return [];
             const id = hero[options.typeKey] || 'basic';
             const traits = id === 'basic' ? [] : hero[options.traitsKey] || [];
             const troops = { id, traits };
-            return [{ heroId, heroIndex, army, troops, candidates: armyEvaluationVariants(army, troops) }];
+            return [{ heroId, heroIndex, army, troops, candidates: armyEvaluationVariants(army, troops, heroId) }];
         });
     }
 
@@ -162,8 +163,7 @@ export function prepareBuildEvaluation({
             if (isTreasureEvaluation) {
                 heros[heroIndex] = { ...current, treasure: candidate };
             } else if (isArmyEvaluation) {
-                const { typeKey, traitsKey } = ARMY_OPTIONS[slot.army];
-                heros[heroIndex] = { ...current, [typeKey]: id, [traitsKey]: candidate.traits };
+                heros[heroIndex] = withArmyChoice(current, candidate);
             } else if (isHeroEvaluation) {
                 heros[heroIndex] = id === slot.heroId
                     ? { ...current, extraAttrsAlloc: candidate.extraAttrsAlloc }

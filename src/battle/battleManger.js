@@ -4,6 +4,7 @@
 
 import { BattleHero } from "./battleHero";
 import { Record } from './record';
+import { WHITE_CLOAK_INFANTRY } from './infantryTypes';
 import { keepTwoDecimal } from "../uilts";
 
 const BattleRound = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8];
@@ -502,9 +503,11 @@ export class BattleManger {
             [this.SortSpdHeros[i], this.SortSpdHeros[j]] = [this.SortSpdHeros[j], this.SortSpdHeros[i]];
         }
 
+        const actsFirst = hero => this.Round >= 1 && (this.Round <= hero.State.firstAction.rounds ||
+            (hero.InfantryType === WHITE_CLOAK_INFANTRY.id && this.Round <= WHITE_CLOAK_INFANTRY.firstActionRounds));
         this.SortSpdHeros.sort((a,b)=>{
-            let af = this.Round >= 1 && this.Round <= a.State.firstAction.rounds;
-            let bf = this.Round >= 1 && this.Round <= b.State.firstAction.rounds;
+            const af = actsFirst(a);
+            const bf = actsFirst(b);
             if(af == true && bf == false){
                 return -1;
             }else if(af == false && bf == true){

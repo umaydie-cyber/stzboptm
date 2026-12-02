@@ -382,7 +382,7 @@ export const __HEROS__ = [
         attrs_grow: { atk: 2.48, def: 1.94, int: 0.35, spd: 2.00, des: 0.27 }
     },
     {
-        id: 1020, name: "庞统", camp: 1, star: 5, cost: 30, army: 2, limit: 3, skill: 1040,
+        id: 1020, name: "庞统", camp: 1, star: 5, cost: 30, army: 2, limit: 3, skill: 1040, bowConversion: 'crossbow',
         attrs: { atk: 71, def: 98, int: 91, spd: 42, des: 20 },
         attrs_grow: { atk: 1.35, def: 2.15, int: 1.83, spd: 0.61, des: 1.74 }
     },
@@ -417,7 +417,7 @@ export const __HEROS__ = [
         attrs_grow: { atk: 0.66, def: 1.65, int: 2.18, spd: 0.88, des: 0.80 }
     },
     {
-        id: 1027, name: "黄盖", camp: 3, star: 5, cost: 30, army: 2, limit: 2, skill: 1071,
+        id: 1027, name: "黄盖", camp: 3, star: 5, cost: 30, army: 2, limit: 2, skill: 1071, bowConversion: 'deadly',
         attrs: { atk: 86, def: 80, int: 70, spd: 51, des: 18 },
         attrs_grow: { atk: 1.80, def: 2.16, int: 1.49, spd: 0.61, des: 1.19 }
     },

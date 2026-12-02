@@ -7,6 +7,11 @@ try {
     const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
     const { __HEROS__ } = await vite.ssrLoadModule('/src/battle/heros.js');
     const { validateBuild } = await vite.ssrLoadModule('/src/buildPresets.js');
+    const { WHITE_CLOAK_INFANTRY } = await vite.ssrLoadModule('/src/battle/infantryTypes.js');
+    const { armyEvaluationVariants } = await vite.ssrLoadModule('/src/battle/armyEvaluation.js');
+    const { BattleManger } = await vite.ssrLoadModule('/src/battle/battleManger.js');
+    const { Record } = await vite.ssrLoadModule('/src/battle/record.js');
+    const { sameRosterAndSpeed } = await vite.ssrLoadModule('/src/battle/environmentScore.js');
     const manager = { Round: 1 };
     const unit = (arm, infantryType = 'basic') => ({
         Name: '测试武将', BisicArm: arm, InfantryType: infantryType,
@@ -90,6 +95,53 @@ try {
     assert.deepEqual(validateBuild(build).heros[2].infantryTraits, ['defense', 'strategy']);
     build.heros[2].infantryTraits.push('sharp');
     assert.throws(() => validateBuild(build), /步兵特性/);
+
+    const whiteCloak = WHITE_CLOAK_INFANTRY.id;
+    const simayiConfig = { ...hero(1022), infantryType: whiteCloak, infantryTraits: ['defense', 'brave'] };
+    const whiteCloakBuild = { ...build, heros: [simayiConfig, hero(bow.id), hero(foot.id)] };
+    assert.deepEqual(validateBuild(whiteCloakBuild), whiteCloakBuild);
+    assert.throws(() => validateBuild({ ...whiteCloakBuild, heros: [
+        { ...simayiConfig, id: foot.id }, ...whiteCloakBuild.heros.slice(1)
+    ] }), /步兵兵种/);
+    const infantryAlternatives = id => armyEvaluationVariants(2, { id: 'basic', traits: [] }, id);
+    assert(infantryAlternatives(1022).some(option => option.id === whiteCloak));
+    assert(!infantryAlternatives(foot.id).some(option => option.id === whiteCloak));
+    const regularBuild = { ...whiteCloakBuild, heros: [
+        { ...simayiConfig, infantryType: 'basic', infantryTraits: [] }, ...whiteCloakBuild.heros.slice(1)
+    ] };
+    assert(!sameRosterAndSpeed(whiteCloakBuild, regularBuild));
+
+    const fight = { Round: 1, Over: false, CollectRecords: true, addStat() {} };
+    fight.Record = new Record(fight);
+    const simayi = new BattleHero({ ...simayiConfig, infantryTraits: [] }, 'blue', fight, 100);
+    const faster = new BattleHero(hero(foot.id), 'red', fight, 100);
+    faster.Attrs.spd = simayi.Attrs.spd + 100;
+    fight.BlueTeam = { hero: [simayi] };
+    fight.RedTeam = { hero: [faster] };
+    for (const [round, expected] of [[0, faster], [1, simayi], [2, simayi], [3, faster]]) {
+        fight.Round = round;
+        BattleManger.prototype.sortBattleHerosBySpd.call(fight);
+        assert.equal(fight.SortSpdHeros[0], expected);
+    }
+
+    const snapshotHit = round => {
+        fight.Round = round;
+        const arms = simayi.Arms;
+        simayi.beHurtByNum(faster, { type: 4, troopBaseDamage: 100, damageModifiers: { total: 0, entries: [] } }, null, 1100);
+        return arms - simayi.Arms;
+    };
+    simayi.Storage.evadeNextDamage = true;
+    assert.equal(snapshotHit(1), 0);
+    assert.equal(snapshotHit(1), 200);
+    assert(has(fight.Record.Records.at(-1).damageModifiers.entries, '白衣死士·蛰伏', -9999));
+    assert.equal(snapshotHit(2), 950);
+    assert(has(fight.Record.Records.at(-1).damageModifiers.entries, '白衣死士·奇袭', -15));
+    assert.equal(snapshotHit(3), 1100);
+    const unhurt = new BattleHero({ ...simayiConfig, infantryTraits: [] }, 'blue', fight, 100);
+    fight.BlueTeam.hero = [unhurt];
+    unhurt.beHurt(faster, { type: 2, rate: 100 });
+    assert(has(fight.Record.Records.at(-1).damageModifiers.entries, '白衣死士·蛰伏', -9999));
+    assert(!has(fight.Record.Records.at(-1).damageModifiers.entries, '白衣死士·奇袭', -15));
     console.log('Verified infantry traits, counter relationships, report entries, and build validation');
 } finally {
     await vite.close();

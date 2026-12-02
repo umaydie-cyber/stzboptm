@@ -36,7 +36,7 @@ const treasureForge = treasure => {
 const replacementKey = option => {
     if (option.allocation) return `${option.id}-${option.allocation.attribute}`;
     if (option.treasure) return `${option.id}-${option.treasure.forge}-${option.treasure[treasureSpecs[option.id].first]}`;
-    if (option.troops) return `${option.id}-${option.troops.traits.join('-')}`;
+    if (option.troops) return `${option.troops.army}-${option.id}-${option.troops.traits.join('-')}`;
     return option.id;
 };
 const troopType = (army, id) => ARMY_OPTIONS[army].types.find(type => type.id === id);
@@ -106,12 +106,14 @@ const improvement = (value, baseline) => {
                     :class="{ 'wide-card': hasSlotSpecificCandidates }" :title="`环境${metricLabel} ${scoreLabel(option.score)}`">
                     <img v-if="isHeroEvaluation" class="evaluation-camp" :src="campIcon(option.id)" alt="">
                     <img v-else-if="isTreasureEvaluation" class="evaluation-treasure" :src="treasureImageUrl(option.id)" alt="">
-                    <img v-else-if="isArmyEvaluation" class="evaluation-army" :src="troopType(slot.army, option.id).image" alt="">
+                    <template v-else-if="isArmyEvaluation">
+                        <img v-if="troopType(option.troops.army, option.id).image" class="evaluation-army" :src="troopType(option.troops.army, option.id).image" alt="">
+                    </template>
                     <span v-else class="evaluation-icon">
                         <img :src="icon(option.id, 'border')" alt="">
                         <img :src="icon(option.id, 'type')" alt="">
                     </span>
-                    <span v-if="isArmyEvaluation">{{ troopType(slot.army, option.id).name }}</span>
+                    <span v-if="isArmyEvaluation">{{ troopType(option.troops.army, option.id).name }}</span>
                     <span v-else>{{ isTreasureEvaluation ? treasureSpecs[option.id].name : candidateName(option.id) }}</span>
                     <template v-if="isHeroEvaluation">
                         <small>{{ option.id === slot.heroId ? '当前武将换加点' : armyName(option.id) }}</small>
@@ -121,7 +123,7 @@ const improvement = (value, baseline) => {
                         <small>{{ treasurePoints(option.treasure) }}</small>
                         <small>{{ treasureForge(option.treasure) }}</small>
                     </template>
-                    <small v-if="isArmyEvaluation">{{ troopTraits(slot.army, option.troops.traits) }}</small>
+                    <small v-if="isArmyEvaluation">{{ troopTraits(option.troops.army, option.troops.traits) }}</small>
                     <small v-if="hasSlotSpecificCandidates">{{ metricLabel }} {{ scoreLabel(option.score) }}</small>
                     <strong>{{ improvement(option.score, report.baseline) }}</strong>
                 </li>

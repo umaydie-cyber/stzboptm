@@ -1,5 +1,6 @@
 import { BattleHero } from './battleHero';
 import { BattleManger } from './battleManger';
+import { WHITE_CLOAK_INFANTRY } from './infantryTypes';
 import { battleMetrics, BATTLE_METRICS } from './statistics';
 
 // 使用战斗引擎的武将属性及队伍加成，读取开战时的速度，不运行随机对战。
@@ -22,17 +23,20 @@ export function teamSpeedProfile(build) {
     manager.applyCampBonus(team, build.generalPlatformLevel);
     return team.hero.map(hero => ({
         id: hero.Id,
+        army: hero.BisicArm,
         speed: hero.Attrs.spd,
+        whiteCloak: hero.InfantryType === WHITE_CLOAK_INFANTRY.id,
         firstRoundSpeed: hero.Attrs.spd + (team.fourCampLevels.swift === 10 ? 10 : 0) - (hero.InfantryType === 'heavy' ? 15 : 0)
-    })).sort((a, b) => a.id - b.id || a.speed - b.speed || a.firstRoundSpeed - b.firstRoundSpeed);
+    })).sort((a, b) => a.id - b.id || a.army - b.army || a.speed - b.speed || a.firstRoundSpeed - b.firstRoundSpeed || a.whiteCloak - b.whiteCloak);
 }
 
 export function sameRosterAndSpeed(build, opponent) {
     if (build.heros.length !== 3 || opponent.heros.length !== 3) return false;
     const own = teamSpeedProfile(build);
     const enemy = teamSpeedProfile(opponent);
-    return own.every((hero, index) => hero.id === enemy[index].id &&
-        hero.speed === enemy[index].speed && hero.firstRoundSpeed === enemy[index].firstRoundSpeed);
+    return own.every((hero, index) => hero.id === enemy[index].id && hero.army === enemy[index].army &&
+        hero.speed === enemy[index].speed && hero.firstRoundSpeed === enemy[index].firstRoundSpeed &&
+        hero.whiteCloak === enemy[index].whiteCloak);
 }
 export function matchupScore(totals, count) {
     if (!Number.isInteger(count) || count < 1) throw new Error('模拟场次无效');

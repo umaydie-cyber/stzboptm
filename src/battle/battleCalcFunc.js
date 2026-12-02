@@ -207,6 +207,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     if (attacker.BowTraits?.includes('direct') && attacker.Manger.Round >= 1)
         special('弓兵·直射', 10 - 2 * Math.max(0, Math.abs(attacker.Index - target.Index) - 1), attacker);
     if (target.InfantryType === 'guard') special('禁卫', -6, target);
+    for (const { name, value } of damageInfo.whiteCloakReductions || []) special(name, value, target);
     if (target.CavalryType === 'iron') {
         const controls = ['confusion', 'rage', 'attackLimit', 'activeLimit']
             .filter(name => target.State[name]?.rounds > 0).length;
@@ -539,6 +540,12 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     if (!damageInfo.ignoreQiqin && qiqin?.round === attacker.Manger.Round) special('七擒七纵', -qiqin.value, qiqin.source);
     if (damageInfo.jianzuReduction) special('健卒不殆', -50, target);
     if (type === 1 && damageInfo.isBasicAttack && !damageInfo.isSplitAttack && attacker.Storage.henge) special('横轭', 50);
+    for (const effect of attacker.Storage.biruiZhiqiReductions || []) {
+        if (effect.stacks > 0) special('避锐治气', -effect.stacks * 10, effect.source);
+    }
+    if (damageInfo.danqiReduction) {
+        special('单骑救主', -damageInfo.danqiReduction.value, damageInfo.danqiReduction.source);
+    }
 
     if (value < 10) entries.push({ name: '增减伤下限', hero: '', value: 10 - value });
     if (value < 10) value = 10;

@@ -1,6 +1,7 @@
 import { __HEROS__ } from './battle/heros';
-import { __SKILLS__ } from './battle/skills';
-import { INFANTRY_TYPE_IDS } from './battle/infantryTypes';
+import { __SKILLS__, BIRUI_ZHIQI_ID } from './battle/skills';
+import { effectiveArmy } from './battle/armys';
+import { infantryTypesForHero } from './battle/infantryTypes';
 import { INFANTRY_TRAIT_IDS } from './battle/infantryTraits';
 import { CAVALRY_TYPE_IDS } from './battle/cavalryTypes';
 import { CAVALRY_TRAIT_IDS } from './battle/cavalryTraits';
@@ -34,41 +35,47 @@ export function validateBuild(build) {
         if (hero.treasure != null && (!plain(hero.treasure) || typeof hero.treasure.id !== 'string')) {
             throw new Error('构筑中的宝物数据无效');
         }
-        if (hero.infantryType != null && (!INFANTRY_TYPE_IDS.has(hero.infantryType) ||
-            (__HEROS__.find(item => item.id === Number(hero.id))?.army !== 2 && hero.infantryType !== 'basic'))) {
+        const army = effectiveArmy(__HEROS__.find(item => item.id === Number(hero.id)), hero);
+        if (hero.infantryType != null && (!infantryTypesForHero(hero.id).some(type => type.id === hero.infantryType) ||
+            (army !== 2 && hero.infantryType !== 'basic'))) {
             throw new Error('构筑中的步兵兵种数据无效');
         }
         if (hero.infantryTraits != null && (!Array.isArray(hero.infantryTraits) || hero.infantryTraits.length > 2 ||
             new Set(hero.infantryTraits).size !== hero.infantryTraits.length ||
             hero.infantryTraits.some(id => !INFANTRY_TRAIT_IDS.has(id)) ||
-            (hero.infantryTraits.length > 0 && (__HEROS__.find(item => item.id === Number(hero.id))?.army !== 2 ||
+            (hero.infantryTraits.length > 0 && (army !== 2 ||
                 !hero.infantryType || hero.infantryType === 'basic')))) {
             throw new Error('构筑中的步兵特性数据无效');
         }
         if (hero.cavalryType != null && (!CAVALRY_TYPE_IDS.has(hero.cavalryType) ||
-            (__HEROS__.find(item => item.id === Number(hero.id))?.army !== 3 && hero.cavalryType !== 'basic'))) {
+            (army !== 3 && hero.cavalryType !== 'basic'))) {
             throw new Error('构筑中的骑兵兵种数据无效');
         }
         if (hero.cavalryTraits != null && (!Array.isArray(hero.cavalryTraits) || hero.cavalryTraits.length > 2 ||
             new Set(hero.cavalryTraits).size !== hero.cavalryTraits.length ||
             hero.cavalryTraits.some(id => !CAVALRY_TRAIT_IDS.has(id)) ||
-            (hero.cavalryTraits.length > 0 && (__HEROS__.find(item => item.id === Number(hero.id))?.army !== 3 ||
+            (hero.cavalryTraits.length > 0 && (army !== 3 ||
                 !hero.cavalryType || hero.cavalryType === 'basic')))) {
             throw new Error('构筑中的骑兵特性数据无效');
         }
         if (hero.bowType != null && (!BOW_TYPE_IDS.has(hero.bowType) ||
-            (__HEROS__.find(item => item.id === Number(hero.id))?.army !== 1 && hero.bowType !== 'basic'))) {
+            (army !== 1 && hero.bowType !== 'basic'))) {
             throw new Error('构筑中的弓兵兵种数据无效');
         }
         if (hero.bowTraits != null && (!Array.isArray(hero.bowTraits) || hero.bowTraits.length > 2 ||
             new Set(hero.bowTraits).size !== hero.bowTraits.length ||
             hero.bowTraits.some(id => !BOW_TRAIT_IDS.has(id)) ||
-            (hero.bowTraits.length > 0 && (__HEROS__.find(item => item.id === Number(hero.id))?.army !== 1 ||
+            (hero.bowTraits.length > 0 && (army !== 1 ||
                 !hero.bowType || hero.bowType === 'basic')))) {
             throw new Error('构筑中的弓兵特性数据无效');
         }
     }
-    return JSON.parse(JSON.stringify(build));
+    const copy = JSON.parse(JSON.stringify(build));
+    for (const hero of copy.heros) {
+        // 旧配置的携带槽里，1105 指的是当时可学习的避锐治气。
+        hero.equipskill = hero.equipskill.map(id => Number(id) === 1105 ? BIRUI_ZHIQI_ID : id);
+    }
+    return copy;
 }
 
 export function parseBuildPresets(text) {

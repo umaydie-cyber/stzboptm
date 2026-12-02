@@ -8,6 +8,9 @@ try {
     const { BattleManger } = await vite.ssrLoadModule('/src/battle/battleManger.js');
     const { getDamageAddition } = await vite.ssrLoadModule('/src/battle/battleCalcFunc.js');
     const { validateBuild } = await vite.ssrLoadModule('/src/buildPresets.js');
+    const { armyTypesForHero, withArmyChoice } = await vite.ssrLoadModule('/src/battle/armys.js');
+    const { prepareBuildEvaluation } = await vite.ssrLoadModule('/src/battle/buildEvaluation.js');
+    const { sameRosterAndSpeed } = await vite.ssrLoadModule('/src/battle/environmentScore.js');
     const bow = __HEROS__.find(hero => hero.army === 1);
     const horse = __HEROS__.find(hero => hero.army === 3);
     const config = (id, bowType = 'basic') => ({ id, bowType, level: 40, up: 5, arms: 10000,
@@ -100,6 +103,37 @@ try {
     build.heros[0].bowTraits.pop();
     build.heros[2].bowType = 'crossbow';
     assert.throws(() => validateBuild(build), /弓兵兵种/);
+
+    const original = { ...build, heros: [config(1027), config(1020), config(horse.id)] };
+    const converted = { ...original, heros: original.heros.map((heroConfig, index) => {
+        if (index === 2) return heroConfig;
+        const choices = armyTypesForHero(__HEROS__.find(hero => hero.id === heroConfig.id));
+        const bowChoices = choices.filter(choice => choice.army === 1);
+        assert.deepEqual(bowChoices.map(choice => choice.id), [index === 0 ? 'deadly' : 'crossbow']);
+        const heavy = withArmyChoice(heroConfig, { army: 2, id: 'heavy', traits: ['defense', 'brave'] });
+        const changed = withArmyChoice(heavy, { ...bowChoices[0], traits: ['terrain', 'detour'] });
+        assert.deepEqual(changed.infantryTraits, []);
+        assert.deepEqual(withArmyChoice(changed, { army: 2, id: 'basic' }).bowTraits, []);
+        return changed;
+    }) };
+    assert.deepEqual(validateBuild(converted), converted);
+    const wrongConversion = { ...converted, heros: [{ ...converted.heros[0], bowType: 'crossbow' }, ...converted.heros.slice(1)] };
+    assert.throws(() => validateBuild(wrongConversion), /弓兵兵种/);
+    const huanggai = new BattleHero(converted.heros[0], 'blue', battle, 100);
+    const pangtong = new BattleHero(converted.heros[1], 'blue', battle, 100);
+    assert.deepEqual([huanggai.BisicArm, pangtong.BisicArm], [1, 1]);
+    assert.equal(huanggai.BasicLimit, 1);
+    assert.equal(huanggai.Attrs.int, new BattleHero(original.heros[0], 'blue', battle, 100).Attrs.int + 18);
+    const convertedDamage = { type: 2 };
+    getDamageAddition(pangtong, target, convertedDamage);
+    assert(convertedDamage.damageModifiers.entries.some(entry => entry.name === '弩兵' && entry.value === 8));
+    assert(!sameRosterAndSpeed(original, converted));
+
+    const plan = prepareBuildEvaluation({ build: original, opponents: [{ build: converted, weight: 1 }],
+        evaluation: 'army', battlesPerOpponent: 1 });
+    const evaluated = Array.from({ length: plan.jobCount }, (_, index) => plan.getBuild(index));
+    assert(evaluated.some(item => item.heros[0].bowType === 'deadly' && validateBuild(item)));
+    assert(evaluated.some(item => item.heros[1].bowType === 'crossbow' && validateBuild(item)));
     console.log('Verified bow range, first action, attributes, damage report, and build validation');
 } finally {
     await vite.close();

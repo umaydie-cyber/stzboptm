@@ -86,7 +86,7 @@ function describeChange(slot, option, build) {
         case 'treasure':
             return { position, before: treasureLabel(slot.treasure), after: treasureLabel(option.treasure) };
         case 'army':
-            return { position, before: troopLabel(slot.army, slot.troops), after: troopLabel(slot.army, option.troops) };
+            return { position, before: troopLabel(slot.army, slot.troops), after: troopLabel(option.troops.army, option.troops) };
         default:
             return { position: `${position} · 战法 ${slot.slotIndex + 1}`, before: skillName(slot.skillId), after: skillName(option.id) };
     }

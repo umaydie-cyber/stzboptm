@@ -3,8 +3,9 @@
  */
 
 import { __HEROS__ } from "./heros";
-import { __ARMS__ as ARMS } from "./armys";
+import { effectiveArmy } from './armys';
 import { __SKILLS__ } from "./skills"
+import { WHITE_CLOAK_INFANTRY } from './infantryTypes';
 import { keepTwoDecimal, makeSkillTag, roundEightNine } from "../uilts"
 import { clacAttackDamage, getRandomBool, clacInteDamage, clacInte2Damage, getDamageAddition, calcRecover, clacSkillAdditionRate } from "./battleCalcFunc"
 
@@ -29,6 +30,7 @@ export class BattleHero {
 
         this.HOOKS = {
             ON_HURT: {}, //受击时执行堆
+            AFTER_HURT: {},
             BEFORE_BASEATK: {}, //普通攻击前执行堆
             AFTER_BASEATK: {}, //普通攻击后执行堆
             ON_ACTION: {}, //行动时
@@ -238,6 +240,11 @@ export class BattleHero {
         // 统一拦截直接赋值的混乱、暴走、怯战与犹豫状态。
         this.State = new Proxy(this.State, {
             set: (states, name, value) => {
+                if (name === 'attackLimit' && value?.rounds > 0 &&
+                    this.Manger.Round <= this.Storage.danqiAttackLimitImmuneUntil) {
+                    this.Manger.Record.pushRecord(this, '的【单骑救主】免疫怯战', 1);
+                    return true;
+                }
                 if (['confusion', 'rage', 'attackLimit', 'activeLimit', 'taunt'].includes(name) && value?.rounds > 0 &&
                     this.tryChengyuDebuff('defense', value.from?.hero)) return true;
                 if (['confusion', 'rage', 'attackLimit'].includes(name) && value?.rounds > 0 &&
@@ -348,15 +355,17 @@ export class BattleHero {
         this.Animation = config?.animation == true;
         // this.Camp = ['蜀', '魏', '吴', '汉', '群','晋'][hero.camp-1]
         this.Camp = hero.camp;
-        this.BowType = hero.army === 1 ? (config.bowType || 'basic') : 'basic';
-        this.BowTraits = hero.army === 1 && this.BowType !== 'basic' ? (config.bowTraits || []).slice(0, 2) : [];
+        this.BisicArm = effectiveArmy(hero, config);
+        this.BowType = this.BisicArm === 1 ? (config.bowType || 'basic') : 'basic';
+        this.BowTraits = this.BisicArm === 1 && this.BowType !== 'basic' ? (config.bowTraits || []).slice(0, 2) : [];
         const bowRange = this.BowType === 'longbow' ? 1 : this.BowType === 'deadly' ? -1 : 0;
         this.BasicLimit = hero.limit + bowRange;
-        this.BisicArm = hero.army;
-        this.InfantryType = hero.army === 2 ? (config.infantryType || 'basic') : 'basic';
-        this.InfantryTraits = hero.army === 2 && this.InfantryType !== 'basic' ? (config.infantryTraits || []).slice(0, 2) : [];
-        this.CavalryType = hero.army === 3 ? (config.cavalryType || 'basic') : 'basic';
-        this.CavalryTraits = hero.army === 3 && this.CavalryType !== 'basic' ? (config.cavalryTraits || []).slice(0, 2) : [];
+        const infantryType = config.infantryType || 'basic';
+        const canUseInfantryType = infantryType !== WHITE_CLOAK_INFANTRY.id || hero.id === WHITE_CLOAK_INFANTRY.heroId;
+        this.InfantryType = this.BisicArm === 2 && canUseInfantryType ? infantryType : 'basic';
+        this.InfantryTraits = this.InfantryType !== 'basic' ? (config.infantryTraits || []).slice(0, 2) : [];
+        this.CavalryType = this.BisicArm === 3 ? (config.cavalryType || 'basic') : 'basic';
+        this.CavalryTraits = this.CavalryType !== 'basic' ? (config.cavalryTraits || []).slice(0, 2) : [];
         this.Skill = hero.skill;
         this.CommandPriority = hero.commandPriority || 0;
         this.Level = level;
@@ -1119,6 +1128,10 @@ export class BattleHero {
     }
 
     applyNoRecoverUntil(until, source) {
+        if (this.Storage.lianzhongSiegeImmunityUntil > this.Manger.Round) {
+            this.Manger.Record.pushRecord(this, '的【敛众定气】免疫了本次围困', 1);
+            return false;
+        }
         if (this.tryChengyuDebuff('siege', source)) return false;
         this.State.noRecoverUntil = Math.max(this.State.noRecoverUntil || 0, until);
         return true;
@@ -1182,6 +1195,7 @@ export class BattleHero {
         this.Manger.addStat(source, skill, loss, 0);
         this.Manger.Record.pushRecord(this, `受到【玉玺】伤害，损失 ${loss} 兵力(${this.Arms})`, 1);
         if (this.Posname === '大营' && this.Arms === 0) this.Manger.Over = true;
+        if (loss > 0) this.callHook('实际受伤后', loss);
     }
 
     //受到伤害
@@ -1252,6 +1266,11 @@ export class BattleHero {
             this.Manger.Record.pushRecord(this, '规避了本次伤害', 1);
             return;
         }
+        if (this.Storage.danqiEvasion && !damageInfo.ignoreEvasion) {
+            this.Storage.danqiEvasion = false;
+            this.Manger.Record.pushRecord(this, '的【单骑救主】规避了本次伤害', 1);
+            return;
+        }
         if (this.Storage.daluEvadeNextDamage && !damageInfo.ignoreEvasion) {
             this.Storage.daluEvadeNextDamage = false;
             this.Manger.Record.pushRecord(this, '的【大橹·避险】规避了本次伤害', 1);
@@ -1285,10 +1304,22 @@ export class BattleHero {
         const shengbingBonus = skill?.type === 2 && skill.id === attacker.Skill
             ? (attacker.Storage.shengbingStacks || 0) * 15 : 0;
         const wenfaSource = damageInfo.type === 2 ? this.State.wenfaSource : null;
+        const danqi = attacker.Storage.danqiDamageReduction;
+        const danqiReduction = danqi?.round === this.Manger.Round ? danqi : null;
+        const whiteCloakReductions = [];
+        const whiteCloakHit = this.InfantryType === WHITE_CLOAK_INFANTRY.id && this.Manger.Round >= 1 &&
+            [1, 2, 4].includes(damageInfo.type);
+        const firstWhiteCloakHit = whiteCloakHit && !this.Storage.whiteCloakFirstHitTaken;
+        if (whiteCloakHit && this.Manger.Round <= WHITE_CLOAK_INFANTRY.firstActionRounds) {
+            whiteCloakReductions.push(WHITE_CLOAK_INFANTRY.raidReduction);
+        }
+        if (firstWhiteCloakHit) whiteCloakReductions.push(WHITE_CLOAK_INFANTRY.ambushReduction);
         const resolvedInfo = { ...damageInfo, ...(reduceThisHit ? { jianzuReduction: true } : {}),
             treasureJishiReductions: jishiReductions, xinghanBuquReduction: buquReduction,
             xinghanWeishiReduction: weishiReduction, taieFirstReduction, panzhenReduction, jixianReduction,
             shengbingBonus: num == null ? shengbingBonus : 0,
+            danqiReduction: num == null ? danqiReduction : null,
+            whiteCloakReductions: num == null ? whiteCloakReductions : null,
             wenfaSource: num == null ? wenfaSource : null };
         const qiqinActive = attacker.Storage.qiqinAllDamageSub?.round === this.Manger.Round;
         const qiqinInSnapshot = damageInfo.damageModifiers?.entries?.some(entry => entry.name === '七擒七纵');
@@ -1358,13 +1389,14 @@ export class BattleHero {
             }
         }
 
-        // 一次性增伤在命中时加入预先计算的伤害快照。
+        // 命中时才生效的增减伤使用快照的兵力基础伤害和增减伤区。
         const snapshotWenfa = num != null && !wenfaAppliedToSnapshot ? wenfaSource : null;
-        if (num != null && (shengbingBonus || snapshotWenfa) && [1, 2, 4].includes(damageInfo.type)) {
+        if (num != null && (shengbingBonus || snapshotWenfa || danqiReduction || whiteCloakReductions.length) && [1, 2, 4].includes(damageInfo.type)) {
             const modifiers = resolvedInfo.damageModifiers;
             const floor = modifiers.entries.find(entry => entry.name === '增减伤下限')?.value || 0;
             const before = 100 + modifiers.total;
-            const added = shengbingBonus + (snapshotWenfa ? 20 : 0);
+            const added = shengbingBonus + (snapshotWenfa ? 20 : 0) - (danqiReduction?.value || 0) +
+                whiteCloakReductions.reduce((sum, reduction) => sum + reduction.value, 0);
             const after = Math.max(10, before - floor + added);
             const base = damageInfo.troopBaseDamage ?? (damageInfo.type === 1
                 ? attacker.Arms * 373 / (7700 + attacker.Arms)
@@ -1373,6 +1405,8 @@ export class BattleHero {
             const entries = modifiers.entries.filter(entry => entry.name !== '增减伤下限');
             if (shengbingBonus) entries.push({ name: '胜兵求战', hero: attacker.Name, value: shengbingBonus });
             if (snapshotWenfa) entries.push({ name: '文伐', hero: snapshotWenfa.Name, value: 20 });
+            if (danqiReduction) entries.push({ name: '单骑救主', hero: danqiReduction.source.Name, value: -danqiReduction.value });
+            for (const reduction of whiteCloakReductions) entries.push({ ...reduction, hero: this.Name });
             const newFloor = after - (before - floor + added);
             if (newFloor) entries.push({ name: '增减伤下限', hero: '', value: newFloor });
             resolvedInfo.damageModifiers = { total: after - 100, entries };
@@ -1422,6 +1456,7 @@ export class BattleHero {
             this.Manger.addStat(attacker, skill, loss, 0);
             this.Manger.Record.pushRecord(ally, `的【雅虑适时·同心】分担${[1, 3].includes(damageInfo.type) ? '攻击' : '策略'}伤害，损失 ${loss} 兵力(${ally.Arms})（不受增减伤影响，不再分摊）`, 1);
             if (ally.Posname === '大营' && ally.Arms <= 0) this.Manger.Over = true;
+            ally.callHook('实际受伤后', loss);
         }
         if (realDamage > 0 && attacker.InfantryTraits?.includes('strategy') &&
             [2, 4].includes(damageInfo.type) && attacker.Manger.Round >= 3 &&
@@ -1439,6 +1474,7 @@ export class BattleHero {
         }
         if (realDamage > 0 && panzhenReduction) panzhen[panzhenKind] = true;
         if (realDamage > 0 && jixianReduction) jixianFront.used = true;
+        if (realDamage > 0 && firstWhiteCloakHit) this.Storage.whiteCloakFirstHitTaken = true;
         if (realDamage > 0 && this.Storage.madaiDefenseStacks) this.Storage.madaiDefenseStacks = 0;
         if (realDamage > 0 && attacker.Treasure?.id === 'chengying' && [2, 4].includes(damageInfo.type) &&
             this.Manger.Round >= 1 && (attacker.Storage.chengyingStrategyHits || 0) < 2) {
@@ -1510,7 +1546,8 @@ export class BattleHero {
         }
 
         // 反击是普通攻击类型伤害，但不再次触发受击事件或反击链。
-        if (!damageInfo.isCounterattack) this.callHook('受伤时', attacker, damageInfo, skill, realDamage);
+        if (!damageInfo.isCounterattack) this.callHook('受伤时', attacker, resolvedInfo, skill, realDamage);
+        if (realDamage > 0) this.callHook('实际受伤后', realDamage);
         if (this.Storage.jianzuBudai && damageInfo.isBasicAttack && !damageInfo.isSplitAttack && !damageInfo.isCounterattack &&
             !(['fenran', 'shaofu', 'qi', 'qulu', 'zhengjiaoqiang'].includes(attacker.Treasure?.id) && attacker.Treasure.forge === 'qiangji' &&
                 this.Manger.Round >= 1 && this.Manger.Round <= attacker.Treasure.forgeValue) &&
@@ -1968,6 +2005,9 @@ export class BattleHero {
         switch (on) {
             case "受伤时":
                 obj = this.HOOKS.ON_HURT;
+                break;
+            case '实际受伤后':
+                obj = this.HOOKS.AFTER_HURT;
                 break;
             case "普攻前":
                 obj = this.HOOKS.BEFORE_BASEATK;

@@ -16,6 +16,8 @@ import { clacAttackDamage, getRandomBool, calcRecover, calcDefenseRecover, getRa
 import { keepTwoDecimal, makeSkillTag } from "../uilts";
 import { BattleHero } from "./battleHero";
 
+const DINGZUO_RECOVERY_DOUBLING_INT = 100;
+
 function applyDoubleAttackPreparation(target, skill) {
     const current = target.Storage.doubleAttackPreparation;
     if (current) {
@@ -62,7 +64,110 @@ const HENEI_DERIVED = [
 ];
 
 
+export const BIRUI_ZHIQI_ID = 1107;
+
 export const __SKILLS__ = [
+    {
+        id: 1109, name: '单骑救主',
+        desc: '每次受到伤害后，使我军单体规避接下来受到的1次伤害，同时使敌方单体造成的所有伤害降低25.0%（受防御属性影响），持续1回合。最多触发7次。赵云发动时，战斗开始后前2回合免疫怯战',
+        level: 'A', type: 1, target: 1, target_type: 'self', limit: 5, rate: '--', study: true,
+        callskill: function (self) {
+            const { Manger: manager } = self;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            if (['赵云', 'SP赵云', 'XP赵云'].includes(self.Name)) {
+                self.Storage.danqiAttackLimitImmuneUntil = 2;
+                self.State.attackLimit = { rounds: 0, from: { hero: null, skill: 0 } };
+                self.StateFlag.attackLimit = false;
+                manager.Record.pushRecord(self, `的【${this.name}】使其前2回合免疫怯战`, 1);
+            }
+            let triggers = 0;
+            self.addHook('实际受伤后', this.name, damage => {
+                if (damage <= 0 || self.Arms <= 0 || triggers >= 7) return;
+                const [ally] = self.getTarget(this.limit, 1, 2);
+                const [enemy] = self.getTarget(this.limit, 1, 1);
+                if (!ally || !enemy) return;
+                triggers++;
+                ally.Storage.danqiEvasion = true;
+                manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`, `获得1次规避（第${triggers}/7次触发）`, 1);
+                const value = 25 + (self.Attrs.def - 80) * 0.125;
+                const reduction = { round: manager.Round, value, source: self };
+                enemy.tryChengyuDebuff('special', self);
+                enemy.Storage.danqiDamageReduction = reduction;
+                const cleanup = () => {
+                    if (enemy.Storage.danqiDamageReduction === reduction) delete enemy.Storage.danqiDamageReduction;
+                };
+                const tag = enemy.addHook('回合开始时', this.name, () => {
+                    if (manager.Round <= reduction.round) return;
+                    cleanup();
+                    enemy.clearHook('回合开始时', tag);
+                }, this, self, 'debuff', true, cleanup);
+                manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, `本回合造成的所有伤害降低${keepTwoDecimal(value)}%`, 1);
+            }, this, self);
+        }
+    },
+    {
+        id: 1108, name: '敛众定气',
+        desc: '移除我军全体的有害效果，立即为其恢复一定兵力（恢复率85.0%，受谋略属性影响），并有50%几率使其免疫围困效果，持续2回合',
+        level: 'A', type: 2, target: 3, target_type: 'team', limit: 3, rate: 40, study: true,
+        callskill: function (self, currentRate) {
+            if (!getRandomBool(currentRate)) return false;
+            const { Manger: manager } = self;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            const allies = self.getTarget(this.limit, this.target, 2);
+            for (const ally of allies) ally.clearAllHarmfulEffects(this);
+            const baseRate = 85;
+            const recovery = calcRecover(self, baseRate, baseRate / DINGZUO_RECOVERY_DOUBLING_INT, 2);
+            for (const ally of allies) {
+                ally.revocer(recovery, self, this.name);
+                if (getRandomBool(50)) {
+                    ally.Storage.lianzhongSiegeImmunityUntil = manager.Round + 2;
+                    manager.Record.pushRecord(ally, `的【${this.name}】使其免疫围困，持续2回合`, 1);
+                }
+            }
+            return true;
+        }
+    },
+    {
+        id: BIRUI_ZHIQI_ID, name: '避锐治气',
+        desc: '战斗开始后前4回合，我军群体（有效距离内2个目标）受到伤害时，所有伤害提高与降低效果的净幅度累计每达到50%，有50.0%几率恢复自身兵力（恢复率70.0%），并使随机敌军单体造成的所有伤害降低10.0%，持续至战斗结束，最多叠加9次；前4回合每回合结束时额外触发一次判定（概率受士气影响）',
+        level: 'S', type: 1, target: 2, target_type: 'team', limit: 5, rate: '--', study: true,
+        callskill: function (self) {
+            const allies = self.getTarget(this.limit, 2, 2);
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】，作用于${allies.map(ally => ally.Name).join('、')}`);
+            const trigger = ally => {
+                if (self.Manger.Round < 1 || self.Manger.Round > 4 || ally.Arms <= 0) return;
+                const rate = self.getRealSkillRate(50);
+                const success = getRandomBool(rate);
+                self.Manger.Record.pushRecord(ally, `的【${this.name}】判定（${rate}%）：${success ? '成功' : '未触发'}`, 1);
+                if (!success) return;
+                ally.revocer(calcRecover(ally, 70, 0, 2), self, this.name);
+                const enemy = self.getTarget(this.limit, 1, 1)[0];
+                if (!enemy) return;
+                const effects = enemy.Storage.biruiZhiqiReductions ||= [];
+                let effect = effects.find(item => item.source === self);
+                if (!effect) effects.push(effect = { source: self, stacks: 0 });
+                if (effect.stacks >= 9) return;
+                effect.stacks++;
+                self.Manger.Record.pushRecord(enemy, `受【${this.name}】影响，造成的所有伤害降低${effect.stacks * 10}%（${effect.stacks}/9层）`, 1);
+            };
+            for (const ally of allies) {
+                let accumulated = 0;
+                ally.addHook('受伤时', '避锐治气受伤累计', (_attacker, damageInfo, _skill, damage) => {
+                    if (self.Manger.Round < 1 || self.Manger.Round > 4 || damage <= 0) return;
+                    const change = (damageInfo.damageModifiers?.entries || [])
+                        .filter(entry => entry.name !== '增减伤下限')
+                        .reduce((sum, entry) => sum + entry.value, 0);
+                    accumulated += change;
+                    self.Manger.Record.pushRecord(ally, `的【${this.name}】受伤增减伤净幅度${keepTwoDecimal(change)}%，累计${keepTwoDecimal(accumulated)}%`, 1);
+                    while (accumulated >= 50) {
+                        accumulated -= 50;
+                        trigger(ally);
+                    }
+                }, this, self);
+                ally.addHook('回合结束时', '避锐治气回合末', () => trigger(ally), this, self);
+            }
+        }
+    },
     {
         id: 1104, name: '舍身卫主',
         desc: '战斗开始后，受到2距离以内敌军的伤害时，有60.0%几率对伤害来源发动一次攻击（伤害率120.0%）。位于前锋或中军时，战斗开始后前3回合，敌军对友军全体造成的攻击伤害由典韦承担（概率受士气影响）',
@@ -1649,7 +1754,8 @@ export const __SKILLS__ = [
             const team = self.BattleCamp === 'blue' ? self.Manger.BlueTeam.hero : self.Manger.RedTeam.hero;
             const sameArmy = team.length === 3 && team.every(ally => ally.BisicArm === team[0].BisicArm);
             const damageBonus = clacSkillAdditionRate(17, 0.17, self.Attrs.int);
-            const recovery = calcRecover(self, 75, 0.75, 2);
+            const baseRate = 75;
+            const recovery = calcRecover(self, baseRate, baseRate / DINGZUO_RECOVERY_DOUBLING_INT, 2);
             self.getTarget(this.limit, this.target, 2).forEach(ally => {
                 ally.revocer(recovery, self, this.name);
                 ally.addState('attackDamageAdd', damageBonus, 2, this, self);

@@ -2,9 +2,7 @@
 import { ref, toRefs, computed, shallowRef } from 'vue'
 import { __HEROS__ } from '../battle/heros';
 import { __SKILLS__ } from '../battle/skills';
-import { INFANTRY_TYPES } from '../battle/infantryTypes';
-import { CAVALRY_TYPES } from '../battle/cavalryTypes';
-import { BOW_TYPES } from '../battle/bowTypes';
+import { ARMY_OPTIONS, armyTypesForHero, effectiveArmy, withArmyChoice } from '../battle/armys';
 import { BOW_TRAITS } from '../battle/bowTraits';
 import { INFANTRY_TRAITS } from '../battle/infantryTraits';
 import { CAVALRY_TRAITS } from '../battle/cavalryTraits';
@@ -520,15 +518,16 @@ const editHero = (selectedCamp, index) => {
     c_camp = selectedCamp;
     c_hindex = index;
     const current = team.value[selectedCamp].heros[index];
+    const army = effectiveArmy(HEROS[current.id], current);
     HeroConfig.value = {
         ...current,
         arms: current.arms ?? 10000,
-        infantryType: HEROS[current.id]?.army === 2 ? (current.infantryType || 'basic') : 'basic',
-        infantryTraits: HEROS[current.id]?.army === 2 ? [...(current.infantryTraits || [])] : [],
-        cavalryType: HEROS[current.id]?.army === 3 ? (current.cavalryType || 'basic') : 'basic',
-        cavalryTraits: HEROS[current.id]?.army === 3 ? [...(current.cavalryTraits || [])] : [],
-        bowType: HEROS[current.id]?.army === 1 ? (current.bowType || 'basic') : 'basic',
-        bowTraits: HEROS[current.id]?.army === 1 ? [...(current.bowTraits || [])] : [],
+        infantryType: army === 2 ? (current.infantryType || 'basic') : 'basic',
+        infantryTraits: army === 2 ? [...(current.infantryTraits || [])] : [],
+        cavalryType: army === 3 ? (current.cavalryType || 'basic') : 'basic',
+        cavalryTraits: army === 3 ? [...(current.cavalryTraits || [])] : [],
+        bowType: army === 1 ? (current.bowType || 'basic') : 'basic',
+        bowTraits: army === 1 ? [...(current.bowTraits || [])] : [],
         extraAttrsAlloc: { ...current.extraAttrsAlloc }
     };
     showHeroInfo.value = true;
@@ -536,17 +535,12 @@ const editHero = (selectedCamp, index) => {
 defineExpose({ editHero, openHeroPool });
 
 const HeroConfig = ref({})
-const selectBowType = id => {
-    HeroConfig.value.bowType = id;
-    if (id === 'basic') HeroConfig.value.bowTraits = [];
-};
-const selectInfantryType = id => {
-    HeroConfig.value.infantryType = id;
-    if (id === 'basic') HeroConfig.value.infantryTraits = [];
-};
-const selectCavalryType = id => {
-    HeroConfig.value.cavalryType = id;
-    if (id === 'basic') HeroConfig.value.cavalryTraits = [];
+const availableArmyTypes = computed(() => armyTypesForHero(HEROS[HeroConfig.value.id]));
+const heroArmy = computed(() => effectiveArmy(HEROS[HeroConfig.value.id], HeroConfig.value));
+const selectedArmyType = computed(() => availableArmyTypes.value.find(type => type.army === heroArmy.value &&
+    type.id === (HeroConfig.value[ARMY_OPTIONS[type.army].typeKey] || 'basic')));
+const selectArmyType = type => {
+    HeroConfig.value = withArmyChoice(HeroConfig.value, type);
 };
 const toggleCavalryTrait = id => {
     const traits = HeroConfig.value.cavalryTraits;
@@ -574,17 +568,17 @@ const ConfigHeroInfo = id => {
 };
 
 const saveConfig = () =>{
-    if (HEROS[HeroConfig.value.id].army === 2 && HeroConfig.value.infantryType !== 'basic' &&
+    if (heroArmy.value === 2 && HeroConfig.value.infantryType !== 'basic' &&
         HeroConfig.value.infantryTraits.length !== 2) {
         window.alert('请选择2个步兵特性');
         return;
     }
-    if (HEROS[HeroConfig.value.id].army === 1 && HeroConfig.value.bowType !== 'basic' &&
+    if (heroArmy.value === 1 && HeroConfig.value.bowType !== 'basic' &&
         HeroConfig.value.bowTraits.length !== 2) {
         window.alert('请选择2个弓兵特性');
         return;
     }
-    if (HEROS[HeroConfig.value.id].army === 3 && HeroConfig.value.cavalryType !== 'basic' &&
+    if (heroArmy.value === 3 && HeroConfig.value.cavalryType !== 'basic' &&
         HeroConfig.value.cavalryTraits.length !== 2) {
         window.alert('请选择2个骑兵特性');
         return;
@@ -921,7 +915,7 @@ const addAllPoints = type => {
                     <div class="star" :class="{'up': HeroConfig.up >= (i+1)}" v-for="(s,i) in hero.star"></div>
                 </div>
                 <div class="range">
-                    <div class="army"><img :src="`https://cbg-stzb.res.netease.com/mvvm/rc6f73b651ed47551555446b20/images/bz/${hero.army}.png`"></div>
+                    <div class="army"><img :src="`https://cbg-stzb.res.netease.com/mvvm/rc6f73b651ed47551555446b20/images/bz/${heroArmy}.png`"></div>
                     <span class="icon-text">{{ hero.limit + (HeroConfig.bowType === 'longbow' ? 1 : HeroConfig.bowType === 'deadly' ? -1 : 0) }}</span>
                 </div>
                 <div class="cost">
@@ -939,24 +933,23 @@ const addAllPoints = type => {
                 </div>
                 <div class="army-type-box">
                     <div class="left">兵种</div>
-                    <div class="right infantry-choices" v-if="[1, 2, 3].includes(HEROS[HeroConfig.id].army)">
+                    <div class="right infantry-choices" v-if="availableArmyTypes.length">
                         <div>
-                            <button v-for="type in HEROS[HeroConfig.id].army === 1 ? BOW_TYPES : HEROS[HeroConfig.id].army === 2 ? INFANTRY_TYPES : CAVALRY_TYPES" :key="type.id" type="button"
-                                class="infantry-option" :class="{ selected: (HEROS[HeroConfig.id].army === 1 ? HeroConfig.bowType : HEROS[HeroConfig.id].army === 2 ? HeroConfig.infantryType : HeroConfig.cavalryType) === type.id }"
-                                :title="type.desc" :aria-pressed="(HEROS[HeroConfig.id].army === 1 ? HeroConfig.bowType : HEROS[HeroConfig.id].army === 2 ? HeroConfig.infantryType : HeroConfig.cavalryType) === type.id"
-                                @click="HEROS[HeroConfig.id].army === 1 ? selectBowType(type.id) : HEROS[HeroConfig.id].army === 2 ? selectInfantryType(type.id) : selectCavalryType(type.id)">
+                            <button v-for="type in availableArmyTypes" :key="type.id" type="button"
+                                class="infantry-option" :class="{ selected: type === selectedArmyType }"
+                                :title="type.desc" :aria-pressed="type === selectedArmyType" @click="selectArmyType(type)">
                                 <img v-if="type.image" :src="type.image" :alt="type.name">
                                 <template v-else><span class="infantry-icon">{{ type.icon }}</span>{{ type.name }}</template>
                             </button>
                         </div>
-                        <small>{{ (HEROS[HeroConfig.id].army === 1 ? BOW_TYPES : HEROS[HeroConfig.id].army === 2 ? INFANTRY_TYPES : CAVALRY_TYPES).find(type => type.id === (HEROS[HeroConfig.id].army === 1 ? HeroConfig.bowType : HEROS[HeroConfig.id].army === 2 ? HeroConfig.infantryType : HeroConfig.cavalryType))?.desc }}</small>
+                        <small>{{ selectedArmyType?.desc }}</small>
                     </div>
                     <div class="right" v-else>
                         <img :src="`https://cbg-stzb.res.netease.com/mvvm/rc6f73b651ed47551555446b20/images/bz/${HEROS[HeroConfig.id].army}.png`" alt="">
                         <span>{{ { 1: '弓兵', 2: '步兵', 3: '骑兵' }[HEROS[HeroConfig.id].army] }}</span>
                     </div>
                 </div>
-                <div class="bow-traits-box" v-if="HEROS[HeroConfig.id].army === 1 && HeroConfig.bowType !== 'basic'">
+                <div class="bow-traits-box" v-if="heroArmy === 1 && HeroConfig.bowType !== 'basic'">
                     <div class="left">弓兵特性（{{ HeroConfig.bowTraits.length }}/2）</div>
                     <div class="right bow-trait-choices">
                         <button v-for="trait in BOW_TRAITS" :key="trait.id" type="button"
@@ -966,7 +959,7 @@ const addAllPoints = type => {
                             @click="toggleBowTrait(trait.id)">{{ trait.name }}</button>
                     </div>
                 </div>
-                <div class="bow-traits-box" v-if="HEROS[HeroConfig.id].army === 2 && HeroConfig.infantryType !== 'basic'">
+                <div class="bow-traits-box" v-if="heroArmy === 2 && HeroConfig.infantryType !== 'basic'">
                     <div class="left">步兵特性（{{ HeroConfig.infantryTraits.length }}/2）</div>
                     <div class="right bow-trait-choices">
                         <button v-for="trait in INFANTRY_TRAITS" :key="trait.id" type="button"
@@ -976,7 +969,7 @@ const addAllPoints = type => {
                             @click="toggleInfantryTrait(trait.id)">{{ trait.name }}</button>
                     </div>
                 </div>
-                <div class="bow-traits-box" v-if="HEROS[HeroConfig.id].army === 3 && HeroConfig.cavalryType !== 'basic'">
+                <div class="bow-traits-box" v-if="heroArmy === 3 && HeroConfig.cavalryType !== 'basic'">
                     <div class="left">骑兵特性（{{ HeroConfig.cavalryTraits.length }}/2）</div>
                     <div class="right bow-trait-choices">
                         <button v-for="trait in CAVALRY_TRAITS" :key="trait.id" type="button"
