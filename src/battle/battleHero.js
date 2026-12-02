@@ -45,6 +45,7 @@ export class BattleHero {
             START_READY_SKILL: {},//开始准备战法时
             BEFORE_SKILL_ATTEMPT: {}, //尝试发动主动或追击战法前
             AFTER_SKILL_ACTIVATED: {}, //主动或追击战法成功发动后
+            AFTER_MAIN_ACTIVE_ACTIVATED: {},
             ADD_CONTINUOUS_DAMAGE:{} //被施加持续伤害时
         }
 
@@ -624,6 +625,12 @@ export class BattleHero {
         if (this.Treasure?.forge === 'shanmou' && [4, 6].includes(this.Manger.Round)) return this.Treasure.forgeValue;
         return 0;
     }
+    notifyMainActiveSkillActivated(skill) {
+        if (skill.type === 2 && skill.id === this.Skill && this.Arms > 0 && !this.Manger.Over) {
+            this.callHook('主动主战法发动后', skill);
+        }
+    }
+
     registerJinjiuMainActivation(skill) {
         if (this.Treasure?.id !== 'jinjiu' || skill?.id !== this.Skill || skill.type !== 2) return;
         // 准备阶段尚未真正发动；仅在实际结算后叠加一次。
@@ -694,6 +701,7 @@ export class BattleHero {
                         }
                         if (ret !== true) this.Manger.Record.pushRecord(this, `的【${skill.name}】未发动`);
                         else if (this.canAddReadySkill(skill)) {
+                            this.notifyMainActiveSkillActivated(skill);
                             this.callHook("战法成功发动后", skill);
                             this.registerJinjiuMainActivation(skill);
                         }
@@ -876,6 +884,7 @@ export class BattleHero {
     }
 
     callAttack() {
+        if (this.Skills[this.Skill]?.preventsBasicAttack) return;
         if (['dalu', 'renfeng', 'bolang', 'bieming'].includes(this.Treasure?.id) && this.Treasure.forge === 'genzhi') return;
         if (this.Storage.cijianDisabled) return;
         if (this.Treasure?.id === 'shenfeng' && this.Manger.Round === 1) return;
@@ -927,6 +936,8 @@ export class BattleHero {
             rate: 100,
             isBasicAttack: true
         });
+        this.triggerWeizhenShaken(target);
+        this.triggerWeizhenShaken(this);
         if (scatter && !this.Manger.Over && this.Arms > 0) {
             for (const adjacent of scatterTargets) {
                 if (adjacent.Arms <= 0 || this.Manger.Over) continue;
@@ -944,6 +955,15 @@ export class BattleHero {
         this.Storage.fenranCangfengCurrentAttack = false;
         if (this.Manger.Over || this.Arms <= 0) return;
         this.callPursuitSkill(target);
+    }
+
+    triggerWeizhenShaken(target) {
+        const effect = target.Storage?.weizhenShaken;
+        if (!effect?.remaining || effect.expiresRound <= this.Manger.Round || target.Arms <= 0 || this.Manger.Over) return;
+        effect.remaining--;
+        target.beHurtByNum(effect.source, effect.info, effect.skill, effect.damage, loss => {
+            this.Manger.Record.pushRecord(target, `因【${effect.skill.name}】动摇产生 ${loss} 逃兵（剩余${effect.remaining}次）`, 1);
+        });
     }
 
     resolveBasicAttackGuard(target) {
@@ -1307,8 +1327,9 @@ export class BattleHero {
         const danqi = attacker.Storage.danqiDamageReduction;
         const danqiReduction = danqi?.round === this.Manger.Round ? danqi : null;
         const whiteCloakReductions = [];
+        const physicalDamage = damageInfo.type === 1 || damageInfo.type === 3;
         const whiteCloakHit = this.InfantryType === WHITE_CLOAK_INFANTRY.id && this.Manger.Round >= 1 &&
-            [1, 2, 4].includes(damageInfo.type);
+            [1, 2, 3, 4].includes(damageInfo.type);
         const firstWhiteCloakHit = whiteCloakHit && !this.Storage.whiteCloakFirstHitTaken;
         if (whiteCloakHit && this.Manger.Round <= WHITE_CLOAK_INFANTRY.firstActionRounds) {
             whiteCloakReductions.push(WHITE_CLOAK_INFANTRY.raidReduction);
@@ -1342,9 +1363,9 @@ export class BattleHero {
         let wenfaAppliedToSnapshot = false;
         if (num != null) {
             damage = num;
-            if ((reduceThisHit || applyQiqinToSnapshot || applyTaoyuanToSnapshot || xinghanDynamicReduction || taieFirstReduction || panzhenReduction || jixianReduction) && [1, 2, 4].includes(damageInfo.type)) {
+            if ((reduceThisHit || applyQiqinToSnapshot || applyTaoyuanToSnapshot || xinghanDynamicReduction || taieFirstReduction || panzhenReduction || jixianReduction) && [1, 2, 3, 4].includes(damageInfo.type)) {
                 // 指挥和持续伤害可能预先算好数值；只折减非兵力基础部分。
-                const base = damageInfo.troopBaseDamage ?? (damageInfo.type === 1
+                const base = damageInfo.troopBaseDamage ?? (physicalDamage
                     ? attacker.Arms * 373 / (7700 + attacker.Arms)
                     : attacker.Arms * 178 / (6459 + attacker.Arms) / (damageInfo.type === 4 ? 3 : 1));
                 const beforeInfo = { ...damageInfo, ignoreQiqin: applyQiqinToSnapshot,
@@ -1375,14 +1396,12 @@ export class BattleHero {
                 };
             }
         } else {
-            if (damageInfo.type == 1) {
+            if (physicalDamage) {
                 //物理伤害
                 damage = clacAttackDamage(attacker, this, resolvedInfo, skill);
             } else if (damageInfo.type == 2) {
                 //策略/火攻伤害
                 damage = clacInteDamage(attacker, this, resolvedInfo, skill);
-            } else if (damageInfo.type == 3){
-                //动摇伤害
             } else if (damageInfo.type == 4){
                 //燃烧/恐慌/妖术伤害
                 damage = clacInte2Damage(attacker, this, resolvedInfo, skill);
@@ -1391,14 +1410,14 @@ export class BattleHero {
 
         // 命中时才生效的增减伤使用快照的兵力基础伤害和增减伤区。
         const snapshotWenfa = num != null && !wenfaAppliedToSnapshot ? wenfaSource : null;
-        if (num != null && (shengbingBonus || snapshotWenfa || danqiReduction || whiteCloakReductions.length) && [1, 2, 4].includes(damageInfo.type)) {
+        if (num != null && (shengbingBonus || snapshotWenfa || danqiReduction || whiteCloakReductions.length) && [1, 2, 3, 4].includes(damageInfo.type)) {
             const modifiers = resolvedInfo.damageModifiers;
             const floor = modifiers.entries.find(entry => entry.name === '增减伤下限')?.value || 0;
             const before = 100 + modifiers.total;
             const added = shengbingBonus + (snapshotWenfa ? 20 : 0) - (danqiReduction?.value || 0) +
                 whiteCloakReductions.reduce((sum, reduction) => sum + reduction.value, 0);
             const after = Math.max(10, before - floor + added);
-            const base = damageInfo.troopBaseDamage ?? (damageInfo.type === 1
+            const base = damageInfo.troopBaseDamage ?? (physicalDamage
                 ? attacker.Arms * 373 / (7700 + attacker.Arms)
                 : attacker.Arms * 178 / (6459 + attacker.Arms) / (damageInfo.type === 4 ? 3 : 1));
             damage += Math.round(Math.max(0, damage - base) * (after / before - 1));
@@ -1631,7 +1650,7 @@ export class BattleHero {
     }
 
     // 同名持续伤害仅保留较强的一份；重新施加强效果时刷新持续时间。
-    applyContinuousDamage(kind, source, skill, rate, rounds, onPursuit = false) {
+    applyContinuousDamage(kind, source, skill, rate, rounds, onPursuit = false, shouldTick = null) {
         this.tryChengyuDebuff('special', source);
         if (this.tryQiqinDefense('控制', source)) return false;
         const damageInfo = { type: 4, rate, kind };
@@ -1642,7 +1661,7 @@ export class BattleHero {
             return false;
         }
         this.State.continuousDamage[kind] = {
-            damage, source, skill, rate, kind, onPursuit,
+            damage, source, skill, rate, kind, onPursuit, shouldTick,
             damageModifiers: damageInfo.damageModifiers,
             troopBaseDamage: damageInfo.troopBaseDamage,
             appliedRound: this.Manger.Round,
@@ -1661,6 +1680,7 @@ export class BattleHero {
             }
             if (effect.onPursuit !== onPursuit || (kind === '疲兵沮意燃烧') !== actionStart ||
                 (!onPursuit && effect.appliedRound >= this.Manger.Round && !actionStart) || this.Arms <= 0) continue;
+            if (effect.shouldTick && !effect.shouldTick(this)) continue;
             const bonus = kind === '疲兵沮意燃烧' ? (this.Storage.xpLuxunBurnBonus?.[effect.source.Id] || 0) : 0;
             this.beHurtByNum(
                 effect.source,
@@ -2050,6 +2070,9 @@ export class BattleHero {
             case "战法成功发动后":
                 obj = this.HOOKS.AFTER_SKILL_ACTIVATED;
                 break;
+            case '主动主战法发动后':
+                obj = this.HOOKS.AFTER_MAIN_ACTIVE_ACTIVATED;
+                break;
             case "被施加持续伤害时":
                 obj = this.HOOKS.ADD_CONTINUOUS_DAMAGE;
                 break;
@@ -2357,6 +2380,7 @@ export class BattleHero {
                     this.Storage.weiyuBuff?.strategyDamageSkills?.delete(skill);
                     e.func();
                     delete this.IN_READY_SKILL[i];
+                    this.notifyMainActiveSkillActivated(skill);
                     this.callHook('战法成功发动后', skill);
                     this.registerJinjiuMainActivation(skill);
                 }

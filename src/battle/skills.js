@@ -12,11 +12,46 @@
  * Study: 是否可学习
  */
 
-import { clacAttackDamage, getRandomBool, calcRecover, calcDefenseRecover, getRandomInt, clacSkillAdditionRate, clacInteDamage, clacInte2Damage } from "./battleCalcFunc"
+import { clacAttackDamage, getRandomBool, calcRecover, calcRecoverAtRate, calcDefenseRecover, getRandomInt, clacSkillAdditionRate, clacInteDamage, clacInte2Damage } from "./battleCalcFunc"
 import { keepTwoDecimal, makeSkillTag } from "../uilts";
 import { BattleHero } from "./battleHero";
 
 const DINGZUO_RECOVERY_DOUBLING_INT = 100;
+const WEIZHEN_DAMAGE_DOUBLING_SPEED = 400;
+
+function createWeizhenSkill(id, name, damageRate, baseBonus) {
+    return {
+        id, name, level: 'A', type: 2, target: 2, target_type: 'enemy', limit: 4, rate: 30, study: true,
+        desc: `使敌军群体陷入动摇，发动或受到普通攻击后产生逃兵（伤害率${damageRate}%），每名目标最多触发2次。使其受到的攻击伤害提高${baseBonus}%（受速度属性影响）。两种效果均持续2回合且无法被移除。张辽发动时，动摇伤害无视规避`,
+        callskill(self, currentRate) {
+            if (!getRandomBool(currentRate)) return false;
+            const { Manger: manager } = self;
+            const expiresRound = manager.Round + 2;
+            const value = baseBonus * (1 + (self.Attrs.spd - 80) / WEIZHEN_DAMAGE_DOUBLING_SPEED);
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const enemy of self.getTarget(this.limit, this.target)) {
+                enemy.tryChengyuDebuff('special', self);
+                if (!enemy.tryQiqinDefense('控制', self)) {
+                    // 先确定动摇伤害，再施加本次受到攻击伤害提高效果。
+                    const info = { type: 3, rate: damageRate, kind: '动摇', ignoreEvasion: self.Name === '张辽' };
+                    const damage = clacAttackDamage(self, enemy, info, this);
+                    const previous = enemy.Storage.weizhenShaken;
+                    if (!previous?.remaining || previous.expiresRound <= manager.Round || damage >= previous.damage) {
+                        enemy.Storage.weizhenShaken = { source: self, skill: this, info, damage, expiresRound, remaining: 2 };
+                        manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, '陷入动摇，持续2回合，最多触发2次', 1);
+                    }
+                }
+                const previousBonus = enemy.Storage.weizhenAttackDamageTaken;
+                if (!previousBonus || previousBonus.expiresRound <= manager.Round || value >= previousBonus.value) {
+                    enemy.Storage.weizhenAttackDamageTaken = { source: self, skill: this, value, expiresRound };
+                    manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`,
+                        `受到的攻击伤害提高${keepTwoDecimal(value)}%，持续2回合`, 1);
+                }
+            }
+            return true;
+        }
+    };
+}
 
 function applyDoubleAttackPreparation(target, skill) {
     const current = target.Storage.doubleAttackPreparation;
@@ -67,6 +102,118 @@ const HENEI_DERIVED = [
 export const BIRUI_ZHIQI_ID = 1107;
 
 export const __SKILLS__ = [
+    {
+        id: 1115, name: '乘间击隙',
+        desc: '自身每次发动主动主战法后，造成的攻击伤害提高15%，最多叠加3层。满3层时对敌军群体发动一次攻击（伤害率240%），攻击结束后清除增伤。',
+        level: 'A', type: 1, target: 1, target_type: 'self', limit: 4, rate: '--', study: true,
+        callskill(self) {
+            const { Record: record } = self.Manger;
+            record.pushRecord(self, `发动【${this.name}】`);
+            self.addHook('主动主战法发动后', this.name, () => {
+                const stacks = Math.min(3, (self.Storage.chengjianStacks || 0) + 1);
+                self.Storage.chengjianStacks = stacks;
+                record.pushRecord(self, `的【${this.name}】令攻击伤害提高${stacks * 15}%（${stacks}/3层）`, 1);
+                if (stacks < 3) return;
+                const enemies = self.getTarget(this.limit, 2);
+                if (!enemies.length) return;
+                record.pushRecord(self, `的【${this.name}】叠满3层，发动追加攻击`, 1);
+                for (const target of enemies) {
+                    if (self.Manger.Over || self.Arms <= 0) break;
+                    if (target.Arms > 0) target.beHurt(self, { type: 1, rate: 240 }, this);
+                }
+                self.Storage.chengjianStacks = 0;
+                record.pushRecord(self, `的【${this.name}】攻击伤害提升效果消失`, 1);
+            }, this, self);
+        }
+    },
+    {
+        id: 1114, name: '巾帼战阵',
+        desc: '使自身造成的攻击伤害提高40%，并对距离4内的2名敌军发动一次攻击（伤害率120%）。自身无法进行普通攻击。',
+        level: 'S', type: 2, target: 2, target_type: 'enemy', limit: 4, rate: 120, study: false,
+        preventsBasicAttack: true,
+        callskill(self, currentRate) {
+            if (!getRandomBool(currentRate)) return false;
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
+            // 下次行动开始时由常规增伤状态结算移除，可再次发动后重新获得。
+            self.addState('attackDamageAdd', 40, 0, this, self);
+            for (const enemy of self.getTarget(this.limit, this.target)) {
+                if (self.Manger.Over || self.Arms <= 0) break;
+                if (enemy.Arms > 0) enemy.beHurt(self, { type: 1, rate: 120 }, this);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1113, name: '白楼独舞',
+        desc: '战斗开始后前3回合，使敌军群体造成的攻击和策略攻击伤害降低26.0%（受谋略属性影响）。该效果结束后，使同一批目标陷入暴走，进行无差别攻击，持续2回合。',
+        level: 'S', type: 1, target: 2, target_type: 'enemy', limit: 5, rate: '--', study: false,
+        callskill(self) {
+            const { Manger: manager } = self;
+            const reduction = 26 + (self.Attrs.int - 80) * 0.225;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const enemy of self.getTarget(this.limit, this.target)) {
+                enemy.addState('attackDamageSub', reduction, 3, this, self);
+                enemy.addState('inteDamageSub', reduction, 3, this, self);
+                const tag = enemy.addHook('行动前', '白楼独舞暴走', () => {
+                    if (manager.Round < 4) return;
+                    enemy.clearHook('行动前', tag);
+                    if (enemy.isRage() || enemy.tryQiqinDefense('控制', self)) return;
+                    const rage = { rounds: 2, from: { hero: self, skill: this.id } };
+                    enemy.State.rage = rage;
+                    if (enemy.State.rage === rage) {
+                        enemy.StateFlag.rage = false;
+                        manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, '陷入暴走，持续2回合', 1);
+                    }
+                }, this, self, 'other');
+            }
+        }
+    },
+    {
+        id: 1112, name: '巧音唤蝶',
+        desc: '对敌军群体发动策略攻击（伤害率176%），并施加1回合燃烧，在目标兵力高于初始兵力50%时造成策略伤害（伤害率86%）。同时立即为我军群体恢复兵力（恢复率161%），并施加1回合休整，在目标兵力低于初始兵力50%时恢复兵力（恢复率82%）。四段效果均受谋略影响。',
+        level: 'S', type: 2, target: 2, target_type: 'enemy', limit: 5, rate: 35, study: false,
+        callskill(self, currentRate) {
+            if (!getRandomBool(currentRate)) return false;
+            const { Manger: manager } = self;
+            const intelligence = self.Attrs.int;
+            const scaledRate = (base, growth) => base + growth * (intelligence - 80);
+            const damageRate = (base, growth) => intelligence >= 80 ? scaledRate(base, growth)
+                : clacSkillAdditionRate(base, growth, intelligence);
+            const recovery = (base, growth) => intelligence >= 80 ? calcRecoverAtRate(self.Arms, scaledRate(base, growth))
+                : calcRecover(self, base, growth, 2);
+            const attackRate = damageRate(176, 1.95);
+            const burnRate = damageRate(86, 0.825);
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const enemy of self.getTarget(this.limit, this.target)) {
+                if (manager.Over) break;
+                if (enemy.Arms <= 0) continue;
+                enemy.beHurt(self, { type: 2, rate: attackRate }, this);
+                if (!manager.Over && enemy.Arms > 0) {
+                    enemy.applyContinuousDamage('燃烧', self, this, burnRate, 1, false,
+                        target => target.Arms * 2 > target.OriginAttrs.arms);
+                }
+            }
+            if (manager.Over) return true;
+            const immediate = recovery(161, 1.325);
+            const rest = recovery(82, 0.65);
+            const restRound = manager.Round + 1;
+            for (const ally of self.getTarget(this.limit, this.target, 2)) {
+                ally.revocer(immediate, self, this.name);
+                const tag = ally.addHook('回合开始时', '巧音唤蝶休整', () => {
+                    if (manager.Round < restRound) return;
+                    ally.clearHook('回合开始时', tag);
+                    if (manager.Round === restRound && ally.Arms > 0 && ally.Arms * 2 < ally.OriginAttrs.arms) {
+                        manager.Record.pushRecord(ally, `的【${this.name}】休整效果生效`, 1);
+                        ally.revocer(rest, self, this.name);
+                    }
+                }, this, self);
+                manager.Record.pushRecord(ally, `的【${this.name}】休整效果已施加，持续1回合`, 1);
+            }
+            return true;
+        }
+    },
+    createWeizhenSkill(1110, '威震逍遥', 125, 24),
+    createWeizhenSkill(1111, '威震逍遥觉', 159.7, 30.7),
     {
         id: 1109, name: '单骑救主',
         desc: '每次受到伤害后，使我军单体规避接下来受到的1次伤害，同时使敌方单体造成的所有伤害降低25.0%（受防御属性影响），持续1回合。最多触发7次。赵云发动时，战斗开始后前2回合免疫怯战',
@@ -760,7 +907,7 @@ export const __SKILLS__ = [
                 self.Storage.weiyuRepeat = { skill, ignoreIntelRate };
                 try {
                     self.Manger.Record.pushRecord(self, `的【${skill.name}】受【${this.name}】影响再次发动（跳过准备，伤害和恢复效果为50%，无视目标${Number(ignoreIntelRate.toFixed(2))}%谋略）`, 1);
-                    skill.callskill(self, 100);
+                    if (skill.callskill(self, 100) === true) self.notifyMainActiveSkillActivated(skill);
                 } finally {
                     self.Storage.weiyuRepeat = null;
                 }
@@ -797,7 +944,7 @@ export const __SKILLS__ = [
                     ally.Storage.cijianRepeat = { skill, multiplier: 0.5 };
                     try {
                         self.Manger.Record.pushRecord(ally, `的【${skill.name}】再次发动（跳过准备，伤害和恢复效果为50%）`, 1);
-                        skill.callskill(ally, 100);
+                        if (skill.callskill(ally, 100) === true) ally.notifyMainActiveSkillActivated(skill);
                     } finally {
                         ally.Storage.cijianRepeat = null;
                     }
@@ -1940,7 +2087,7 @@ export const __SKILLS__ = [
                     try {
                         self.Manger.Record.pushRecord(ally, `的【${skill.name}】受【${this.name}】影响再次发动`, 1);
                         if (skill.type === 3) skill.callskill(ally, target);
-                        else skill.callskill(ally, 100);
+                        else if (skill.callskill(ally, 100) === true) ally.notifyMainActiveSkillActivated(skill);
                     } finally {
                         ally.Storage.zhengshiRepeat = false;
                     }

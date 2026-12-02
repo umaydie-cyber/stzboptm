@@ -218,6 +218,9 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     }
     if (skill?.type === 3 && target.InfantryType === 'guard') special('禁卫·追击防护', -20, target);
     if (type == 1 || type == 3) {
+        if (attacker.Storage.chengjianStacks) special('乘间击隙', attacker.Storage.chengjianStacks * 15, attacker);
+        const weizhen = target.Storage.weizhenAttackDamageTaken;
+        if (weizhen?.expiresRound > target.Manger.Round) special(weizhen.skill.name, weizhen.value, weizhen.source);
         if (target.Storage.yifudangguan && target.Posname === '前锋' &&
             target.Manger.Round >= 1 && target.Manger.Round <= 2) {
             special('一夫当关', -(19 + target.Attrs.def * 0.38), target);
@@ -573,12 +576,16 @@ const calcInteEffect = (inte) => {
     }
 }
 
+const recoveryBase = arms => Math.round(arms * 300 / (3500 + arms));
+
+export const calcRecoverAtRate = (arms, rate) => Math.floor(recoveryBase(arms) * (rate / 100));
+
 // 计算恢复
 export const calcRecover = (self, rate, growRate, type = 1, snapshotInt = self.OriginAttrs.int) => {
     if(type == 1){
-        return Math.floor(Math.round((self.OriginAttrs.arms * 300) / (3500 + self.OriginAttrs.arms)) * calcRecoverRate(snapshotInt, rate, growRate) * 1); // 1为造成的恢复效果提升值 暂无实现计算提升值
+        return Math.floor(recoveryBase(self.OriginAttrs.arms) * calcRecoverRate(snapshotInt, rate, growRate));
     }else{
-        return Math.floor(Math.round((self.Arms * 300) / (3500 + self.Arms)) * calcRecoverRate(self.Attrs.int, rate, growRate) * 1); // 1为造成的恢复效果提升值 暂无实现计算提升值
+        return Math.floor(recoveryBase(self.Arms) * calcRecoverRate(self.Attrs.int, rate, growRate));
     }
 }
 
@@ -586,7 +593,7 @@ export const calcRecover = (self, rate, growRate, type = 1, snapshotInt = self.O
 export const calcDefenseRecover = (self, rate, growRate, type = 2) => {
     const arms = type === 1 ? self.OriginAttrs.arms : self.Arms;
     const defense = type === 1 ? self.OriginAttrs.def : self.Attrs.def;
-    const base = Math.round(arms * 300 / (3500 + arms));
+    const base = recoveryBase(arms);
     const adjustedRate = keepTwoDecimal((rate + Math.floor((defense - 80) * growRate)) / 100);
     return Math.max(0, Math.floor(base * adjustedRate));
 }

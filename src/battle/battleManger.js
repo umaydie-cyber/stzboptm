@@ -420,7 +420,9 @@ export class BattleManger {
                         if(this.Over)return;
 
                         // 判断怯战
-                        if(e.isAttackLimit()){
+                        if (e.Skills[e.Skill]?.preventsBasicAttack) {
+                            this.Record.pushRecord(e, `的【${e.Skills[e.Skill].name}】使其无法进行普通攻击`, 1);
+                        } else if(e.isAttackLimit()){
                             e.skipAttackByAttackLimit();
                         }else if(e.Treasure?.id === 'shenfeng' && this.Round === 1){
                             this.Record.pushRecord(e, '的【神锋·劲弩】首回合无法发动普通攻击', 1);

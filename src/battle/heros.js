@@ -510,5 +510,20 @@ export const __HEROS__ = [
         id: 1045, name: '王异', camp: 2, star: 5, cost: 25, army: 1, limit: 4, skill: 1105,
         attrs: { atk: 88, def: 52, int: 90, spd: 53, des: 9 },
         attrs_grow: { atk: 1.42, def: 0.84, int: 1.70, spd: 0.86, des: 0.72 }
+    },
+    {
+        id: 1046, name: 'XP大乔', camp: 3, star: 5, cost: 25, army: 2, limit: 3, skill: 1112,
+        attrs: { atk: 44, def: 68, int: 69, spd: 46, des: 17 },
+        attrs_grow: { atk: 0.59, def: 1.86, int: 2.00, spd: 0.68, des: 1.64 }
+    },
+    {
+        id: 1047, name: '貂蝉', camp: 5, star: 5, cost: 25, army: 2, limit: 2, skill: 1113,
+        attrs: { atk: 75, def: 72, int: 88, spd: 58, des: 17 },
+        attrs_grow: { atk: 1.27, def: 1.33, int: 1.63, spd: 0.71, des: 1.73 }
+    },
+    {
+        id: 1048, name: '关银屏', camp: 1, star: 5, cost: 30, army: 2, limit: 2, skill: 1114,
+        attrs: { atk: 80, def: 84, int: 63, spd: 33, des: 15 },
+        attrs_grow: { atk: 1.52, def: 1.85, int: 0.63, spd: 0.43, des: 1.17 }
     }
 ]
