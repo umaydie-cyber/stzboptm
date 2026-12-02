@@ -101,7 +101,35 @@ const HENEI_DERIVED = [
 
 export const BIRUI_ZHIQI_ID = 1107;
 
+export function skillSupportsArmy(skill, army) {
+    return !skill?.armies || skill.armies.includes(army);
+}
+
 export const __SKILLS__ = [
+    {
+        id: 1116, name: '全军突击',
+        desc: '净化我军全体骑兵和步兵，对距离4内的敌军单体发动一次攻击（伤害率145.0%），随后使我军全体骑兵和步兵接下来2次攻击的伤害提高28.0%（受谋略影响，每点增加0.12个百分点，以80谋略为基准）。',
+        level: 'A', type: 2, target: 3, target_type: 'team', limit: 4, rate: 35, study: true, armies: [2, 3],
+        callskill(self, currentRate) {
+            if (!skillSupportsArmy(this, self.BisicArm) || !getRandomBool(currentRate)) return false;
+            const { Manger: manager } = self;
+            const allies = self.getTarget(this.limit, this.target, 2).filter(ally => skillSupportsArmy(this, ally.BisicArm));
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const ally of allies) ally.clearAllHarmfulEffects(this);
+
+            const [enemy] = self.getTarget(this.limit, 1);
+            enemy?.beHurt(self, { type: 1, rate: 145 }, this);
+            if (manager.Over) return true;
+
+            const value = keepTwoDecimal(28 + (self.Attrs.int - 80) * 0.12);
+            for (const ally of allies) {
+                if (ally.Arms <= 0) continue;
+                ally.Storage.quanjunAttackBonus = { source: self, skill: this, value, remaining: 2 };
+                manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`, `接下来2次攻击的伤害提高${value}%`, 1);
+            }
+            return true;
+        }
+    },
     {
         id: 1115, name: '乘间击隙',
         desc: '自身每次发动主动主战法后，造成的攻击伤害提高15%，最多叠加3层。满3层时对敌军群体发动一次攻击（伤害率240%），攻击结束后清除增伤。',

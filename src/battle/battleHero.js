@@ -1465,6 +1465,10 @@ export class BattleHero {
         }
 
         if (realDamage > 0 && wenfaSource) this.State.wenfaSource = null;
+        const quanjunBonus = damageInfo.type === 1 && attacker.Storage.quanjunAttackBonus;
+        if (realDamage > 0 && quanjunBonus && --quanjunBonus.remaining === 0) {
+            delete attacker.Storage.quanjunAttackBonus;
+        }
         this.Manger.addStat(attacker, skill, realDamage, 0);
         for (const ally of sharedAllies) {
             const loss = Math.min(ally.absorbYuxiDamage(sharedAmount), ally.Arms);
@@ -1964,6 +1968,7 @@ export class BattleHero {
         }
         if ([2, 3].includes(this.State.splitAttack?.skill?.type)) this.State.splitAttack = null;
         if ([2, 3].includes(this.State.nextInteDamageSub?.from?.type)) this.State.nextInteDamageSub = null;
+        delete this.Storage.quanjunAttackBonus;
         for (const hooks of Object.values(this.HOOKS)) {
             for (const [tag, hook] of Object.entries(hooks)) {
                 if (hook.type === 'buff' && [2, 3].includes(hook.skill?.type)) delete hooks[tag];
@@ -2002,6 +2007,10 @@ export class BattleHero {
         const next = this.State.nextInteDamageSub;
         if (next && [2, 3].includes(next.from?.type)) {
             candidates.push({ label: next.from.name || '下次策略减伤', remove: () => { this.State.nextInteDamageSub = null; } });
+        }
+        const quanjunBonus = this.Storage.quanjunAttackBonus;
+        if (quanjunBonus) {
+            candidates.push({ label: quanjunBonus.skill.name, remove: () => { delete this.Storage.quanjunAttackBonus; } });
         }
         if (!candidates.length) {
             for (const hooks of Object.values(this.HOOKS)) {

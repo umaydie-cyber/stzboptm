@@ -1,5 +1,5 @@
 import { __HEROS__ } from './heros';
-import { __SKILLS__ } from './skills';
+import { __SKILLS__, skillSupportsArmy } from './skills';
 import { weightedEnvironmentScore } from './environmentScore';
 import { createHeroConfig, HERO_ATTRIBUTES, heroAttributePoints } from '../heroPool';
 import { BATTLE_METRICS, DEFAULT_EVALUATION_METRIC } from './statistics';
@@ -75,9 +75,13 @@ function evaluationSlots(build, evaluation, heroPool) {
         ...build.heros.flatMap(hero => hero.equipskill.map(Number))
     ]);
     const candidates = __SKILLS__.filter(skill => skill.study === true && !usedSkills.has(skill.id));
-    return build.heros.flatMap((hero, heroIndex) => hero.equipskill.flatMap((skillId, slotIndex) =>
-        Number(skillId) ? [{ heroId: hero.id, heroIndex, slotIndex, skillId, candidates }] : []
-    ));
+    return build.heros.flatMap((hero, heroIndex) => {
+        const army = effectiveArmy(__HEROS__.find(item => item.id === Number(hero.id)), hero);
+        const eligible = candidates.filter(skill => skillSupportsArmy(skill, army));
+        return hero.equipskill.flatMap((skillId, slotIndex) =>
+            Number(skillId) ? [{ heroId: hero.id, heroIndex, slotIndex, skillId, candidates: eligible }] : []
+        );
+    });
 }
 
 export const MAX_EVALUATION_WORKERS = 16;
@@ -137,7 +141,6 @@ export function prepareBuildEvaluation({
     const isHeroEvaluation = evaluation === 'hero';
     const isTreasureEvaluation = evaluation === 'treasure';
     const isArmyEvaluation = evaluation === 'army';
-    const hasSlotSpecificCandidates = isHeroEvaluation || isTreasureEvaluation || isArmyEvaluation;
     if (!slots.length) {
         const message = {
             treasure: '这套构筑没有装备宝物',
@@ -208,7 +211,7 @@ export function prepareBuildEvaluation({
         });
         return {
             name, excluded, baseline, results, evaluation, battlesPerOpponent, metric, opponentCount,
-            candidateCount: hasSlotSpecificCandidates ? variantCount : slots[0].candidates.length
+            candidateCount: variantCount
         };
     }
 

@@ -61,7 +61,7 @@ const improvement = (value, baseline) => {
     <p v-if="isTreasureEvaluation">共测评 {{ report.candidateCount }} 个方案，每个方案对 {{ report.opponentCount }} 支环境队伍各模拟 {{ report.battlesPerOpponent }} 场。每个位置也测当前宝物的其他搭配，按第一条和第二条 6/6 或 11/1 加点，分别搭配每条满值锻造词条。</p>
     <p v-else-if="isArmyEvaluation">共测评 {{ report.candidateCount }} 个方案，每个方案对 {{ report.opponentCount }} 支环境队伍各模拟 {{ report.battlesPerOpponent }} 场。每次只调整一名武将，测试各进阶兵种的双特性组合，也包含当前进阶兵种的其他特性组合。</p>
     <p v-else-if="isHeroEvaluation">共测评 {{ report.candidateCount }} 个方案，每个方案对 {{ report.opponentCount }} 支环境队伍各模拟 {{ report.battlesPerOpponent }} 场。未上阵且未禁用的武将分别测全攻、全防、全谋、全速。当前武将也会测与原配置不同的加点。</p>
-    <p v-else>每个位置测评 {{ report.candidateCount }} 个可学习战法，逐一对 {{ report.opponentCount }} 支环境队伍各模拟 {{ report.battlesPerOpponent }} 场。</p>
+    <p v-else>共测评 {{ report.candidateCount }} 个战法替换方案，每个方案对 {{ report.opponentCount }} 支环境队伍各模拟 {{ report.battlesPerOpponent }} 场。</p>
     <p v-if="isHeroEvaluation">替换武将使用武将池中的等级、进阶、兵力、兵种和特性，沿用原位置的宝物及可兼容的携带战法。</p>
     <p>按环境加权{{ metricLabel }}的相对提升排序。模拟有随机波动，接近的结果可能互换。</p>
     <p v-if="report.baseline === null">原构筑{{ metricLabel }}无法计算，本次没有可比较的结果。</p>
@@ -69,7 +69,7 @@ const improvement = (value, baseline) => {
         <h4>
             {{ positions[slot.heroIndex] }} · {{ heroes.get(Number(slot.heroId)).name }}
             <template v-if="hasSlotSpecificCandidates"> · {{ slot.candidateCount }} 个替换方案</template>
-            <template v-else-if="!isHeroEvaluation"> · 战法 {{ slot.slotIndex + 1 }}</template>
+            <template v-else> · 战法 {{ slot.slotIndex + 1 }} · {{ slot.candidateCount }} 个替换方案</template>
         </h4>
         <div class="evaluation-comparison">
             <div class="evaluation-card" :class="{ 'wide-card': hasSlotSpecificCandidates }">

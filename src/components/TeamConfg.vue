@@ -1,7 +1,8 @@
 <script setup>
 import { ref, toRefs, computed, shallowRef } from 'vue'
 import { __HEROS__ } from '../battle/heros';
-import { __SKILLS__ } from '../battle/skills';
+import { __SKILLS__, skillSupportsArmy } from '../battle/skills';
+import { filterSkillGroups } from '../skillSearch';
 import { ARMY_OPTIONS, armyTypesForHero, effectiveArmy, withArmyChoice } from '../battle/armys';
 import { BOW_TRAITS } from '../battle/bowTraits';
 import { INFANTRY_TRAITS } from '../battle/infantryTraits';
@@ -406,6 +407,10 @@ const toggleHeroFilter = (field, id) => {
         : [...selection.value, id];
 };
 const showSkillList = ref(false);
+const skillSearch = ref('');
+const skillArmy = ref(null);
+const filteredSkillGroups = computed(() => filterSkillGroups(SKILL_LIST, skillSearch.value,
+    skill => skillSupportsArmy(skill, skillArmy.value)));
 const showHeroInfo = ref(false);
 const showTreasure = ref(false);
 const treasureHero = ref(0);
@@ -489,8 +494,9 @@ const selectSkill = (camp, hindex, sindex) => {
     s_camp = camp;
     s_hindex = hindex;
     s_sindex = sindex;
-    // console.log(camp, hindex, sindex);
-    // team.value[camp][hindex].equipskill[sindex - 1] = 1002
+    const hero = team.value[camp].heros[hindex];
+    skillArmy.value = effectiveArmy(HEROS[hero.id], hero);
+    skillSearch.value = '';
     showSkillList.value = true;
 }
 
@@ -602,7 +608,10 @@ const saveConfig = () =>{
         return;
     }
 
-    Object.assign(team.value[c_camp].heros[c_hindex], config, { animation: false });
+    const current = team.value[c_camp].heros[c_hindex];
+    const equipskill = (config.equipskill ?? current.equipskill).map(id =>
+        id && !skillSupportsArmy(SKILLS[id], heroArmy.value) ? 0 : id);
+    Object.assign(current, config, { equipskill, animation: false });
     showHeroInfo.value = false;
     showHeroList.value = false;
     emit('saved');
@@ -1057,11 +1066,17 @@ const addAllPoints = type => {
             <div class="title">学习战法</div>
             <div class="close" @click="showSkillList = false"></div>
         </div>
+        <label class="skill-search">
+            战法名称
+            <input v-model="skillSearch" type="search" placeholder="输入汉字、拼音或首字母"
+                autocomplete="off" spellcheck="false">
+        </label>
         <div class="skilllist-box">
-            <div class="skill-group" v-for="g in 4">
-                <div class="title">{{ ["","指挥","主动","追击","被动"][g] }}</div>
+            <p v-if="!filteredSkillGroups.length" class="skill-search-empty" role="status">未找到匹配的战法</p>
+            <div class="skill-group" v-for="group in filteredSkillGroups" :key="group.type">
+                <div class="title">{{ ["","指挥","主动","追击","被动"][group.type] }}</div>
                 <div class="content">
-                    <div class="skill" v-for="s in SKILL_LIST[g]" @click="saveSkill(s.id)">
+                    <div class="skill" v-for="s in group.skills" :key="s.id" @click="saveSkill(s.id)">
                         <div class="skill-container">
                             <img :src="`/stzboptm/assets/ui/skill_${s.level === 'C' ? 'b' : s.level.toLowerCase()}.png`" alt="" class="skill-border">
                             <img :src="`/stzboptm/assets/ui/skill_${skilltypeclass[s.type - 1]}.png`" alt="" class="skill-type">
@@ -2193,6 +2208,36 @@ const addAllPoints = type => {
         }
     }
 
+    &>.skill-search {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 85%;
+        box-sizing: border-box;
+        padding: 6px 0;
+        color: #ead49b;
+        font-size: clamp(14px, 1.1vw, 18px);
+
+        input {
+            flex: 1;
+            min-width: 0;
+            max-width: 360px;
+            min-height: 38px;
+            padding: 6px 10px;
+            border: 1px solid #6e624c;
+            background: #252628;
+            color: #fff;
+            color-scheme: dark;
+            font: inherit;
+            user-select: text;
+
+            &:focus-visible {
+                outline: 2px solid #d7b977;
+                outline-offset: 2px;
+            }
+        }
+    }
+
     &>.skilllist-box {
         display: flex;
         // flex-wrap: wrap;
@@ -2200,8 +2245,14 @@ const addAllPoints = type => {
         align-content: flex-start;
         width: 85%;
         height: 80%;
+        min-height: 0;
         overflow-y: auto;
         flex-direction: column;
+
+        &>.skill-search-empty {
+            color: #ead49b;
+            padding: 12px 0;
+        }
 
         &::-webkit-scrollbar{
             display: none;
@@ -2493,6 +2544,8 @@ const addAllPoints = type => {
     .heroinfo-warp > .heroinfo-box .heroinfo .attr-num { width: 60px; height: 32px; font-size: 14px; }
     .heroinfo-warp > .heroinfo-box .heroinfo .stars > .star { width: 16px; height: 16px; }
     .heroinfo-warp > .heroinfo-box .heroinfo .stbtn { font-size: 16px; padding: 7px 12px; }
+    .skilllist-warp > .skill-search { width: 100%; padding: 8px 10px; }
+    .skilllist-warp > .skill-search > input { max-width: none; font-size: 16px; }
     .skilllist-warp > .skilllist-box { width: 100%; height: auto; flex: 1; padding: 10px; box-sizing: border-box; }
     .skilllist-warp > .skilllist-box > .skill-group > .title { font-size: 16px; margin-top: 12px; }
     .skilllist-warp > .skilllist-box > .skill-group > .content > .skill { width: calc((100% - 24px) / 3); height: auto; aspect-ratio: 1; margin: 4px; }

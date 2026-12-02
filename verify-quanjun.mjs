@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'vite';
+
+const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
+const originalRandom = Math.random;
+try {
+    const { __SKILLS__, skillSupportsArmy } = await vite.ssrLoadModule('/src/battle/skills.js');
+    const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
+    const { Record } = await vite.ssrLoadModule('/src/battle/record.js');
+    const skill = __SKILLS__.find(item => item.name === '全军突击');
+    assert.deepEqual([skill.level, skill.type, skill.limit, skill.rate, skill.study], ['A', 2, 4, 35, true]);
+    assert.equal(__SKILLS__.filter(item => item.id === skill.id).length, 1);
+    assert.deepEqual([1, 2, 3].map(army => skillSupportsArmy(skill, army)), [false, true, true]);
+    const manager = { Round: 2, Over: false, CollectRecords: true, addStat() {} };
+    manager.Record = new Record(manager);
+    const hero = (id, camp, choice = {}) => new BattleHero({
+        id, level: 40, up: 0, arms: 10000, equipskill: [0, 0],
+        extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 }, ...choice
+    }, camp, manager, 100);
+    const caster = hero(1030, 'blue', { equipskill: [skill.id, 0] });
+    const infantry = hero(1022, 'blue');
+    const archer = hero(1020, 'blue', { bowType: 'crossbow' });
+    const enemies = [hero(1045, 'red'), hero(1016, 'red'), hero(1040, 'red')];
+    const [farEnemy, , target] = enemies;
+    manager.BlueTeam = { hero: [caster, infantry, archer] };
+    manager.RedTeam = { hero: enemies };
+    for (const ally of manager.BlueTeam.hero) ally.State.attackLimit.rounds = 1;
+    Math.random = () => 0.99;
+    assert.equal(skill.callskill(caster, 35), false);
+    assert.equal(caster.State.attackLimit.rounds, 1);
+    Math.random = () => 0;
+    assert.equal(skill.callskill(archer, 35), false);
+    const originalHurt = target.beHurt.bind(target);
+    let firstDamage;
+    target.beHurt = (source, info, tactic) => {
+        assert.equal(caster.State.attackLimit.rounds, 0);
+        assert.equal(infantry.State.attackLimit.rounds, 0);
+        assert.equal(archer.State.attackLimit.rounds, 1);
+        assert.equal(caster.Storage.quanjunAttackBonus, undefined);
+        assert.deepEqual([source, info.type, info.rate, tactic], [caster, 1, 145, skill]);
+        originalHurt(source, info, tactic);
+        firstDamage = 10000 - target.Arms;
+    };
+    caster.Attrs.int = 80;
+    assert.equal(skill.callskill(caster, 35), true);
+    assert.ok(firstDamage > 0);
+    assert.equal(farEnemy.Arms, 10000);
+    assert.equal(archer.Storage.quanjunAttackBonus, undefined);
+    target.beHurt = originalHurt;
+
+    for (const [int, bonus] of [[80, 28], [150, 36.4], [170, 38.8], [200, 42.4], [250, 48.4], [300, 54.4]]) {
+        caster.Attrs.int = int;
+        target.Arms = 10000;
+        assert.equal(skill.callskill(caster, 35), true);
+        assert.equal(caster.Storage.quanjunAttackBonus.value, bonus);
+        assert.equal(infantry.Storage.quanjunAttackBonus.value, bonus);
+    }
+
+    const hit = info => {
+        target.Arms = 10000;
+        const start = manager.Record.Records.length;
+        target.beHurt(infantry, info);
+        return manager.Record.Records.slice(start).flatMap(record => record.damageModifiers?.entries || [])
+            .find(entry => entry.name === skill.name)?.value;
+    };
+    assert.equal(hit({ type: 2, rate: 100 }), undefined);
+    assert.equal(infantry.Storage.quanjunAttackBonus.remaining, 2);
+    assert.equal(hit({ type: 1, rate: 100, isBasicAttack: true }), 54.4);
+    manager.Round++;
+    assert.equal(hit({ type: 1, rate: 100 }), 54.4);
+    assert.equal(hit({ type: 1, rate: 100 }), undefined);
+    assert.equal(caster.Storage.quanjunAttackBonus.remaining, 2);
+    caster.clearActiveBuffs();
+    assert.equal(caster.Storage.quanjunAttackBonus, undefined);
+    console.log('全军突击发动、净化顺序、兵种限制、六档谋略和逐将消耗验证通过');
+} finally {
+    Math.random = originalRandom;
+    await vite.close();
+}
