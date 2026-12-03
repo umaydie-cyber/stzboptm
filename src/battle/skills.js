@@ -16,7 +16,7 @@ import { clacAttackDamage, getRandomBool, calcRecover, calcRecoverAtRate, calcDe
 import { keepTwoDecimal, makeSkillTag } from "../uilts";
 import { BattleHero } from "./battleHero";
 
-const DINGZUO_RECOVERY_DOUBLING_INT = 100;
+const DINGZUO_DOUBLING_INT = 100;
 const WEIZHEN_DAMAGE_DOUBLING_SPEED = 400;
 const commandRecipients = heroes => heroes.filter(hero => !hero.CommandImmune);
 
@@ -96,6 +96,44 @@ function createWeizhenSkill(id, name, damageRate, baseBonus, awakened = false) {
                     enemy.Storage.weizhenAttackDamageTaken = { source: self, skill: this, value, expiresRound };
                     manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`,
                         `受到的攻击伤害提高${keepTwoDecimal(value)}%，持续2回合`, 1);
+                }
+            }
+            return true;
+        }
+    };
+}
+
+function createDingzuoSkill(id, name, rate, baseRecovery, baseDamageBonus, awakened = false) {
+    const recoveryGrowth = baseRecovery / DINGZUO_DOUBLING_INT;
+    const bonusGrowth = baseDamageBonus / DINGZUO_DOUBLING_INT;
+    return {
+        id, name, rate, awakened, level: awakened ? 'A' : 'S', type: 2, target: 2, target_type: 'team', limit: 2, study: true,
+        desc: `恢复我军群体兵力（恢复率${baseRecovery.toFixed(1)}%，受谋略属性影响），并使其休整1回合，每回合恢复兵力（恢复率${baseRecovery.toFixed(1)}%，受谋略属性影响）；同时使其攻击与策略攻击伤害提高${baseDamageBonus.toFixed(1)}%（受谋略属性影响），持续2回合。若我军3名武将兵种相同，休整改为立即恢复`,
+        callskill(self, currentRate) {
+            if (!getRandomBool(currentRate)) return false;
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
+            const team = self.BattleCamp === 'blue' ? self.Manger.BlueTeam.hero : self.Manger.RedTeam.hero;
+            const sameArmy = team.length === 3 && team.every(ally => ally.BisicArm === team[0].BisicArm);
+            const intelligence = self.Attrs.int;
+            const damageBonus = clacSkillAdditionRate(baseDamageBonus, bonusGrowth, intelligence, awakened ? keepTwoDecimal : Math.round);
+            const recovery = awakened
+                ? calcRecoverAtRate(self.Arms, Math.max(0, baseRecovery + recoveryGrowth * (intelligence - 80)))
+                : calcRecover(self, baseRecovery, recoveryGrowth, 2);
+
+            for (const ally of self.getTarget(this.limit, this.target, 2)) {
+                ally.revocer(recovery, self, this.name);
+                ally.addState('attackDamageAdd', damageBonus, 2, this, self);
+                ally.addState('inteDamageAdd', damageBonus, 2, this, self);
+                if (sameArmy) {
+                    ally.revocer(recovery, self, this.name);
+                } else {
+                    ally.Storage.dingzuoRestId = (ally.Storage.dingzuoRestId || 0) + 1;
+                    const nextRound = self.Manger.Round + 1;
+                    const tag = ally.addHook('回合开始时', `鼎足江东休整${ally.Storage.dingzuoRestId}`, () => {
+                        if (ally.Manger.Round < nextRound) return;
+                        ally.revocer(recovery, self, this.name);
+                        ally.clearHook('回合开始时', tag);
+                    }, this, self);
                 }
             }
             return true;
@@ -703,7 +741,7 @@ export const __SKILLS__ = [
             const allies = self.getTarget(this.limit, this.target, 2);
             for (const ally of allies) ally.clearActiveDebuffs(this);
             const baseRate = 85;
-            const recovery = calcRecover(self, baseRate, baseRate / DINGZUO_RECOVERY_DOUBLING_INT, 2);
+            const recovery = calcRecover(self, baseRate, baseRate / DINGZUO_DOUBLING_INT, 2);
             for (const ally of allies) {
                 ally.revocer(recovery, self, this.name);
                 if (getRandomBool(50)) {
@@ -2336,38 +2374,8 @@ export const __SKILLS__ = [
         }
     },
 
-    {
-        id: 1063,
-        name: "鼎足江东",
-        desc: "恢复我军群体兵力（恢复率75.0%，受谋略属性影响），并使其休整1回合，每回合恢复兵力（恢复率75.0%，受谋略属性影响）；同时使其攻击与策略攻击伤害提高17.0%（受谋略属性影响），持续2回合。若我军3名武将兵种相同，休整改为立即恢复",
-        level: "S", type: 2, target: 2, target_type: "team", limit: 2, rate: 35, study: true,
-        callskill: function (self, currentRate) {
-            if (!getRandomBool(currentRate)) return false;
-            self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
-            const team = self.BattleCamp === 'blue' ? self.Manger.BlueTeam.hero : self.Manger.RedTeam.hero;
-            const sameArmy = team.length === 3 && team.every(ally => ally.BisicArm === team[0].BisicArm);
-            const damageBonus = clacSkillAdditionRate(17, 0.17, self.Attrs.int);
-            const baseRate = 75;
-            const recovery = calcRecover(self, baseRate, baseRate / DINGZUO_RECOVERY_DOUBLING_INT, 2);
-            self.getTarget(this.limit, this.target, 2).forEach(ally => {
-                ally.revocer(recovery, self, this.name);
-                ally.addState('attackDamageAdd', damageBonus, 2, this, self);
-                ally.addState('inteDamageAdd', damageBonus, 2, this, self);
-                if (sameArmy) {
-                    ally.revocer(recovery, self, this.name);
-                } else {
-                    ally.Storage.dingzuoRestId = (ally.Storage.dingzuoRestId || 0) + 1;
-                    const nextRound = self.Manger.Round + 1;
-                    const tag = ally.addHook('回合开始时', `鼎足江东休整${ally.Storage.dingzuoRestId}`, () => {
-                        if (ally.Manger.Round < nextRound) return;
-                        ally.revocer(recovery, self, this.name);
-                        ally.clearHook('回合开始时', tag);
-                    }, this, self);
-                }
-            });
-            return true;
-        }
-    },
+    createDingzuoSkill(1063, '鼎足江东', 35, 75, 17),
+    createDingzuoSkill(1131, '鼎足江东觉', 40, 95.8, 21.7, true),
 
     {
         id: 1069,

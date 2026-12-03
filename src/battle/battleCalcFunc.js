@@ -106,11 +106,11 @@ export const clacInte2Damage = (attacker, target, damageInfo, skill) => {
     grow 每1点属性值对应增加的倍率
     value 属性值
 */
-export const clacSkillAdditionRate = (base, grow, value) => {
+export const clacSkillAdditionRate = (base, grow, value, round = Math.round) => {
     if (value < 80) {
-        return Math.round(base * 0.4 + ((base * 0.6) * (value / 80)));
+        return round(base * 0.4 + ((base * 0.6) * (value / 80)));
     } else {
-        return Math.round(base + (grow * (value - 80)));
+        return round(base + (grow * (value - 80)));
     }
 }
 
