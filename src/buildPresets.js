@@ -7,6 +7,7 @@ import { cavalryTypesForHero } from './battle/cavalryTypes';
 import { CAVALRY_TRAIT_IDS } from './battle/cavalryTraits';
 import { BOW_TYPE_IDS } from './battle/bowTypes';
 import { BOW_TRAIT_IDS } from './battle/bowTraits';
+import { createHeroConfig, HERO_ATTRIBUTES } from './heroPool';
 
 export const PRESET_STORAGE_KEY = 'stzboptm.myBuilds.v1';
 export const ENVIRONMENT_STORAGE_KEY = 'stzboptm.environmentTeams.v1';
@@ -15,6 +16,15 @@ const skillIds = new Set(__SKILLS__.map(skill => skill.id));
 const camps = ['swift', 'iron', 'strategy', 'martial'];
 const level = value => Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 10;
 const plain = value => value && typeof value === 'object' && !Array.isArray(value);
+const attributes = Object.keys(HERO_ATTRIBUTES);
+
+function validHeroStats(hero) {
+    return plain(hero) && heroIds.has(Number(hero.id)) &&
+        Number.isInteger(Number(hero.level)) && Number(hero.level) >= 1 && Number(hero.level) <= 50 &&
+        Number.isInteger(Number(hero.up)) && Number(hero.up) >= 0 && Number(hero.up) <= 5 &&
+        Number.isInteger(Number(hero.arms)) && Number(hero.arms) >= 1 && plain(hero.extraAttrsAlloc) &&
+        attributes.every(key => Number.isFinite(Number(hero.extraAttrsAlloc[key])) && Number(hero.extraAttrsAlloc[key]) >= 0);
+}
 
 export function validateBuild(build) {
     if (!plain(build) || !Array.isArray(build.heros) || build.heros.length !== 3 ||
@@ -22,53 +32,15 @@ export function validateBuild(build) {
         !level(build.generalPlatformLevel) || !plain(build.fourCampLevels) ||
         camps.some(key => !level(build.fourCampLevels[key]))) throw new Error('构筑的士气、点将台或四大营数据无效');
     for (const hero of build.heros) {
-        if (!plain(hero) || !heroIds.has(Number(hero.id)) ||
-            !Number.isInteger(Number(hero.level)) || Number(hero.level) < 1 || Number(hero.level) > 50 ||
-            !Number.isInteger(Number(hero.up)) || Number(hero.up) < 0 || Number(hero.up) > 5 ||
-            !Number.isInteger(Number(hero.arms)) || Number(hero.arms) < 1 ||
+        if (!validHeroStats(hero) ||
             !Array.isArray(hero.equipskill) || hero.equipskill.length !== 2 ||
-            hero.equipskill.some(id => id != null && id !== 0 && !skillIds.has(Number(id))) ||
-            !plain(hero.extraAttrsAlloc) ||
-            ['atk', 'def', 'int', 'spd'].some(key => !Number.isFinite(Number(hero.extraAttrsAlloc[key])) || Number(hero.extraAttrsAlloc[key]) < 0)) {
+            hero.equipskill.some(id => id != null && id !== 0 && !skillIds.has(Number(id)))) {
             throw new Error('构筑中的武将或战法数据无效');
         }
         if (hero.treasure != null && (!plain(hero.treasure) || typeof hero.treasure.id !== 'string')) {
             throw new Error('构筑中的宝物数据无效');
         }
-        const army = effectiveArmy(__HEROS__.find(item => item.id === Number(hero.id)), hero);
-        if (hero.infantryType != null && (!infantryTypesForHero(hero.id).some(type => type.id === hero.infantryType) ||
-            (army !== 2 && hero.infantryType !== 'basic'))) {
-            throw new Error('构筑中的步兵兵种数据无效');
-        }
-        if (hero.infantryTraits != null && (!Array.isArray(hero.infantryTraits) || hero.infantryTraits.length > 2 ||
-            new Set(hero.infantryTraits).size !== hero.infantryTraits.length ||
-            hero.infantryTraits.some(id => !INFANTRY_TRAIT_IDS.has(id)) ||
-            (hero.infantryTraits.length > 0 && (army !== 2 ||
-                !hero.infantryType || hero.infantryType === 'basic')))) {
-            throw new Error('构筑中的步兵特性数据无效');
-        }
-        if (hero.cavalryType != null && (!cavalryTypesForHero(hero.id).some(type => type.id === hero.cavalryType) ||
-            (army !== 3 && hero.cavalryType !== 'basic'))) {
-            throw new Error('构筑中的骑兵兵种数据无效');
-        }
-        if (hero.cavalryTraits != null && (!Array.isArray(hero.cavalryTraits) || hero.cavalryTraits.length > 2 ||
-            new Set(hero.cavalryTraits).size !== hero.cavalryTraits.length ||
-            hero.cavalryTraits.some(id => !CAVALRY_TRAIT_IDS.has(id)) ||
-            (hero.cavalryTraits.length > 0 && (army !== 3 ||
-                !hero.cavalryType || hero.cavalryType === 'basic')))) {
-            throw new Error('构筑中的骑兵特性数据无效');
-        }
-        if (hero.bowType != null && (!BOW_TYPE_IDS.has(hero.bowType) ||
-            (army !== 1 && hero.bowType !== 'basic'))) {
-            throw new Error('构筑中的弓兵兵种数据无效');
-        }
-        if (hero.bowTraits != null && (!Array.isArray(hero.bowTraits) || hero.bowTraits.length > 2 ||
-            new Set(hero.bowTraits).size !== hero.bowTraits.length ||
-            hero.bowTraits.some(id => !BOW_TRAIT_IDS.has(id)) ||
-            (hero.bowTraits.length > 0 && (army !== 1 ||
-                !hero.bowType || hero.bowType === 'basic')))) {
-            throw new Error('构筑中的弓兵特性数据无效');
-        }
+        validateHeroTroops(hero);
     }
     const copy = JSON.parse(JSON.stringify(build));
     for (const hero of copy.heros) {
@@ -76,6 +48,43 @@ export function validateBuild(build) {
         hero.equipskill = hero.equipskill.map(id => Number(id) === 1105 ? BIRUI_ZHIQI_ID : id);
     }
     return copy;
+}
+
+function validateHeroTroops(hero) {
+    const army = effectiveArmy(__HEROS__.find(item => item.id === Number(hero.id)), hero);
+    if (hero.infantryType != null && (!infantryTypesForHero(hero.id).some(type => type.id === hero.infantryType) ||
+        (army !== 2 && hero.infantryType !== 'basic'))) {
+        throw new Error('构筑中的步兵兵种数据无效');
+    }
+    if (hero.infantryTraits != null && (!Array.isArray(hero.infantryTraits) || hero.infantryTraits.length > 2 ||
+        new Set(hero.infantryTraits).size !== hero.infantryTraits.length ||
+        hero.infantryTraits.some(id => !INFANTRY_TRAIT_IDS.has(id)) ||
+        (hero.infantryTraits.length > 0 && (army !== 2 ||
+            !hero.infantryType || hero.infantryType === 'basic')))) {
+        throw new Error('构筑中的步兵特性数据无效');
+    }
+    if (hero.cavalryType != null && (!cavalryTypesForHero(hero.id).some(type => type.id === hero.cavalryType) ||
+        (army !== 3 && hero.cavalryType !== 'basic'))) {
+        throw new Error('构筑中的骑兵兵种数据无效');
+    }
+    if (hero.cavalryTraits != null && (!Array.isArray(hero.cavalryTraits) || hero.cavalryTraits.length > 2 ||
+        new Set(hero.cavalryTraits).size !== hero.cavalryTraits.length ||
+        hero.cavalryTraits.some(id => !CAVALRY_TRAIT_IDS.has(id)) ||
+        (hero.cavalryTraits.length > 0 && (army !== 3 ||
+            !hero.cavalryType || hero.cavalryType === 'basic')))) {
+        throw new Error('构筑中的骑兵特性数据无效');
+    }
+    if (hero.bowType != null && (!BOW_TYPE_IDS.has(hero.bowType) ||
+        (army !== 1 && hero.bowType !== 'basic'))) {
+        throw new Error('构筑中的弓兵兵种数据无效');
+    }
+    if (hero.bowTraits != null && (!Array.isArray(hero.bowTraits) || hero.bowTraits.length > 2 ||
+        new Set(hero.bowTraits).size !== hero.bowTraits.length ||
+        hero.bowTraits.some(id => !BOW_TRAIT_IDS.has(id)) ||
+        (hero.bowTraits.length > 0 && (army !== 1 ||
+            !hero.bowType || hero.bowType === 'basic')))) {
+        throw new Error('构筑中的弓兵特性数据无效');
+    }
 }
 
 export function parseBuildPresets(text) {
@@ -109,3 +118,29 @@ export function parseEnvironmentTeams(text) {
 }
 
 export const serializeEnvironmentTeams = teams => JSON.stringify({ version: 1, teams });
+
+export function parseHeroPool(text, { allowLegacy = false } = {}) {
+    const data = JSON.parse(text.replace(/^\uFEFF/, ''));
+    if (!plain(data)) throw new Error('武将池 JSON 格式无效');
+    // 旧版浏览器存档直接以武将 ID 为键。
+    let heroes = data.heroes;
+    if (allowLegacy && !Object.hasOwn(data, 'version')) heroes = data;
+    else if (data.version !== 1) throw new Error('武将池 JSON 版本无效');
+    if (!plain(heroes)) throw new Error('武将池 JSON 格式无效');
+
+    return Object.fromEntries(Object.entries(heroes).map(([id, entry]) => {
+        if (!plain(entry) || typeof entry.enabled !== 'boolean' || !validHeroStats(entry.config) ||
+            String(Number(entry.config.id)) !== id) {
+            throw new Error(`武将 ${id} 的配置无效`);
+        }
+        const { config } = entry;
+        validateHeroTroops(config);
+        const defaults = createHeroConfig(Number(id));
+        const normalized = Object.fromEntries(Object.keys(defaults).map(key => [key, config[key] ?? defaults[key]]));
+        for (const key of ['id', 'level', 'up', 'arms']) normalized[key] = Number(normalized[key]);
+        normalized.extraAttrsAlloc = Object.fromEntries(attributes.map(key => [key, Number(config.extraAttrsAlloc[key])]));
+        return [id, { enabled: entry.enabled, config: normalized }];
+    }));
+}
+
+export const serializeHeroPool = pool => JSON.stringify({ version: 1, heroes: pool }, null, 2);

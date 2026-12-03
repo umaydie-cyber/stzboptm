@@ -8,7 +8,7 @@ import { BOW_TRAITS } from '../battle/bowTraits';
 import { INFANTRY_TRAITS } from '../battle/infantryTraits';
 import { CAVALRY_TRAITS } from '../battle/cavalryTraits';
 import { keepTwoDecimal } from "../uilts"
-import { PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams } from '../buildPresets';
+import { PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
 import { sameRosterAndSpeed } from '../battle/environmentScore';
 import { hasSimaFamilyTitle, simaFamilyTitle } from '../battle/teamTitles';
 import { MAX_EVALUATION_WORKERS } from '../battle/buildEvaluation';
@@ -59,12 +59,33 @@ const environmentMessage = ref('');
 const environmentImportInput = ref(null);
 const optimization = shallowRef(null);
 const heroPool = ref({});
+const heroPoolImportInput = ref(null);
+const heroPoolMessage = ref('');
 try {
     const stored = localStorage.getItem(HERO_POOL_STORAGE_KEY);
-    if (stored) heroPool.value = JSON.parse(stored) || {};
-} catch {
-    // Use the default pool when browser storage is unavailable.
+    if (stored) heroPool.value = parseHeroPool(stored, { allowLegacy: true });
+} catch (error) {
+    heroPoolMessage.value = `读取武将池失败：${error.message}`;
 }
+const saveHeroPool = pool => {
+    localStorage.setItem(HERO_POOL_STORAGE_KEY, serializeHeroPool(pool));
+    heroPool.value = pool;
+};
+const importHeroPool = async event => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > 2_000_000) { heroPoolMessage.value = 'JSON 文件不能超过 2 MB'; return; }
+    try {
+        const imported = parseHeroPool(await file.text());
+        saveHeroPool({ ...heroPool.value, ...imported });
+        heroPoolMessage.value = `已导入 ${Object.keys(imported).length} 个武将配置，并保存到此浏览器`;
+    } catch (error) { heroPoolMessage.value = `导入失败：${error.message}`; }
+};
+const exportHeroPool = () => {
+    downloadJson(serializeHeroPool(heroPool.value), '武将池.json');
+    heroPoolMessage.value = `已导出 ${Object.keys(heroPool.value).length} 个武将配置`;
+};
 try {
     const stored = localStorage.getItem(PRESET_STORAGE_KEY);
     if (stored) presets.value = parseBuildPresets(stored).map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
@@ -122,14 +143,17 @@ const removeBuild = preset => {
     if (persistPresets()) presetMessage.value = `已删除「${preset.name}」`;
     else presets.value.splice(index, 0, preset);
 };
-const exportBuilds = () => {
-    const blob = new Blob([serializeBuildPresets(presets.value)], { type: 'application/json' });
+function downloadJson(text, filename) {
+    const blob = new Blob([text], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = '我的构筑.json';
+    link.download = filename;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const exportBuilds = () => {
+    downloadJson(serializeBuildPresets(presets.value), '我的构筑.json');
     presetMessage.value = `已导出 ${presets.value.length} 套构筑`;
 };
 const importBuilds = async event => {
@@ -163,13 +187,7 @@ const persistEnvironment = () => {
 const exportEnvironmentTeams = () => {
     try {
         const teams = parseEnvironmentTeams(serializeEnvironmentTeams(environmentTeams.value));
-        const blob = new Blob([serializeEnvironmentTeams(teams)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = '环境构筑.json';
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        downloadJson(serializeEnvironmentTeams(teams), '环境构筑.json');
         environmentMessage.value = `已导出 ${teams.length} 支环境队伍`;
     } catch (error) { environmentMessage.value = `导出失败：${error.message}`; }
 };
@@ -598,13 +616,9 @@ const saveConfig = () =>{
     config.arms = Number.isFinite(arms) ? Math.max(1, Math.floor(arms)) : 10000;
 
     if (editingHeroPool.value) {
-        const pool = {
-            ...heroPool.value,
-            [config.id]: { config, enabled: poolEvaluationEnabled.value }
-        };
         try {
-            localStorage.setItem(HERO_POOL_STORAGE_KEY, JSON.stringify(pool));
-            heroPool.value = pool;
+            saveHeroPool({ ...heroPool.value, [config.id]: { config, enabled: poolEvaluationEnabled.value } });
+            heroPoolMessage.value = `已保存「${HEROS[config.id].name}」的武将配置`;
             showHeroInfo.value = false;
         } catch (error) {
             window.alert(`保存武将池失败：${error.message}`);
@@ -855,6 +869,13 @@ const addAllPoints = type => {
             <div class="close" @click="showHeroList = false"></div>
         </div>
         <div class="hero-list-controls">
+            <div v-if="editingHeroPool" class="hero-pool-actions">
+                <button type="button" @click="heroPoolImportInput?.click()">导入 JSON</button>
+                <button type="button" @click="exportHeroPool">导出 JSON</button>
+                <input ref="heroPoolImportInput" type="file" accept=".json,application/json" hidden @change="importHeroPool">
+                <span>导入会更新相同武将的配置</span>
+                <p v-if="heroPoolMessage" role="status">{{ heroPoolMessage }}</p>
+            </div>
             <label class="hero-search">查找武将 <input v-model="heroSearch" type="search" placeholder="输入武将姓名，如袁术、关羽"></label>
             <div class="hero-sort-options" role="group" aria-label="武将排序">
                 <span>排序</span>
@@ -1535,13 +1556,12 @@ const addAllPoints = type => {
         .hero-search { display: flex; align-items: center; gap: 10px; }
         .hero-search input { flex: 1; min-width: 0; padding: 6px 10px; border: 1px solid #6e624c; background: #252628; color: #fff; font: inherit; }
 
-        .hero-sort-options, .hero-filter-options {
+        .hero-sort-options, .hero-filter-options, .hero-pool-actions {
             display: flex;
             align-items: center;
             flex-wrap: wrap;
             gap: 6px;
 
-            > span { width: 3em; flex: none; }
             > button {
                 min-width: 4.5em;
                 padding: 5px 10px;
@@ -1558,6 +1578,8 @@ const addAllPoints = type => {
             }
             > button:focus-visible { outline: 2px solid #ffe2a2; }
         }
+        .hero-sort-options > span, .hero-filter-options > span { width: 3em; flex: none; }
+        .hero-pool-actions > p { flex-basis: 100%; margin: 0; }
     }
 
     &>.herolist-box {

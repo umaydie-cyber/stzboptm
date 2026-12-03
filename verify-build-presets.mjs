@@ -3,8 +3,9 @@ import { createServer } from 'vite';
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
 try {
-    const { validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams } = await vite.ssrLoadModule('/src/buildPresets.js');
+    const { validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } = await vite.ssrLoadModule('/src/buildPresets.js');
     const { __SKILLS__, BIRUI_ZHIQI_ID } = await vite.ssrLoadModule('/src/battle/skills.js');
+    const { createHeroConfig } = await vite.ssrLoadModule('/src/heroPool.js');
     const build = {
         morale: 120, generalPlatformLevel: 8,
         fourCampLevels: { swift: 10, iron: 9, strategy: 8, martial: 7 },
@@ -34,7 +35,21 @@ try {
     assert.deepEqual(parseEnvironmentTeams(serializeEnvironmentTeams(legacyEnvironment))[0].build, upgraded);
     for (const invalid of [0, 101, 1.5, 'abc']) assert.throws(() => validateEnvironmentWeight(invalid));
     assert.throws(() => parseEnvironmentTeams(serializeEnvironmentTeams([{ ...environment[0], weight: 0 }])));
-    console.log('Verified preset JSON round trip, treasure data, independent copies and import validation');
+    const pool = {
+        1027: {
+            enabled: false,
+            config: { ...createHeroConfig(1027), level: 45, bowType: 'deadly', bowTraits: ['terrain', 'volley'] }
+        },
+        1019: { enabled: true, config: { ...createHeroConfig(1019), arms: 12000 } }
+    };
+    assert.deepEqual(parseHeroPool(serializeHeroPool(pool)), pool);
+    assert.deepEqual(parseHeroPool(JSON.stringify(pool), { allowLegacy: true }), pool);
+    assert.throws(() => parseHeroPool(exported));
+    assert.throws(() => parseHeroPool(serializeHeroPool({ 1027: pool[1019] })));
+    assert.throws(() => parseHeroPool(serializeHeroPool({
+        1027: { ...pool[1027], config: { ...pool[1027].config, bowTraits: ['terrain', 'terrain'] } }
+    })));
+    console.log('Verified preset and hero pool JSON round trips, legacy data and import validation');
 } finally {
     await vite.close();
 }
