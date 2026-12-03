@@ -785,8 +785,9 @@ const addAllPoints = type => {
                             :class="{ 'portrait-card-art': [1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055].includes(hero.id) }"
                             @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                         <TroopBadge class="card-troop" :hero="HEROS[hero.id]" :config="hero" />
+                        <button class="replace-hero" type="button" :aria-label="`更换${HEROS[hero.id].name}`"
+                            title="更换武将" @click.stop="selectHero(camp, index)">换将</button>
                     </div>
-                    <button class="replace-hero" type="button" @click="selectHero(camp, index)">更换武将</button>
                     <div class="skills">
                         <div class="skill" v-for="(skill, skillIndex) in [HEROS[hero.id].skill, ...hero.equipskill]"
                             @click="selectSkill(camp, index, skillIndex)">
@@ -2398,7 +2399,16 @@ const addAllPoints = type => {
     cursor: pointer;
     font-size: clamp(11px, .9vw, 16px);
 }
-.team-config-warp .replace-hero { margin: 0 8px; }
+.team-config-warp .replace-hero {
+    position: absolute;
+    z-index: 2;
+    top: 8px;
+    right: 8px;
+    margin: 0;
+    background: rgba(34, 28, 22, .9);
+    box-shadow: 0 1px 5px rgba(0, 0, 0, .5);
+}
+.team-config-warp .replace-hero:focus-visible { outline: 2px solid #ffe2a2; outline-offset: 2px; }
 .team-config-warp .treasure-slot {
     box-sizing: border-box;
     position: relative;
@@ -2524,6 +2534,7 @@ const addAllPoints = type => {
     .team-config-warp > .box > .cards > .card > .posname { font-size: 12px; width: 14px; left: -19px; }
     .team-config-warp > .box > .cards > .card > .name { font-size: 13px; width: 15px; }
     .team-config-warp > .box > .cards > .card > .image { width: 32%; }
+    .team-config-warp .replace-hero { top: 4px; right: 4px; padding: 3px 5px; }
     .team-config-warp > .box > .cards > .card > .skills { flex: 1; }
     .team-config-warp > .box > .cards > .card > .skills > .skill { width: 24%; }
     .team-config-warp > .box > .cards > .card > .skills > .skill > .skill-name { font-size: 11px; text-align: center; }
