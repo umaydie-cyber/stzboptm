@@ -13,6 +13,7 @@ import { sameRosterAndSpeed } from '../battle/environmentScore';
 import { hasSimaFamilyTitle, simaFamilyTitle } from '../battle/teamTitles';
 import { MAX_EVALUATION_WORKERS } from '../battle/buildEvaluation';
 import BuildOptimization from './BuildOptimization.vue';
+import TroopBadge from './TroopBadge.vue';
 import { createHeroConfig, heroAttributePoints, HERO_POOL_STORAGE_KEY } from '../heroPool';
 import { BATTLE_METRICS, DEFAULT_EVALUATION_METRIC } from '../battle/statistics';
 import { treasureSpecs, treasureImageUrl, TREASURE_BASE_POINTS, TREASURE_MAX_POINTS, TREASURE_UPGRADE_POINTS, TREASURE_SECOND_UNLOCK_POINTS } from '../battle/treasures';
@@ -783,6 +784,7 @@ const addAllPoints = type => {
                         <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}_long.jpg`"
                             :class="{ 'portrait-card-art': [1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055].includes(hero.id) }"
                             @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
+                        <TroopBadge class="card-troop" :hero="HEROS[hero.id]" :config="hero" />
                     </div>
                     <button class="replace-hero" type="button" @click="selectHero(camp, index)">更换武将</button>
                     <div class="skills">
@@ -1310,6 +1312,14 @@ const addAllPoints = type => {
                     position: relative;
                     width: 31%;
                     cursor: pointer;
+
+                    &>.card-troop {
+                        position: absolute;
+                        z-index: 1;
+                        left: 50%;
+                        bottom: 5%;
+                        transform: translateX(-50%);
+                    }
 
                     &>img {
                         position: absolute;

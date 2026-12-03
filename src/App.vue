@@ -5,6 +5,7 @@ import { __HEROS__ } from './battle/heros';
 import { computed, onUnmounted, ref, watch } from 'vue'
 import BuildEvaluationReport from './components/BuildEvaluationReport.vue';
 import TeamConfig from './components/TeamConfg.vue';
+import TroopBadge from './components/TroopBadge.vue';
 import { combineBattleSummaries, BATTLE_METRICS, scoreLabel } from './battle/statistics';
 import { matchupScore, simulateMatchupBatch, weightedEnvironmentScore } from './battle/environmentScore';
 import { prepareBuildEvaluation, EVALUATION_LABELS, ENVIRONMENT_BATTLES, MAX_EVALUATION_WORKERS } from './battle/buildEvaluation';
@@ -271,6 +272,7 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 						<img :src="battleCardImage(item.Id, item.Animation)" class="card-img gray" v-else>
 
 						<img src="/assets/ui/card.png" class="card-border">
+						<TroopBadge class="card-troop" :hero="HEROS[item.Id]" :config="team.blue.heros[team.blue.heros.length - 1 - index]" />
 						<div class="camp">
 							<img :src="`/stzboptm/assets/ui/camp${item.Camp}.png`">
 						</div>
@@ -308,6 +310,7 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 						<img :src="battleCardImage(item.Id, item.Animation)" class="card-img" v-if="item && item.Arms > 0">
 						<img :src="battleCardImage(item.Id, item.Animation)" class="card-img gray" v-else>
 						<img src="/assets/ui/card.png" class="card-border">
+						<TroopBadge class="card-troop" :hero="HEROS[item.Id]" :config="team.red.heros[team.red.heros.length - 1 - index]" />
 						<div class="camp">
 							<img :src="`/stzboptm/assets/ui/camp${item.Camp}.png`">
 						</div>
@@ -371,6 +374,7 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 					<div class="card" v-for="(item, index) in [...team[camp].heros].reverse()" :key="index" @click="editTeamHero(camp, team[camp].heros.length - 1 - index)">
 						<img :src="battleCardImage(item.id, item.animation)" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
 						<img src="/assets/ui/card.png" class="card-border">
+						<TroopBadge class="card-troop" :hero="HEROS[item.id]" :config="item" />
 						<div class="camp">
 							<img :src="`/stzboptm/assets/ui/camp${HEROS[item.id].camp}.png`">
 						</div>
@@ -647,6 +651,13 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 					position: relative;
 					width: 30%;
 					height: 93%;
+					.card-troop {
+						position: absolute;
+						z-index: 1;
+						left: 50%;
+						bottom: 19%;
+						transform: translateX(-50%);
+					}
 					background-color: #555;
 					background-image: url(/assets/card/02.jpg);
 					background-repeat: no-repeat;
