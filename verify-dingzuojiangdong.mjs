@@ -12,7 +12,7 @@ try {
     console.log = () => {};
 
     for (const [name, level, rate, awakened, cases] of [
-        ['鼎足江东', 'S', 35, false, [[80, 166, 17], [180, 333, 34]]],
+        ['鼎足江东', 'A', 35, false, [[80, 166, 17], [180, 333, 34]]],
         ['鼎足江东觉', 'A', 40, true, [[80, 212, 21.7], [130, 319, 32.55], [180, 425, 43.4]]]
     ]) {
         const skill = __SKILLS__.find(item => item.name === name);
@@ -84,6 +84,10 @@ try {
             }
         }
     }
+    const activeSkills = __SKILLS__.filter(item => item.type === 2 && item.study)
+        .sort((a, b) => ({ S: 1, A: 2, B: 3, C: 4 })[a.level] - ({ S: 1, A: 2, B: 3, C: 4 })[b.level]);
+    const originalIndex = activeSkills.findIndex(item => item.name === '鼎足江东');
+    assert.equal(activeSkills[originalIndex + 1].name, '鼎足江东觉', '两个版本应在学习战法列表中相邻');
     originalLog('鼎足江东双版本、谋略翻倍、两种恢复方式和增伤持续时间验证通过');
 } finally {
     Math.random = originalRandom;

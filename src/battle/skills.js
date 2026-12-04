@@ -135,7 +135,7 @@ function createDingzuoSkill(id, name, rate, baseRecovery, baseDamageBonus, awake
     const recoveryGrowth = baseRecovery / DINGZUO_DOUBLING_INT;
     const bonusGrowth = baseDamageBonus / DINGZUO_DOUBLING_INT;
     return {
-        id, name, rate, awakened, level: awakened ? 'A' : 'S', type: 2, target: 2, target_type: 'team', limit: 2, study: true,
+        id, name, rate, awakened, level: 'A', type: 2, target: 2, target_type: 'team', limit: 2, study: true,
         desc: `恢复我军群体兵力（恢复率${baseRecovery.toFixed(1)}%，受谋略属性影响），并使其休整1回合，每回合恢复兵力（恢复率${baseRecovery.toFixed(1)}%，受谋略属性影响）；同时使其攻击与策略攻击伤害提高${baseDamageBonus.toFixed(1)}%（受谋略属性影响），持续2回合。若我军3名武将兵种相同，休整改为立即恢复`,
         callskill(self, currentRate) {
             if (!getRandomBool(currentRate)) return false;
