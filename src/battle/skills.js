@@ -20,6 +20,25 @@ const DINGZUO_DOUBLING_INT = 100;
 const WEIZHEN_DAMAGE_DOUBLING_SPEED = 400;
 const commandRecipients = heroes => heroes.filter(hero => !hero.CommandImmune);
 
+function startZhenjiCommand(self, skill) {
+    const active = self.Manger.zhenjiCuiFengActive ||= {};
+    if (active[self.BattleCamp]) {
+        self.Manger.Record.pushRecord(self, `【${skill.name}】与已生效的【${active[self.BattleCamp]}】冲突`, 1);
+        return false;
+    }
+    active[self.BattleCamp] = skill.name;
+    self.Manger.Record.pushRecord(self, `发动【${skill.name}】`);
+    return true;
+}
+
+function applyZhenjiSplitEachRound(target, skill, source, chance, damageRate) {
+    target.addHook('回合开始时', `${skill.name}分兵`, () => {
+        const round = source.Manger.Round;
+        if (round < 1 || round > 3 || target.Arms <= 0) return;
+        if (getRandomBool(chance)) target.applySplitAttack(damageRate, 1, skill, source);
+    }, skill, source);
+}
+
 function createDangyangSkill(id, name, rate, damageBonus, awakened = false) {
     return {
         id, name, rate, awakened, level: 'S', type: 2, target: 1, target_type: 'enemy', limit: 4, study: true, ready: true,
@@ -194,6 +213,91 @@ export function skillSupportsArmy(skill, army) {
 }
 
 export const __SKILLS__ = [
+    {
+        id: 1131, name: '定极×5',
+        desc: '战斗开始前3回合，我军全体每回合各有92%几率进入分兵状态，普通攻击后对附近敌军造成伤害（伤害率50%）。',
+        level: 'S', type: 1, target: 3, target_type: 'team', limit: 2, rate: '--', study: true,
+        callskill(self) {
+            if (!startZhenjiCommand(self, this)) return false;
+            for (const ally of self.getTarget(this.limit, this.target, 2, this))
+                applyZhenjiSplitEachRound(ally, this, self, 92, 50);
+            return true;
+        }
+    },
+    {
+        id: 1132, name: '观象×5',
+        desc: '战斗开始前3回合，速度最高的我军单体每回合进入分兵状态（伤害率75%），并各有40%几率进入连击状态。',
+        level: 'S', type: 1, target: 1, target_type: 'team', limit: 2, rate: '--', study: true,
+        callskill(self) {
+            if (!startZhenjiCommand(self, this)) return false;
+            const ally = self.getTarget(this.limit, 3, 2, this).sort((a, b) => b.Attrs.spd - a.Attrs.spd)[0];
+            if (!ally) return true;
+            applyZhenjiSplitEachRound(ally, this, self, 100, 75);
+            ally.addHook('回合开始时', `${this.name}连击`, () => {
+                const round = self.Manger.Round;
+                if (round < 1 || round > 3 || ally.Arms <= 0) return;
+                if (!getRandomBool(40) || ally.State.doubleAttack.rounds > 1) return;
+                // 行动前会递减一次，故在回合开始时设置为2回合。
+                ally.State.doubleAttack = { rounds: 2, from: { hero: self, skill: this } };
+                self.Manger.Record.pushRecord(ally, `的【${this.name}】获得本回合连击`, 1);
+            }, this, self);
+            return true;
+        }
+    },
+    {
+        id: 1133, name: '地动×5',
+        desc: '战斗开始前3回合，攻击最高的我军单体每回合各有68%几率进入分兵状态（伤害率60%），且攻击伤害无视目标25%防御。',
+        level: 'S', type: 1, target: 1, target_type: 'team', limit: 2, rate: '--', study: true,
+        callskill(self) {
+            if (!startZhenjiCommand(self, this)) return false;
+            const ally = self.getTarget(this.limit, 3, 2, this).sort((a, b) => b.Attrs.atk - a.Attrs.atk)[0];
+            if (!ally) return true;
+            applyZhenjiSplitEachRound(ally, this, self, 68, 60);
+            ally.addHook('回合开始时', `${this.name}无视防御`, () => {
+                if (self.Manger.Round >= 1 && self.Manger.Round <= 3)
+                    ally.Storage.zhenjiDidongIgnoreDefenseRound = self.Manger.Round;
+            }, this, self);
+            return true;
+        }
+    },
+    {
+        id: 1134, name: '察微×5',
+        desc: '战斗开始前3回合，我军群体每回合各有68%几率进入分兵状态（伤害率50%），且造成的追击战法伤害提高17%。',
+        level: 'S', type: 1, target: 2, target_type: 'team', limit: 2, rate: '--', study: true,
+        callskill(self) {
+            if (!startZhenjiCommand(self, this)) return false;
+            for (const ally of self.getTarget(this.limit, this.target, 2, this)) {
+                applyZhenjiSplitEachRound(ally, this, self, 68, 50);
+                ally.addHook('回合开始时', `${this.name}追击增伤`, () => {
+                    if (self.Manger.Round >= 1 && self.Manger.Round <= 3)
+                        ally.Storage.zhenjiChaweiPursuitRound = self.Manger.Round;
+                }, this, self);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1135, name: '发机×5',
+        desc: '战斗开始前3回合，我军单体持续进入分兵状态（伤害率90%），同时我军全体攻击属性提高10点，第4回合开始移除。',
+        level: 'S', type: 1, target: 3, target_type: 'team', limit: 2, rate: '--', study: true,
+        callskill(self) {
+            if (!startZhenjiCommand(self, this)) return false;
+            const allies = self.getTarget(this.limit, 3, 2, this);
+            const [splitTarget] = self.getTarget(this.limit, 1, 2, this);
+            if (splitTarget) applyZhenjiSplitEachRound(splitTarget, this, self, 100, 90);
+            for (const ally of allies) {
+                ally.Attrs.atk += 10;
+                self.Manger.Record.pushRecord(ally, `的【${this.name}】使攻击提高10点`, 1);
+                const tag = ally.addHook('速度排序前', `${this.name}攻击恢复`, () => {
+                    if (self.Manger.Round < 4) return;
+                    ally.Attrs.atk -= 10;
+                    ally.clearHook('速度排序前', tag);
+                    self.Manger.Record.pushRecord(ally, `的【${this.name}】攻击提高效果消失`, 1);
+                }, this, self);
+            }
+            return true;
+        }
+    },
     {
         id: 1130, name: '怀德畏威',
         desc: '令谋略最低的友军单体对随机敌军单体发动一次攻击（伤害率160%），随后自身对敌军群体2个目标发动策略攻击（基础伤害率160%，受谋略影响）。两段攻击选中同一目标时，使其陷入混乱，持续1回合。',

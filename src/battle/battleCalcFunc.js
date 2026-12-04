@@ -43,6 +43,7 @@ export const clacAttackDamage = (attacker, target, damageInfo, skill) => {
         targetDef = 0;
     }
     if (attacker.Storage.jishiIgnoreDefenseRound === attacker.Manger.Round) targetDef *= 0.4;
+    if (attacker.Storage.zhenjiDidongIgnoreDefenseRound === attacker.Manger.Round) targetDef *= 0.75;
     let atkdefdiff = calcAtkDefDiff(attacker.Attrs.atk, targetDef);
     let mainDamage = (((300 * attacker.Arms) / (3500 + attacker.Arms)) * (DamageRate / 100) * damageAddition) * atkdefdiff;
     console.log(attacker.Name, "兵力基础伤害:", armsDamage, "兵力:", attacker.Arms, "基础伤害:", basicDamage, "主要伤害:", mainDamage, "总伤害:", Math.round(armsDamage + basicDamage + mainDamage));
@@ -287,6 +288,8 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         add(target, "beActiveDamageSub", -1);
     }
     if (skill?.type === 3 && attacker.Storage.shiwuPursuitBonus) special('势无虚动', attacker.Storage.shiwuPursuitBonus);
+    if (skill?.type === 3 && attacker.Storage.zhenjiChaweiPursuitRound === attacker.Manger.Round)
+        special('察微×5', 17, attacker);
     if (attacker.Treasure?.id === 'tongsu') {
         if (skill && [2, 3].includes(skill.type)) special('彤素·亢厉', attacker.Treasure.kangli);
         if (type === 1) {
