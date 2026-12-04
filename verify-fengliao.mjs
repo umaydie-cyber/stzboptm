@@ -37,9 +37,12 @@ try {
     assert.equal(enemy.getDamageStateValue('attackDamageSub'), 9999);
     assert.equal(enemy.getDamageStateValue('inteDamageSub'), 9999);
     const { clacInteDamage, clacAttackDamage } = await vite.ssrLoadModule('/src/battle/battleCalcFunc.js');
-    clacInteDamage(enemy, feng, { type: 2, rate: 100 }, enemy.Skills[1035]);
-    clacAttackDamage(enemy, feng, { type: 1, rate: 100 }, enemy.Skills[1035]);
-    assert.ok(logs.filter(row => row.some(value => String(value).includes('降低90%'))).length >= 2);
+    const strategy = { type: 2, rate: 100 };
+    const attack = { type: 1, rate: 100 };
+    clacInteDamage(enemy, feng, strategy, enemy.Skills[1035]);
+    clacAttackDamage(enemy, feng, attack, enemy.Skills[1035]);
+    assert.equal(strategy.damageModifiers.total, -90);
+    assert.equal(attack.damageModifiers.total, -90);
     feng.callHook('回合结束时');
     enemy.callHook('回合结束时');
     assert.ok(ally.Arms > 9500);

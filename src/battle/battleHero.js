@@ -250,7 +250,8 @@ export class BattleHero {
             set: (states, name, value) => {
                 if (this.CommandImmune && value?.rounds > 0) {
                     const from = value.from;
-                    if ((from?.skill?.type ?? from?.hero?.Skills?.[from.skill]?.type) === 1) return true;
+                    const skill = typeof from?.skill === 'object' ? from.skill : from?.hero?.Skills?.[from.skill];
+                    if (this.blocksCommandEffect(skill)) return true;
                 }
                 if (name === 'attackLimit' && value?.rounds > 0 &&
                     this.Manger.Round <= this.Storage.danqiAttackLimitImmuneUntil) {
@@ -838,13 +839,19 @@ export class BattleHero {
         }
     }
 
+    blocksCommandEffect(skill) {
+        if (!this.CommandImmune || skill?.type !== 1) return false;
+        this.Manger.Record.pushRecord(this, `因【象兵·野性】不受指挥战法【${skill.name}】影响`, 1);
+        return true;
+    }
+
     //获取目标
     /* 
         type 1 选敌军
         type 2 选我军
         type 3 选友军
     */
-    getTarget(range, num, type = 1, skill = null) {
+    getTarget(range, num, type = 1) {
         let canAtk = [];
 
         // 先按距离顺序排列武将 这里需要颠倒红队顺序来排列 因为红队大营是RedTeam的第一个武将
@@ -862,7 +869,6 @@ export class BattleHero {
 
         // 获取可攻击目标
         heros.forEach((e, i) => {
-            if (e.CommandImmune && skill?.type === 1) return;
             // 判断距离是否足够 且目标没有阵亡
             if (type == 1) {
                 //距离够且不是同一阵营
@@ -882,19 +888,17 @@ export class BattleHero {
             }
         })
 
-        if (canAtk.length < num) {
-            return canAtk
-        } else {
+        if (canAtk.length >= num) {
             let canAtkCopy = canAtk.slice();
-            let i = canAtk.length;
             let targets = []
             while (targets.length < num) {
                 let randindex = Math.floor(Math.random() * canAtkCopy.length);
                 targets.push(canAtkCopy[randindex]);
                 canAtkCopy.splice(randindex, 1);
             }
-            return targets;
+            canAtk = targets;
         }
+        return canAtk;
     }
 
     callAttack() {
@@ -983,10 +987,10 @@ export class BattleHero {
     }
 
     resolveBasicAttackGuard(target) {
-        if (this.Manger.Round >= 1 && this.Manger.Round <= 2 && target.Arms > 0 && !target.CommandImmune) {
+        if (this.Manger.Round >= 1 && this.Manger.Round <= 2 && target.Arms > 0) {
             const team = target.BattleCamp === 'blue' ? this.Manger.BlueTeam.hero : this.Manger.RedTeam.hero;
             const guard = team.find(hero => hero !== target && hero.Arms > 0 && hero.Storage.yifudangguan);
-            if (guard) {
+            if (guard && !target.blocksCommandEffect(guard.Storage.yifudangguan.skill)) {
                 this.Manger.Record.pushRecord(guard, `的【一夫当关】援护${target.Name}，代其承受普通攻击`, 1);
                 return guard;
             }
@@ -1013,7 +1017,7 @@ export class BattleHero {
     }
 
     applySplitAttack(rate, rounds, skill, source) {
-        if (this.CommandImmune && skill?.type === 1) return false;
+        if (this.blocksCommandEffect(skill)) return false;
         if (this.State.splitAttack) {
             this.Manger.Record.pushRecord(this, '已存在分兵状态，分兵效果冲突', 1);
             return false;
@@ -1134,7 +1138,8 @@ export class BattleHero {
         if (!this.Storage.maliangCommand || ![3, 5, 7].includes(this.Manger.Round) || this.Arms <= 0) return;
         const allies = this.BattleCamp === 'blue' ? this.Manger.BlueTeam.hero : this.Manger.RedTeam.hero;
         const reduction = keepTwoDecimal(24 * (1 + (this.Attrs.int - 80) / 156.96));
-        for (const ally of allies.filter(hero => hero.Arms > 0 && !hero.CommandImmune)) {
+        for (const ally of allies) {
+            if (ally.Arms <= 0 || ally.blocksCommandEffect(this.Storage.maliangCommand)) continue;
             ally.Storage.maliangSharedRound = this.Manger.Round;
             ally.Storage.maliangReduction = { round: this.Manger.Round, value: reduction, source: this };
             this.Manger.Record.pushRecord(ally, `的【雅虑适时】进入同心状态，本回合受到所有伤害降低${reduction}%`, 1);
@@ -1160,7 +1165,7 @@ export class BattleHero {
         const bonus = keepTwoDecimal(30 + (chengyu.Attrs.int - 80) * 0.15);
         this.Storage.chengyuDamageTaken = { round: this.Manger.Round, value: bonus, source: chengyu };
         this.Manger.Record.pushActionRecord(chengyu, this, '的【审时定计】使', `本回合受到所有伤害提高${bonus}%`, 1);
-        const target = chengyu.getTarget(5, 1, chengyu.isRage() ? 1 : 2, effect.skill)[0];
+        const target = chengyu.getTarget(5, 1, chengyu.isRage() ? 1 : 2)[0];
         if (target) target.revocer(calcRecover(chengyu, 65, 0.325, 2), chengyu, '审时定计');
         return true;
     }
@@ -1178,7 +1183,7 @@ export class BattleHero {
     }
 
     applyNoRecoverUntil(until, source, skill) {
-        if (this.CommandImmune && skill?.type === 1) return false;
+        if (this.blocksCommandEffect(skill)) return false;
         if (this.Storage.lianzhongSiegeImmunityUntil > this.Manger.Round) {
             this.Manger.Record.pushRecord(this, '的【敛众定气】免疫了本次围困', 1);
             return false;
@@ -1219,12 +1224,13 @@ export class BattleHero {
             return;
         }
         const enemies = effect.source.BattleCamp === 'blue' ? this.Manger.RedTeam.hero : this.Manger.BlueTeam.hero;
-        const living = enemies.filter(hero => hero.Arms > 0 && !hero.CommandImmune);
+        const living = enemies.filter(hero => hero.Arms > 0);
         const damage = hero => Object.entries(this.Manger.Stats[hero.BattleCamp] || {})
             .filter(([key]) => key.startsWith(`${hero.Index}:`))
             .reduce((sum, [, entry]) => sum + entry.damage, 0);
         const target = living.sort((a, b) => damage(b) - damage(a))[0];
         if (!target) return;
+        if (target.blocksCommandEffect(effect.skill)) return;
         target.Storage.qiqinAllDamageSub = { round: this.Manger.Round, value: 9999, source: effect.source };
         this.Manger.Record.pushActionRecord(effect.source, target, '的【七擒七纵】使',
             `本回合造成所有伤害降低9999%（${chance}%判定成功）`, 1);
@@ -1273,10 +1279,7 @@ export class BattleHero {
     */
     beHurt(attacker, damageInfo, skill = null, num = null, record = false) {
         if(this.Manger.Over == true)return;
-        if (this.CommandImmune && skill?.type === 1) {
-            this.Manger.Record.pushRecord(this, `的【象兵·野性】免疫了【${skill.name}】的伤害`, 1);
-            return;
-        }
+        if (this.blocksCommandEffect(skill)) return;
         if (damageInfo.type === 1 && this.Manger.Round >= 1 && this.Manger.Round <= 3 &&
             attacker.BattleCamp !== this.BattleCamp && !damageInfo.dianweiRedirected) {
             const allies = this.BattleCamp === 'blue' ? this.Manger.BlueTeam.hero : this.Manger.RedTeam.hero;
@@ -1672,7 +1675,7 @@ export class BattleHero {
 
     //受到恢复
     revocer(recoverNum, source, name) {
-        if (this.CommandImmune && __SKILLS__.some(skill => skill.name === name && skill.type === 1)) return 0;
+        if (this.CommandImmune && this.blocksCommandEffect(__SKILLS__.find(skill => skill.name === name && skill.type === 1))) return 0;
         if (source?.Storage.cijianRepeat?.skill?.name === name || source?.Storage.weiyuRepeat?.skill?.name === name) recoverNum = Math.floor(recoverNum * 0.5);
         if (this.Arms == 0) return 0;
         if (this.State.noRecoverUntil > this.Manger.Round) {
@@ -1734,7 +1737,7 @@ export class BattleHero {
 
     // 同名持续伤害仅保留较强的一份；重新施加强效果时刷新持续时间。
     applyContinuousDamage(kind, source, skill, rate, rounds, onPursuit = false, shouldTick = null) {
-        if (this.CommandImmune && skill?.type === 1) return false;
+        if (this.blocksCommandEffect(skill)) return false;
         this.tryChengyuDebuff('special', source);
         if (this.tryQiqinDefense('控制', source)) return false;
         const damageInfo = { type: 4, rate, kind, skipChijieStack: kind === '疲兵沮意燃烧' };
@@ -2212,7 +2215,7 @@ export class BattleHero {
             other 其他 (用于在某个时机清除效果用)
     */
     addHook(on, name, func, skill, hero, type = "buff", canClear = true, cleanup = null) {
-        if (this.CommandImmune && this !== hero && skill?.type === 1) return;
+        if (this !== hero && this.blocksCommandEffect(skill)) return;
         let obj = this.getHookObj(on);
 
         let tag = makeSkillTag(hero, skill, name)
@@ -2399,7 +2402,7 @@ export class BattleHero {
         type 类型 为2时 回合改为次数
     */
     addState(name, value, round, from, hero, stack = false, type = 1) {
-        if (this.CommandImmune && from?.type === 1) return;
+        if (this.blocksCommandEffect(from)) return;
         if (['attackDamageSub', 'inteDamageSub', 'activeDamageSub', 'beAttackDamageAdd', 'beInteDamageAdd', 'beActiveDamageAdd'].includes(name))
             this.tryChengyuDebuff('special', hero);
         let typename = this.getSkillTypeName(from.type);

@@ -118,6 +118,59 @@ try {
     tribal.SkillsOrder.push(1078);
     BattleManger.prototype.applyCampBonus.call(BattleManger.prototype, campTeam, 10);
     assert.deepEqual(campTeam.campBonus.affectedHeroes, [elephant]);
+
+    // 冯嫽选中象兵时，敌方效果被免疫，回合末的独立恢复仍会结算。
+    manager.Round = 1;
+    const feng = unit(1023, 'red');
+    const otherEnemy = unit(1009, 'blue');
+    const enemyElephant = new BattleHero(elephantConfig, 'blue', manager, 100);
+    const friendlyElephant = new BattleHero(elephantConfig, 'red', manager, 100);
+    manager.BlueTeam = { hero: [enemyElephant, otherEnemy] };
+    manager.RedTeam = { hero: [feng, friendlyElephant] };
+    const jinche = skill(1050);
+    const immunity = '因【象兵·野性】不受指挥战法【锦车持节】影响';
+    const start = manager.Record.Records.length;
+    const originalLimit = enemyElephant.Limit;
+    feng.Arms -= 1000;
+    feng.HurtArms = 1000;
+    jinche.callskill(feng);
+    feng.callHook('回合开始时');
+    assert(manager.Record.Records.slice(start).some(record => record.hero1 === enemyElephant && record.msg === immunity));
+    assert(!manager.Record.Records.slice(start).some(record => record.hero2 === enemyElephant && record.msg === '本回合陷入负面状态'));
+    assert.equal(enemyElephant.State.attackDamageSub.command, null);
+    assert.equal(enemyElephant.State.inteDamageSub.command, null);
+    assert.equal(enemyElephant.State.rage.rounds, 0);
+    assert.equal(enemyElephant.Limit, originalLimit);
+    assert.equal(otherEnemy.State.attackDamageSub.command, null);
+    feng.callHook('回合结束时');
+    assert(feng.Arms > 9000);
+
+    manager.Round = 2;
+    friendlyElephant.Arms = 8000;
+    friendlyElephant.HurtArms = 2000;
+    feng.Arms = 9000;
+    feng.HurtArms = 1000;
+    const healStart = manager.Record.Records.length;
+    feng.callHook('回合开始时');
+    feng.callHook('回合结束时');
+    assert.equal(friendlyElephant.Arms, 8000);
+    assert.equal(feng.Arms, 9000);
+    assert(manager.Record.Records.slice(healStart).some(record => record.hero1 === friendlyElephant && record.msg === immunity));
+
+    const otherCommand = skill(1079);
+    const targetStart = manager.Record.Records.length;
+    assert.deepEqual(feng.getTarget(5, 1), [enemyElephant]);
+    const unselectedEnemy = unit(1016, 'blue');
+    manager.BlueTeam.hero.push(unselectedEnemy);
+    otherCommand.callskill(feng);
+    enemyElephant.callHook('回合开始时');
+    otherEnemy.callHook('回合开始时');
+    unselectedEnemy.callHook('回合开始时');
+    assert(!enemyElephant.isAttackLimit());
+    assert(otherEnemy.isAttackLimit());
+    assert(!unselectedEnemy.isAttackLimit());
+    assert(manager.Record.Records.slice(targetStart).some(record =>
+        record.hero1 === enemyElephant && record.msg.includes(`不受指挥战法【${otherCommand.name}】影响`)));
     originalLog('象兵与蛮兵转换、指挥免疫、野性减伤及主战法回归校验通过');
 } finally {
     Math.random = originalRandom;
