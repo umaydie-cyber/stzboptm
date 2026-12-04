@@ -109,34 +109,3 @@ body {
 	object-fit: contain;
 	object-position: center;
 }
-
-/* These source files are already complete cards. Keep their printed rails and
-   footer visible, and put live pool data beneath the artwork. */
-#app .herolist-box > .card.complete-card-art {
-	height: auto;
-	aspect-ratio: auto;
-	background: none;
-}
-
-#app .herolist-box > .card.complete-card-art > .card-img {
-	position: static;
-	display: block;
-	width: 100%;
-	height: auto;
-}
-
-#app .herolist-box > .card.complete-card-art > :is(.card-border, .camp, .hero-name, .level, .pool-disabled, .juexing, .stars, .range, .cost) {
-	display: none;
-}
-
-#app .herolist-box > .card.complete-card-art > .card-live-meta {
-	display: flex;
-	justify-content: space-between;
-	gap: .3em;
-	padding: .25em .4em;
-	background: #211820;
-	color: #e4dd9e;
-	font-size: clamp(10px, .8vw, 16px);
-	white-space: nowrap;
-}
-
