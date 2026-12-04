@@ -109,3 +109,20 @@ body {
 	object-fit: contain;
 	object-position: center;
 }
+
+/* Battle cards draw live stats over the art; hide the footer baked into portrait PNGs. */
+#app .battle-card-art {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+}
+
+#app .battle-card-art.portrait-card-art {
+	bottom: 9%;
+}
+
+#app .battle-card-art.portrait-card-art .card-img {
+	height: 117%;
+	object-fit: cover;
+	object-position: top;
+}

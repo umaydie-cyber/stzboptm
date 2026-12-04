@@ -269,8 +269,10 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 			<div class="card-area">
 				<div class="card-box">
 					<div class="card" v-for="(item, index) in [...battleinfo.BlueTeam.hero].reverse()" @click="editTeamHero('blue', team.blue.heros.length - 1 - index)">
-						<img :src="battleCardImage(item.Id, item.Animation)" class="card-img" v-if="item && item.Arms > 0">
-						<img :src="battleCardImage(item.Id, item.Animation)" class="card-img gray" v-else>
+						<div class="battle-card-art" :class="{ 'portrait-card-art': isPortraitCard(item.Id) }">
+							<img :src="battleCardImage(item.Id, item.Animation)" class="card-img" v-if="item && item.Arms > 0">
+							<img :src="battleCardImage(item.Id, item.Animation)" class="card-img gray" v-else>
+						</div>
 
 						<img src="/assets/ui/card.png" class="card-border">
 						<TroopBadge class="card-troop" :hero="HEROS[item.Id]" :config="team.blue.heros[team.blue.heros.length - 1 - index]" />
@@ -308,8 +310,10 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 				</div>
 				<div class="card-box">
 					<div class="card" v-for="(item, index) in [...battleinfo.RedTeam.hero].reverse()" @click="editTeamHero('red', team.red.heros.length - 1 - index)">
-						<img :src="battleCardImage(item.Id, item.Animation)" class="card-img" v-if="item && item.Arms > 0">
-						<img :src="battleCardImage(item.Id, item.Animation)" class="card-img gray" v-else>
+						<div class="battle-card-art" :class="{ 'portrait-card-art': isPortraitCard(item.Id) }">
+							<img :src="battleCardImage(item.Id, item.Animation)" class="card-img" v-if="item && item.Arms > 0">
+							<img :src="battleCardImage(item.Id, item.Animation)" class="card-img gray" v-else>
+						</div>
 						<img src="/assets/ui/card.png" class="card-border">
 						<TroopBadge class="card-troop" :hero="HEROS[item.Id]" :config="team.red.heros[team.red.heros.length - 1 - index]" />
 						<div class="camp">
@@ -373,7 +377,9 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 			<div class="card-area">
 				<div class="card-box" v-for="camp in ['blue', 'red']" :key="camp">
 					<div class="card" v-for="(item, index) in [...team[camp].heros].reverse()" :key="index" @click="editTeamHero(camp, team[camp].heros.length - 1 - index)">
-						<img :src="battleCardImage(item.id, item.animation)" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
+						<div class="battle-card-art" :class="{ 'portrait-card-art': isPortraitCard(item.id) }">
+							<img :src="battleCardImage(item.id, item.animation)" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
+						</div>
 						<img src="/assets/ui/card.png" class="card-border">
 						<TroopBadge class="card-troop" :hero="HEROS[item.id]" :config="item" />
 						<div class="camp">
