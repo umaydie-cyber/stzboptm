@@ -11,6 +11,19 @@ import { keepTwoDecimal, makeSkillTag, roundEightNine } from "../uilts"
 import { clacAttackDamage, getRandomBool, clacInteDamage, clacInte2Damage, getDamageAddition, calcRecover, clacSkillAdditionRate } from "./battleCalcFunc"
 
 const LOUYING_CHUANYING = { id: 'louying-chuanying', name: '镂影·穿影', type: 4 };
+function pickRandomTargets(candidates, count) {
+    if (candidates.length >= count) {
+        const available = candidates.slice();
+        const selected = [];
+        while (selected.length < count) {
+            const index = Math.floor(Math.random() * available.length);
+            selected.push(available.splice(index, 1)[0]);
+        }
+        return selected;
+    }
+    return candidates;
+}
+
 export class BattleHero {
     /*
         args: 
@@ -888,17 +901,23 @@ export class BattleHero {
             }
         })
 
-        if (canAtk.length >= num) {
-            let canAtkCopy = canAtk.slice();
-            let targets = []
-            while (targets.length < num) {
-                let randindex = Math.floor(Math.random() * canAtkCopy.length);
-                targets.push(canAtkCopy[randindex]);
-                canAtkCopy.splice(randindex, 1);
-            }
-            canAtk = targets;
-        }
-        return canAtk;
+        return pickRandomTargets(canAtk, num);
+    }
+
+    getRecoveryTargets(range, count, type = 2) {
+        const candidates = this.getTarget(range, Infinity, type);
+        const wounded = candidates.filter(target => target.HurtArms > 0);
+        if (wounded.length >= count) return pickRandomTargets(wounded, count);
+        const others = candidates.filter(target => !(target.HurtArms > 0));
+        if (candidates.length < count) return [...wounded, ...others];
+        const selected = pickRandomTargets(wounded, wounded.length);
+        return [...selected, ...pickRandomTargets(others, count - selected.length)];
+    }
+
+    getLowestRecoveryTarget(range) {
+        return this.getTarget(range, 3, 2).sort((a, b) =>
+            Number(b.HurtArms > 0) - Number(a.HurtArms > 0) || a.Arms - b.Arms
+        )[0];
     }
 
     callAttack() {
@@ -1165,7 +1184,7 @@ export class BattleHero {
         const bonus = keepTwoDecimal(30 + (chengyu.Attrs.int - 80) * 0.15);
         this.Storage.chengyuDamageTaken = { round: this.Manger.Round, value: bonus, source: chengyu };
         this.Manger.Record.pushActionRecord(chengyu, this, '的【审时定计】使', `本回合受到所有伤害提高${bonus}%`, 1);
-        const target = chengyu.getTarget(5, 1, chengyu.isRage() ? 1 : 2)[0];
+        const target = chengyu.getRecoveryTargets(5, 1, chengyu.isRage() ? 1 : 2)[0];
         if (target) target.revocer(calcRecover(chengyu, 65, 0.325, 2), chengyu, '审时定计');
         return true;
     }

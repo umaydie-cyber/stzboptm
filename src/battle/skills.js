@@ -149,7 +149,7 @@ function createDingzuoSkill(id, name, rate, baseRecovery, baseDamageBonus, awake
                 ? calcRecoverAtRate(self.Arms, Math.max(0, baseRecovery + recoveryGrowth * (intelligence - 80)))
                 : calcRecover(self, baseRecovery, recoveryGrowth, 2);
 
-            for (const ally of self.getTarget(this.limit, this.target, 2)) {
+            for (const ally of self.getRecoveryTargets(this.limit, this.target)) {
                 ally.revocer(recovery, self, this.name);
                 ally.addState('attackDamageAdd', damageBonus, 2, this, self);
                 ally.addState('inteDamageAdd', damageBonus, 2, this, self);
@@ -579,7 +579,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1119, name: '利兵谋胜',
-        desc: '1回合准备，对距离3内的2名敌军发动策略攻击（伤害率200%，受谋略影响），并使自身和随机1名友军恢复兵力（恢复率149%，受谋略影响）。',
+        desc: '1回合准备，对距离3内的2名敌军发动策略攻击（伤害率200%，受谋略影响），并使自身和随机1名友军恢复兵力（恢复率149%，受谋略影响，优先选择有伤兵的友军）。',
         level: 'S', type: 2, target: 2, target_type: 'enemy', limit: 3, rate: 50, study: true, ready: true,
         callskill(self, currentRate, forced = false, range = this.limit) {
             if (!forced && !getRandomBool(currentRate)) return false;
@@ -595,7 +595,7 @@ export const __SKILLS__ = [
                 if (manager.Over || self.Arms <= 0) return;
                 const recovery = intelligence >= 80 ? calcRecoverAtRate(self.Arms, 149 + 1.175 * (intelligence - 80))
                     : calcRecover(self, 149, 1.175, 2);
-                const [ally] = self.getTarget(range, 1, 3);
+                const [ally] = self.getRecoveryTargets(range, 1, 3);
                 self.revocer(recovery, self, this.name);
                 ally?.revocer(recovery, self, this.name);
             };
@@ -790,7 +790,7 @@ export const __SKILLS__ = [
             const immediate = recovery(161, 1.325);
             const rest = recovery(82, 0.65);
             const restRound = manager.Round + 1;
-            for (const ally of self.getTarget(this.limit, this.target, 2)) {
+            for (const ally of self.getRecoveryTargets(this.limit, this.target)) {
                 ally.revocer(immediate, self, this.name);
                 const tag = ally.addHook('回合开始时', '巧音唤蝶休整', () => {
                     if (manager.Round < restRound) return;
@@ -856,7 +856,7 @@ export const __SKILLS__ = [
             if (!getRandomBool(currentRate)) return false;
             const { Manger: manager } = self;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
-            const allies = self.getTarget(this.limit, this.target, 2);
+            const allies = self.getRecoveryTargets(this.limit, this.target);
             for (const ally of allies) ally.clearActiveDebuffs(this);
             const baseRate = 85;
             const recovery = calcRecover(self, baseRate, baseRate / DINGZUO_DOUBLING_INT, 2);
@@ -2947,7 +2947,7 @@ export const __SKILLS__ = [
             if (getRandomBool(currentRate)) {
                 let subskill = () => {
                     for (let index = 0; index < 4; index++) {
-                        let targets = self.getTarget(this.limit, this.target, 2);
+                        const targets = self.getRecoveryTargets(this.limit, this.target);
 
                         targets.forEach(target => {
                             let revocer = calcRecover(self, revocerRate, revocerRateAdd, 2)
@@ -3490,7 +3490,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1048, name: "光武中兴",
-        desc: "为我军兵力最低的单体恢复2次兵力（恢复率225.0%，受谋略属性影响），每次重新选目标；每次实际恢复至少1兵力后独立判定30.0%几率额外随机发动落雷、落石、绝水遏敌之一；两次恢复后固定随机发动其中之一；同回合三种均发动后敌军全体士气降低20.0",
+        desc: "为我军兵力最低的单体恢复2次兵力（恢复率225.0%，受谋略属性影响），每次重新选目标并优先选择有伤兵的武将；每次实际恢复至少1兵力后独立判定30.0%几率额外随机发动落雷、落石、绝水遏敌之一；两次恢复后固定随机发动其中之一；同回合三种均发动后敌军全体士气降低20.0",
         level: "S", type: 2, target: 1, target_type: "team", limit: 5, rate: 45, study: false,
         causesStrategyDamage: true,
         callskill: function (self, currentRate) {
@@ -3517,7 +3517,7 @@ export const __SKILLS__ = [
                 }
             };
             for (let i = 0; i < 2; i++) {
-                const target = self.getTarget(5, 3, 2).sort((a, b) => a.Arms - b.Arms)[0];
+                const target = self.getLowestRecoveryTarget(this.limit);
                 if (!target) break;
                 // 隐藏成长未测定；1.472 是待实现记录中基于单次回血观测的条件估计。
                 const recovered = target.revocer(calcRecover(self, 225, 1.472, 2), self, this.name);
@@ -3570,7 +3570,7 @@ export const __SKILLS__ = [
                 const round = self.Manger.Round;
                 self.addHook('回合结束时', '锦车持节回合末恢复', () => {
                     if (self.Manger.Round !== round || self.Arms <= 0) return;
-                    const ally = self.getTarget(5, 3, 2).sort((a, b) => a.Arms - b.Arms)[0];
+                    const ally = self.getLowestRecoveryTarget(this.limit);
                     if (ally) ally.revocer(calcRecover(self, 150, 1.472, 2), self, this.name);
                 }, this, self);
                 const reduceDamage = getRandomBool(50);
