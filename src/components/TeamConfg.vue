@@ -49,6 +49,7 @@ const evaluationWorkerCount = computed({
 const evaluationMetric = ref(DEFAULT_EVALUATION_METRIC);
 const presetName = ref('');
 const presetMessage = ref('');
+const presetEvaluation = ref({});
 const importInput = ref(null);
 const presets = ref([]);
 const environmentTeams = ref([]);
@@ -705,14 +706,20 @@ const addAllPoints = type => {
             </div>
             <details class="my-builds">
                 <summary class="my-builds-heading"><strong>我的构筑</strong><span>共 {{ presets.length }} 套 · 当前编辑：{{ camp === 'blue' ? '攻方' : '守方' }}</span></summary>
-                <div class="my-builds-actions">
+                <div class="my-builds-actions library-create">
                     <input v-model="presetName" maxlength="60" placeholder="给当前阵容取名" aria-label="新构筑名称" @keyup.enter="saveCurrentBuild">
                     <button type="button" @click="saveCurrentBuild">保存当前阵容</button>
-                    <button type="button" @click="importInput?.click()">导入 JSON</button>
-                    <button type="button" @click="exportBuilds">导出 JSON</button>
+                    <details class="library-tools"><summary>数据管理</summary>
+                        <div class="library-tools-panel">
+                            <button type="button" @click="importInput?.click()">导入 JSON</button>
+                            <button type="button" @click="exportBuilds">导出 JSON</button>
+                        </div>
+                    </details>
                     <input ref="importInput" class="preset-file" type="file" accept=".json,application/json" aria-label="选择构筑 JSON" @change="importBuilds">
                 </div>
-                <div class="my-builds-actions">
+                <details class="evaluation-settings">
+                    <summary>测评设置 <span>{{ evaluationBattleCount }} 场 / 队 · {{ BATTLE_METRICS[evaluationMetric] }} · {{ evaluationWorkerCount }} Worker</span></summary>
+                    <div class="my-builds-actions">
                     <label class="evaluation-count">
                         测评场数
                         <input v-model.number="evaluationBattleCount" type="number" min="1" step="1"
@@ -731,29 +738,41 @@ const addAllPoints = type => {
                         </select>
                     </label>
                     <small id="evaluation-count-hint">每个方案对每支环境队伍的模拟场数建议至少 10 场。Worker 数量也用于战斗模拟。</small>
-                </div>
+                    </div>
+                </details>
                 <p v-if="presetMessage" class="my-builds-message" role="status">{{ presetMessage }}</p>
                 <div v-if="presets.length" class="my-builds-list">
                     <div v-for="preset in presets" :key="preset.id" class="my-build-row">
-                        <input v-model="preset.name" maxlength="60" aria-label="构筑名称" @change="renameBuild(preset)">
-                        <span>{{ preset.build.heros.map(hero => HEROS[hero.id]?.name || '未知武将').join(' · ') }}</span>
-                        <button type="button" @click="loadBuild(preset)">载入{{ camp === 'blue' ? '攻方' : '守方' }}</button>
-                        <button type="button" @click="updateBuild(preset)">覆盖保存</button>
-                        <button type="button" @click="copyBuildToEnvironment(preset)">加入环境构筑</button>
-                        <button type="button" @click="scoreEnvironment(preset)">对抗环境评分</button>
-                        <button type="button" @click="scoreEnvironment(preset, 'skill')">战法测评</button>
-                        <button type="button" @click="scoreEnvironment(preset, 'hero')">武将测评</button>
-                        <button type="button" @click="scoreEnvironment(preset, 'treasure')">宝物测评</button>
-                        <button type="button" @click="scoreEnvironment(preset, 'army')">兵种测评</button>
-                        <button type="button" @click="startOptimization(preset)">辅助优化</button>
-                        <button type="button" @click="removeBuild(preset)">删除</button>
+                        <div class="build-identity"><strong>{{ preset.name }}</strong><span>{{ preset.build.heros.map(hero => HEROS[hero.id]?.name || '未知武将').join(' · ') }}</span></div>
+                        <button type="button" class="row-load" @click="loadBuild(preset)">载入{{ camp === 'blue' ? '攻方' : '守方' }}</button>
+                        <details class="row-actions" name="library-row-actions"><summary :aria-label="`${preset.name}的更多操作`">更多</summary>
+                            <div class="row-actions-panel">
+                                <div class="row-actions-group"><strong>测评</strong>
+                                    <label>类型 <select :value="presetEvaluation[preset.id] ?? ''" :aria-label="`${preset.name}测评类型`" @change="presetEvaluation[preset.id] = $event.target.value">
+                                        <option value="">环境评分</option>
+                                        <option value="skill">战法测评</option>
+                                        <option value="hero">武将测评</option>
+                                        <option value="treasure">宝物测评</option>
+                                        <option value="army">兵种测评</option>
+                                    </select></label>
+                                    <button type="button" @click="scoreEnvironment(preset, presetEvaluation[preset.id] || null)">开始测评</button>
+                                    <button type="button" @click="startOptimization(preset)">辅助优化</button>
+                                </div>
+                                <div class="row-actions-group"><strong>管理</strong>
+                                    <label>名称 <input v-model="preset.name" maxlength="60" :aria-label="`${preset.name}名称`" @change="renameBuild(preset)"></label>
+                                    <button type="button" @click="updateBuild(preset)">用当前阵容覆盖</button>
+                                    <button type="button" @click="copyBuildToEnvironment(preset)">加入环境队伍</button>
+                                    <button type="button" class="danger-action" @click="removeBuild(preset)">删除构筑</button>
+                                </div>
+                            </div>
+                        </details>
                     </div>
                 </div>
                 <p v-else class="my-builds-empty">暂无构筑。先配置阵容，再保存为预设。</p>
             </details>
             <details class="environment-teams">
                 <summary class="my-builds-heading"><strong>环境队伍</strong><span>共 {{ environmentTeams.length }} 支 · 可设置权重 1–100</span></summary>
-                <div class="environment-actions">
+                <div class="environment-actions library-create">
                     <input v-model="environmentName" maxlength="60" placeholder="环境队伍名称" aria-label="新环境队伍名称" @keyup.enter="addEnvironmentTeam">
                     <select v-model="environmentSource" aria-label="环境队伍来源">
                         <option value="current">当前{{ camp === 'blue' ? '攻方' : '守方' }}阵容</option>
@@ -761,20 +780,30 @@ const addAllPoints = type => {
                     </select>
                     <label>权重 <input v-model.number="environmentWeight" type="number" min="1" max="100" step="1" aria-label="新环境队伍权重"></label>
                     <button type="button" @click="addEnvironmentTeam">添加队伍</button>
-                    <button type="button" @click="environmentImportInput?.click()">导入 JSON</button>
-                    <button type="button" @click="exportEnvironmentTeams">导出 JSON</button>
+                    <details class="library-tools"><summary>数据管理</summary>
+                        <div class="library-tools-panel">
+                            <button type="button" @click="environmentImportInput?.click()">导入 JSON</button>
+                            <button type="button" @click="exportEnvironmentTeams">导出 JSON</button>
+                        </div>
+                    </details>
                     <input ref="environmentImportInput" class="environment-file" type="file" accept=".json,application/json" aria-label="选择环境构筑 JSON" @change="importEnvironmentTeams">
                 </div>
                 <p v-if="environmentMessage" class="environment-message" role="status">{{ environmentMessage }}</p>
                 <div v-if="environmentTeams.length" class="environment-list">
                     <div v-for="entry in environmentTeams" :key="entry.id" class="environment-row">
-                        <input v-model="entry.name" maxlength="60" aria-label="环境队伍名称" @change="renameEnvironmentTeam(entry)">
-                        <span>{{ entry.build.heros.map(hero => HEROS[hero.id]?.name || '未知武将').join(' · ') }}</span>
-                        <label>权重 <input type="number" min="1" max="100" step="1" :value="entry.weight" :aria-label="`${entry.name}权重`" @change="setEnvironmentWeight(entry, $event)"></label>
-                        <button type="button" @click="loadEnvironmentTeam(entry)">载入{{ camp === 'blue' ? '攻方' : '守方' }}</button>
-                        <button type="button" @click="updateEnvironmentTeam(entry)">覆盖保存</button>
-                        <button type="button" @click="copyEnvironmentToBuilds(entry)">加入我的构筑</button>
-                        <button type="button" @click="removeEnvironmentTeam(entry)">删除</button>
+                        <div class="build-identity"><strong>{{ entry.name }}</strong><span>{{ entry.build.heros.map(hero => HEROS[hero.id]?.name || '未知武将').join(' · ') }}</span></div>
+                        <label class="row-weight">权重 <input type="number" min="1" max="100" step="1" :value="entry.weight" :aria-label="`${entry.name}权重`" @change="setEnvironmentWeight(entry, $event)"></label>
+                        <button type="button" class="row-load" @click="loadEnvironmentTeam(entry)">载入{{ camp === 'blue' ? '攻方' : '守方' }}</button>
+                        <details class="row-actions" name="library-row-actions"><summary :aria-label="`${entry.name}的更多操作`">更多</summary>
+                            <div class="row-actions-panel">
+                                <div class="row-actions-group"><strong>管理</strong>
+                                    <label>名称 <input v-model="entry.name" maxlength="60" :aria-label="`${entry.name}名称`" @change="renameEnvironmentTeam(entry)"></label>
+                                    <button type="button" @click="updateEnvironmentTeam(entry)">用当前阵容覆盖</button>
+                                    <button type="button" @click="copyEnvironmentToBuilds(entry)">加入我的构筑</button>
+                                    <button type="button" class="danger-action" @click="removeEnvironmentTeam(entry)">删除队伍</button>
+                                </div>
+                            </div>
+                        </details>
                     </div>
                 </div>
                 <p v-else class="environment-empty">暂无环境队伍，可用当前阵容或我的构筑添加。</p>
@@ -2673,9 +2702,47 @@ const addAllPoints = type => {
 .environment-teams .environment-file { display: none; }
 .environment-message { margin: 5px 0; color: #78dfa4; }
 .environment-empty { color: #bab9ae; }
+.team-config-warp .my-builds, .team-config-warp .environment-teams { max-height: none; overflow: visible; border-radius: 8px; padding: 12px 16px; }
+.my-builds-list, .environment-list { display: grid; gap: 8px; margin-top: 10px; }
+.my-build-row, .environment-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; border: 1px solid #4d493e; border-radius: 6px; background: rgba(255, 255, 255, .035); }
+.build-identity { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.build-identity strong, .build-identity span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.build-identity strong { color: #f4e7c6; font-size: 15px; font-weight: 600; }
+.build-identity span { color: #aeb4b0; font-size: 12px; }
+.my-build-row .row-load, .environment-row .row-load { flex: none; white-space: nowrap; border-color: #b99b64; background: #57462b; }
+.my-builds-actions.library-create, .environment-actions.library-create { margin: 12px 0 8px; gap: 8px; }
+.library-create > input:first-child { flex: 1; width: auto; max-width: 290px; }
+.evaluation-settings { margin: 8px 0; padding: 8px 10px; border: 1px solid #4c493f; border-radius: 5px; background: rgba(255, 255, 255, .025); }
+.evaluation-settings > summary { cursor: pointer; color: #e8d8ae; }
+.evaluation-settings > summary span { margin-left: 8px; color: #aeb4b0; font-size: 12px; }
+.evaluation-settings .my-builds-actions { margin-top: 10px; }
+.row-actions, .library-tools { position: relative; flex: none; }
+.row-actions[open], .library-tools[open] { z-index: 30; }
+.row-actions > summary, .library-tools > summary { list-style: none; cursor: pointer; white-space: nowrap; padding: 5px 10px; color: #dccca9; border: 1px solid #71664e; border-radius: 4px; background: #30312e; }
+.row-actions > summary::-webkit-details-marker, .library-tools > summary::-webkit-details-marker { display: none; }
+.row-actions > summary:hover, .library-tools > summary:hover { background: #494438; }
+.row-actions > summary:focus-visible, .library-tools > summary:focus-visible, .evaluation-settings > summary:focus-visible { outline: 2px solid #ead6a0; outline-offset: 2px; }
+.row-actions-panel, .library-tools-panel { position: absolute; top: calc(100% + 6px); right: 0; z-index: 31; box-sizing: border-box; width: min(290px, calc(100vw - 40px)); max-height: min(58vh, 360px); overflow-y: auto; padding: 10px; border: 1px solid #847253; border-radius: 6px; background: #202322; box-shadow: 0 12px 32px rgba(0, 0, 0, .48); }
+.environment-row .row-actions-panel { top: auto; bottom: calc(100% + 6px); }
+.row-actions-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.row-actions-group + .row-actions-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid #4c493f; }
+.row-actions-group > strong { grid-column: 1 / -1; color: #d2bb88; font-size: 12px; font-weight: 600; }
+.row-actions-group > label { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; color: #b8b9af; font-size: 12px; }
+.row-actions-group input, .row-actions-group select { flex: 1; width: 100%; min-width: 0; padding: 5px 8px; color: #f5ebd5; background: #282929; border: 1px solid #827454; border-radius: 3px; }
+.row-actions-group > button, .library-tools-panel > button { width: 100%; text-align: left; }
+.row-actions-group > .danger-action { grid-column: 1 / -1; }
+.library-tools-panel { width: 156px; display: grid; gap: 7px; }
+.my-builds .danger-action, .environment-teams .danger-action { color: #efb9aa; border-color: #80554d; background: #3b2926; }
+.environment-row .row-weight { flex: none; color: #aeb4b0; font-size: 12px; }
+.environment-row .row-weight input { width: 54px; }
 @media (max-width: 900px) {
-    .team-config-warp .my-builds { width: calc(100% - 24px); max-height: 230px; margin-bottom: 8px; }
+    .team-config-warp .my-builds { width: calc(100% - 24px); max-height: none; margin-bottom: 8px; }
     .team-config-warp .my-builds-heading strong { font-size: 16px; }
-    .team-config-warp .environment-teams { width: calc(100% - 24px); max-height: 230px; }
+    .team-config-warp .environment-teams { width: calc(100% - 24px); max-height: none; }
+    .my-build-row, .environment-row { flex-wrap: wrap; }
+    .build-identity { flex-basis: 100%; }
+    .environment-row .row-weight { margin-right: auto; }
+    .library-create > input:first-child, .environment-actions.library-create > select { flex: 1 1 100%; width: 100%; max-width: none; }
+    .row-actions-panel { top: auto; bottom: calc(100% + 6px); }
 }
 </style>
