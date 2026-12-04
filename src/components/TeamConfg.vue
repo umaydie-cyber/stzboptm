@@ -2717,6 +2717,20 @@ const addAllPoints = type => {
 .evaluation-settings > summary span { margin-left: 8px; color: #aeb4b0; font-size: 12px; }
 .evaluation-settings .my-builds-actions { margin-top: 10px; }
 .row-actions, .library-tools { position: relative; flex: none; }
+.library-create > button,
+.my-build-row > button,
+.environment-row > button,
+.library-tools > summary,
+.row-actions > summary {
+    box-sizing: border-box;
+    display: inline-flex;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    line-height: 1;
+    vertical-align: middle;
+}
 .row-actions[open], .library-tools[open] { z-index: 30; }
 .row-actions > summary, .library-tools > summary { list-style: none; cursor: pointer; white-space: nowrap; padding: 5px 10px; color: #dccca9; border: 1px solid #71664e; border-radius: 4px; background: #30312e; }
 .row-actions > summary::-webkit-details-marker, .library-tools > summary::-webkit-details-marker { display: none; }
