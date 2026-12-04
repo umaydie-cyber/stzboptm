@@ -50,3 +50,51 @@ body {
 	filter: grayscale(100%);
 }
 
+/* Keep actions throughout the simulator consistent with the home controls. */
+#app button:not(.treasure-choices button),
+#app .row-actions > summary,
+#app .library-tools > summary {
+	background: #e8e9e9 url(/assets/ui/stbtn-1.png) center / 100% 100% no-repeat !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	color: #111 !important;
+	font-family: "FZLBJW_B", serif !important;
+	font-weight: normal !important;
+	letter-spacing: .06em;
+	text-align: center;
+	text-shadow: none;
+	cursor: pointer;
+}
+
+#app button:not(.treasure-choices button):hover,
+#app .row-actions > summary:hover,
+#app .library-tools > summary:hover {
+	filter: brightness(1.08);
+}
+
+#app button:not(.treasure-choices button):active,
+#app .row-actions > summary:active,
+#app .library-tools > summary:active {
+	transform: scale(.96);
+}
+
+#app button.selected,
+#app button.primary,
+#app .row-actions[open] > summary,
+#app .library-tools[open] > summary {
+	outline: 2px solid #d6b568;
+	outline-offset: -2px;
+}
+
+#app button:disabled {
+	opacity: .48;
+	cursor: default;
+}
+
+#app button:focus-visible,
+#app .row-actions > summary:focus-visible,
+#app .library-tools > summary:focus-visible {
+	outline: 2px solid #d6b568;
+	outline-offset: 2px;
+}
+
