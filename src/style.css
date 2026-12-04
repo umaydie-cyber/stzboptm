@@ -99,7 +99,6 @@ body {
 }
 
 /* Keep all card art inside its frame without changing the image's proportions. */
-#app .card-area .card,
 #app .herolist-box > .card,
 #app .heroinfo-box > .card,
 #app .team-config-warp .image {
