@@ -14,7 +14,7 @@ import { hasSimaFamilyTitle, simaFamilyTitle } from '../battle/teamTitles';
 import { MAX_EVALUATION_WORKERS } from '../battle/buildEvaluation';
 import BuildOptimization from './BuildOptimization.vue';
 import TroopBadge from './TroopBadge.vue';
-import { createHeroConfig, heroAttributePoints, HERO_POOL_STORAGE_KEY } from '../heroPool';
+import { createHeroConfig, heroAttributePoints, HERO_ATTRIBUTES, HERO_POOL_STORAGE_KEY } from '../heroPool';
 import { BATTLE_METRICS, DEFAULT_EVALUATION_METRIC } from '../battle/statistics';
 import { treasureSpecs, treasureImageUrl, TREASURE_BASE_POINTS, TREASURE_MAX_POINTS, TREASURE_UPGRADE_POINTS, TREASURE_SECOND_UNLOCK_POINTS } from '../battle/treasures';
 
@@ -478,6 +478,12 @@ const maxTreasurePoint = key => {
     const draft = treasureDraft.value;
     draft[key] = Math.min(TREASURE_MAX_POINTS, Number(draft[key]) + remainingTreasurePoints.value);
 };
+const resetTreasurePoints = () => {
+    const draft = treasureDraft.value;
+    if (!draft || !treasureSpec.value) return;
+    draft[treasureSpec.value.first] = TREASURE_BASE_POINTS;
+    draft[treasureSpec.value.second] = TREASURE_BASE_POINTS;
+};
 const canSaveTreasure = computed(() => {
     const draft = treasureDraft.value;
     if (!draft?.forge || remainingTreasurePoints.value < 0) return false;
@@ -688,6 +694,9 @@ const changeConfig = (type,act) => {
 }
 const addAllPoints = type => {
     if (attrnum.value > 0) HeroConfig.value.extraAttrsAlloc[type] += attrnum.value;
+};
+const resetHeroPoints = () => {
+    for (const attribute of Object.keys(HERO_ATTRIBUTES)) HeroConfig.value.extraAttrsAlloc[attribute] = 0;
 };
 </script>
 
@@ -900,7 +909,7 @@ const addAllPoints = type => {
                         <small v-if="treasureDraft.forge === 'qingyi'">可选第5回合、5–6、5–7、5–8回合（输入结束回合）</small>
                         <small v-else>可选 {{ forgeOptions.find(item => item.id === treasureDraft.forge).min }}–{{ forgeOptions.find(item => item.id === treasureDraft.forge).max }} 的整数</small>
                     </div>
-                    <div class="treasure-actions"><button type="button" @click="treasureDraft = null">选择其他宝物</button><button type="button" @click="removeTreasure">卸下</button><button type="button" :disabled="!canSaveTreasure" @click="saveTreasure">装备{{ treasureSpec.name }}</button></div>
+                    <div class="treasure-actions"><button type="button" :disabled="treasureDraft[treasureSpec.first] === TREASURE_BASE_POINTS && treasureDraft[treasureSpec.second] === TREASURE_BASE_POINTS" @click="resetTreasurePoints">重置加点</button><button type="button" @click="treasureDraft = null">选择其他宝物</button><button type="button" @click="removeTreasure">卸下</button><button type="button" :disabled="!canSaveTreasure" @click="saveTreasure">装备{{ treasureSpec.name }}</button></div>
                 </div>
             </div>
         </div>
@@ -1125,6 +1134,7 @@ const addAllPoints = type => {
                 <div class="num-box">
                     <div class="left">剩余点数: {{ attrnum }}</div>
                     <div class="right">
+                        <button class="stbtn" type="button" :disabled="!Object.values(HeroConfig.extraAttrsAlloc).some(Boolean)" @click="resetHeroPoints">重置点数</button>
                         <div class="stbtn" @click="saveConfig">{{ editingHeroPool ? '保存配置' : '保存上阵' }}</div>
                     </div>
                 </div>
@@ -2534,7 +2544,7 @@ const addAllPoints = type => {
 .forge-value { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 14px; }
 .forge-value input { width: 64px; padding: 5px; color: white; background: #242629; border: 1px solid #b8a16c; }
 .forge-value small { width: 100%; color: #c8c4ba; }
-.treasure-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+.treasure-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 22px; }
 .treasure-actions button:disabled { opacity: .5; cursor: default; }
 @media (max-width: 650px) { .treasure-body { gap: 12px; padding: 12px; } .treasure-card { width: 100px; } .treasure-header { font-size: 19px; } .treasure-settings h3 { font-size: 16px; } .treasure-point, .treasure-fixed { flex-wrap: wrap; font-size: 12px; } .forge-options { grid-template-columns: repeat(2, 1fr); } }
 .team-config-warp .treasure-slot::before,
@@ -2576,6 +2586,9 @@ const addAllPoints = type => {
     text-shadow: 0 2px 2px #000;
 }
 .heroinfo-warp .add-all { margin-left: 8px; }
+.heroinfo-warp .num-box > .right { gap: 8px; }
+.heroinfo-warp .num-box button.stbtn { border: 0; }
+.heroinfo-warp .num-box button.stbtn:disabled { opacity: .5; cursor: default; }
 .heroinfo-warp .troop-input {
     width: 110px !important;
     min-height: 34px;
@@ -2764,6 +2777,14 @@ const addAllPoints = type => {
     .build-identity { flex-basis: 100%; }
     .environment-row .row-weight { margin-right: auto; }
     .library-create > input:first-child, .environment-actions.library-create > select { flex: 1 1 100%; width: 100%; max-width: none; }
-    .row-actions-panel { top: auto; bottom: calc(100% + 6px); }
+    .row-actions-panel {
+        position: fixed;
+        top: auto;
+        bottom: max(12px, env(safe-area-inset-bottom));
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-height: min(60dvh, 360px);
+    }
 }
 </style>

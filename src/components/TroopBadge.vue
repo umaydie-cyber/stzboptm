@@ -24,7 +24,7 @@ const troop = computed(() => {
                 <img v-if="troop.image" :src="troop.image" alt="">
                 <span v-else>{{ troop.icon || troop.name[0] }}</span>
             </span>
-            <span class="troop-name">{{ troop.name }}</span>
+            <span v-if="!troop.image" class="troop-name">{{ troop.name }}</span>
         </div>
         <div v-if="troop.traits.length" class="troop-traits">{{ troop.traits.join(' · ') }}</div>
     </div>
@@ -48,13 +48,13 @@ const troop = computed(() => {
     pointer-events: none;
 }
 .troop-type { display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
-.troop-icon { display: inline-flex; align-items: center; width: 23px; height: 19px; overflow: hidden; flex: none; }
+.troop-icon { display: inline-flex; align-items: center; height: 19px; flex: none; }
 .troop-icon img { display: block; width: auto; max-width: none; height: 19px; }
 .troop-icon span { display: grid; place-items: center; width: 19px; height: 19px; border: 1px solid #bca775; border-radius: 50%; }
 .troop-traits { margin-top: 2px; color: #d6d2c4; white-space: nowrap; font-size: .9em; }
 @media (max-width: 900px) {
     .troop-badge { padding: 2px 4px; font-size: 10px; }
-    .troop-icon { width: 19px; height: 16px; }
+    .troop-icon { height: 16px; }
     .troop-icon img, .troop-icon span { height: 16px; }
     .troop-icon span { width: 16px; }
 }
