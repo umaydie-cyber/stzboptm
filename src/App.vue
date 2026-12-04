@@ -386,6 +386,14 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 						<div class="juexing"></div>
 						<div class="arms">{{ item.arms ?? 10000 }}</div>
 						<div class="stars"><div class="star" :class="{ up: item.up >= i }" v-for="i in HEROS[item.id].star" :key="i"></div></div>
+						<div class="range">
+							<div class="army"><img :src="`https://cbg-stzb.res.netease.com/mvvm/rc6f73b651ed47551555446b20/images/bz/${HEROS[item.id].army}.png`"></div>
+							<span class="icon-text">{{ HEROS[item.id].limit }}</span>
+						</div>
+						<div class="cost">
+							<div class="cost-icon"></div>
+							<div>{{ HEROS[item.id].cost / 10 }}</div>
+						</div>
 						<div class="skills">
 							<div class="skill" v-for="skill in [HEROS[item.id].skill, ...item.equipskill]" :key="skill">{{ SKILLS.find(s => s.id === skill)?.name || ' - ' }}</div>
 						</div>
@@ -823,7 +831,8 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 						color: #fff;
 						text-shadow: 0 .2vw .2vw #000;
 						white-space: nowrap;
-						height: 16%;
+						width: 2.8vw;
+						height: 2.8vw;
 
 						&>span {
 							display: block;
@@ -1074,7 +1083,7 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 						.arms, .hurtarms { font-size: 10px; }
 						.skills { display: none; }
 						.stars .star { width: 9px; height: 9px; }
-						.range { font-size: 10px; }
+						.range { width: 24px; height: 24px; font-size: 10px; }
 						.range .army { width: 24px; height: 24px; }
 						.cost { font-size: 10px; }
 						.cost .cost-icon { width: 24px; height: 12px; }
