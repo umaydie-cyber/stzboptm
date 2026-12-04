@@ -36,6 +36,9 @@ __HEROS__.forEach(e => {
     HEROS[e.id] = e;
 });
 
+// The newest seven PNGs already include their name rail, border and stats footer.
+const isCompleteCardArt = id => id >= 1049 && id <= 1055;
+
 const props = defineProps(['show', 'team', 'workerCount']);
 const emit = defineEmits(['update:show', 'update:team', 'update:workerCount', 'saved', 'score-environment']);
 
@@ -837,8 +840,8 @@ const addAllPoints = type => {
                     <div class="posname">{{ posname[index] }}</div>
                     <div class="name" :class="heroCampclass[HEROS[hero.id].camp - 1]">{{ HEROS[hero.id].name }}</div>
                     <div class="image" @click="editHero(camp, index)" title="编辑武将属性">
-                        <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}_long.jpg`"
-                            :class="{ 'portrait-card-art': [1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055].includes(hero.id) }"
+                        <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`"
+                            :class="{ 'liu-xiu-art': hero.id === 1021 }"
                             @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                         <TroopBadge class="card-troop" :hero="HEROS[hero.id]" :config="hero" />
                         <button class="replace-hero" type="button" :aria-label="`更换${HEROS[hero.id].name}`"
@@ -943,7 +946,7 @@ const addAllPoints = type => {
             </div>
         </div>
         <div class="herolist-box">
-            <div class="card" v-for="hero in visibleHeroes" :key="hero.id" @click="ConfigHeroInfo(hero.id)">
+            <div class="card" v-for="hero in visibleHeroes" :key="hero.id" :class="{ 'complete-card-art': isCompleteCardArt(hero.id) }" @click="ConfigHeroInfo(hero.id)">
                 <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                 <img src="/assets/ui/card.png" class="card-border">
                 <div class="camp">
@@ -967,6 +970,10 @@ const addAllPoints = type => {
                 <div class="cost">
                     <div class="cost-icon"></div>
                     <div>{{ hero.cost / 10 }}</div>
+                </div>
+                <div v-if="isCompleteCardArt(hero.id)" class="card-live-meta">
+                    <span>当前 Lv.{{ (editingHeroPool && heroPool[hero.id]?.config?.level) || 40 }} · {{ hero.star }}星</span>
+                    <span v-if="editingHeroPool && heroPool[hero.id]?.enabled === false">测评禁用</span>
                 </div>
             </div>
         </div>
@@ -1391,11 +1398,18 @@ const addAllPoints = type => {
                         width: 100%;
                         height: 100%;
                         object-fit: cover;
-                        object-position: center;
+                        object-position: center 28%;
+                    }
 
-                        &.portrait-card-art {
-                            object-position: center 20%;
-                        }
+                    &>img[src$=".png"] {
+                        width: 125%;
+                        left: -25%;
+                    }
+
+                    &>img.liu-xiu-art {
+                        width: 100%;
+                        left: 0;
+                        object-position: center 28%;
                     }
                 }
 
