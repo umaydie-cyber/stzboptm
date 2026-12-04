@@ -925,7 +925,8 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 				border-right: 1px solid rgba(240, 221, 167, .25);
 
 				&.portrait-card-art {
-					background-position: center 20%;
+					background-size: 125% auto;
+					background-position: right 18%;
 				}
 			}
 

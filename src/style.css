@@ -98,3 +98,21 @@ body {
 	outline-offset: 2px;
 }
 
+/* Newer card assets contain a printed name rail and stats footer.
+   Show the same portrait-only artwork used by the original generals. */
+#app .card-area .card,
+#app .herolist-box > .card,
+#app .heroinfo-box > .card,
+#app .team-config-warp .image {
+	overflow: hidden;
+}
+
+#app img.card-img[src$=".png"],
+#app img.portrait-card-art[src$=".png"] {
+	width: 125% !important;
+	height: 125% !important;
+	left: -25% !important;
+	top: 0 !important;
+	object-fit: fill !important;
+}
+
