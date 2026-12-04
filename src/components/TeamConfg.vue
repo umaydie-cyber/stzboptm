@@ -1,7 +1,7 @@
 <script setup>
 import { ref, toRefs, computed, shallowRef } from 'vue'
 import { __HEROS__ } from '../battle/heros';
-import { __SKILLS__, skillSupportsArmy } from '../battle/skills';
+import { __SKILLS__, skillSupportsArmy, canEquipZhenjiCuifengSkill, hasZhenjiCuifengConflict } from '../battle/skills';
 import { filterSkillGroups } from '../skillSearch';
 import { ARMY_OPTIONS, armyTypesForHero, effectiveArmy, withArmyChoice } from '../battle/armys';
 import { BOW_TRAITS } from '../battle/bowTraits';
@@ -88,13 +88,13 @@ const exportHeroPool = () => {
 };
 try {
     const stored = localStorage.getItem(PRESET_STORAGE_KEY);
-    if (stored) presets.value = parseBuildPresets(stored).map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
+    if (stored) presets.value = parseBuildPresets(stored, { repairZhenjiConflict: true }).map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
 } catch (error) {
     presetMessage.value = `读取本地构筑失败：${error.message}`;
 }
 try {
     const stored = localStorage.getItem(ENVIRONMENT_STORAGE_KEY);
-    if (stored) environmentTeams.value = parseEnvironmentTeams(stored).map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
+    if (stored) environmentTeams.value = parseEnvironmentTeams(stored, { repairZhenjiConflict: true }).map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
 } catch (error) {
     environmentMessage.value = `读取环境队伍失败：${error.message}`;
 }
@@ -429,6 +429,7 @@ const toggleHeroFilter = (field, id) => {
         : [...selection.value, id];
 };
 const showSkillList = ref(false);
+const skillSelectionMessage = ref('');
 const skillSearch = ref('');
 const skillArmy = ref(null);
 const filteredSkillGroups = computed(() => filterSkillGroups(SKILL_LIST, skillSearch.value,
@@ -519,11 +520,17 @@ const selectSkill = (camp, hindex, sindex) => {
     const hero = team.value[camp].heros[hindex];
     skillArmy.value = effectiveArmy(HEROS[hero.id], hero);
     skillSearch.value = '';
+    skillSelectionMessage.value = '';
     showSkillList.value = true;
 }
 
 const saveSkill = (id) => {
+    if (!canEquipZhenjiCuifengSkill(team.value[s_camp], s_hindex, s_sindex - 1, id)) {
+        skillSelectionMessage.value = '同一队伍只能携带一个震极摧锋战法';
+        return;
+    }
     team.value[s_camp].heros[s_hindex].equipskill[s_sindex - 1] = id;
+    skillSelectionMessage.value = '';
     showSkillList.value = false;
     emit('saved');
     console.log('team save',team.value);
@@ -629,6 +636,12 @@ const saveConfig = () =>{
     const current = team.value[c_camp].heros[c_hindex];
     const equipskill = (config.equipskill ?? current.equipskill).map(id =>
         id && !skillSupportsArmy(SKILLS[id], heroArmy.value) ? 0 : id);
+    const heros = [...team.value[c_camp].heros];
+    heros[c_hindex] = { ...current, ...config, equipskill };
+    if (hasZhenjiCuifengConflict({ heros })) {
+        window.alert('同一队伍只能携带一个震极摧锋战法');
+        return;
+    }
     Object.assign(current, config, { equipskill, animation: false });
     showHeroInfo.value = false;
     showHeroList.value = false;
@@ -1099,6 +1112,7 @@ const addAllPoints = type => {
             <input v-model="skillSearch" type="search" placeholder="输入汉字、拼音或首字母"
                 autocomplete="off" spellcheck="false">
         </label>
+        <p v-if="skillSelectionMessage" class="skill-search-empty" role="status">{{ skillSelectionMessage }}</p>
         <div class="skilllist-box">
             <p v-if="!filteredSkillGroups.length" class="skill-search-empty" role="status">未找到匹配的战法</p>
             <div class="skill-group" v-for="group in filteredSkillGroups" :key="group.type">

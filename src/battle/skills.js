@@ -19,6 +19,15 @@ import { BattleHero } from "./battleHero";
 const DINGZUO_DOUBLING_INT = 100;
 const WEIZHEN_DAMAGE_DOUBLING_SPEED = 400;
 const commandRecipients = heroes => heroes.filter(hero => !hero.CommandImmune);
+export const ZHENJI_CUIFENG_IDS = new Set([1132, 1133, 1134, 1135, 1136]);
+export const isZhenjiCuifengSkill = id => ZHENJI_CUIFENG_IDS.has(Number(id));
+export const hasZhenjiCuifengConflict = build =>
+    (build?.heros || []).reduce((count, hero) =>
+        count + (hero.equipskill || []).filter(isZhenjiCuifengSkill).length, 0) > 1;
+export const canEquipZhenjiCuifengSkill = (build, heroIndex, slotIndex, skillId) =>
+    !isZhenjiCuifengSkill(skillId) || !(build?.heros || []).some((hero, index) =>
+        (hero.equipskill || []).some((id, slot) =>
+            (index !== heroIndex || slot !== slotIndex) && isZhenjiCuifengSkill(id)));
 
 function startZhenjiCommand(self, skill) {
     const active = self.Manger.zhenjiCuiFengActive ||= {};
@@ -214,7 +223,7 @@ export function skillSupportsArmy(skill, army) {
 
 export const __SKILLS__ = [
     {
-        id: 1131, name: '定极×5',
+        id: 1136, name: '定极×5',
         desc: '战斗开始前3回合，我军全体每回合各有92%几率进入分兵状态，普通攻击后对附近敌军造成伤害（伤害率50%）。',
         level: 'S', type: 1, target: 3, target_type: 'team', limit: 2, rate: '--', study: true,
         callskill(self) {

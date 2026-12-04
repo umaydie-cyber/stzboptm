@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
@@ -7,8 +8,13 @@ const originalLog = console.log;
 
 try {
     const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
-    const { __SKILLS__ } = await vite.ssrLoadModule('/src/battle/skills.js');
+    const { __SKILLS__, ZHENJI_CUIFENG_IDS, hasZhenjiCuifengConflict,
+        canEquipZhenjiCuifengSkill } = await vite.ssrLoadModule('/src/battle/skills.js');
     const { clacAttackDamage, getDamageAddition } = await vite.ssrLoadModule('/src/battle/battleCalcFunc.js');
+    const { validateBuild, parseBuildPresets, parseEnvironmentTeams } =
+        await vite.ssrLoadModule('/src/buildPresets.js');
+    const { prepareBuildEvaluation, prepareEnvironmentComparison } =
+        await vite.ssrLoadModule('/src/battle/buildEvaluation.js');
     const skill = name => __SKILLS__.find(item => item.name === `${name}×5`);
     const setup = () => {
         const records = [];
@@ -132,7 +138,62 @@ try {
         assert.ok(allies.every(ally => !ally.State.splitAttack));
     }
 
-    originalLog('Verified five 震极摧峰 variants, split/extra attacks, damage scope and round-four expiry');
+    {
+        assert.equal(new Set(__SKILLS__.map(item => item.id)).size, __SKILLS__.length,
+            '五个新战法不得与现有战法共用 ID');
+        assert.deepEqual([...ZHENJI_CUIFENG_IDS].sort((a, b) => a - b),
+            ['定极', '观象', '地动', '察微', '发机'].map(name => skill(name).id).sort((a, b) => a - b));
+        const defaults = JSON.parse(readFileSync(new URL('./src/defaultTeams.json', import.meta.url)));
+        const build = structuredClone(defaults.blue);
+        build.heros[0].equipskill[0] = skill('定极').id;
+        const opponent = structuredClone(defaults.red);
+        assert.equal(canEquipZhenjiCuifengSkill(build, 0, 0, skill('观象').id), true,
+            '替换唯一一个同系列战法时应允许其他词条');
+        assert.equal(canEquipZhenjiCuifengSkill(build, 1, 0, skill('观象').id), false,
+            '其他武将不能再携带同系列战法');
+        assert.equal(canEquipZhenjiCuifengSkill(opponent, 1, 0, skill('观象').id), true,
+            '敌方队伍独立计算携带次数');
+        assert.equal(hasZhenjiCuifengConflict(build), false);
+        assert.deepEqual(validateBuild(build), build);
+
+        const invalid = structuredClone(build);
+        invalid.heros[1].equipskill[0] = skill('观象').id;
+        assert.equal(hasZhenjiCuifengConflict(invalid), true);
+        assert.throws(() => validateBuild(invalid), /只能携带一个震极摧锋战法/);
+        const repaired = validateBuild(invalid, { repairZhenjiConflict: true });
+        assert.equal(repaired.heros[0].equipskill[0], skill('定极').id);
+        assert.equal(repaired.heros[1].equipskill[0], 0);
+        assert.equal(hasZhenjiCuifengConflict(repaired), false);
+        const savedPresets = JSON.stringify({ version: 1, presets: [{ name: '旧构筑', build: invalid }] });
+        assert.throws(() => parseBuildPresets(savedPresets), /只能携带一个震极摧锋战法/);
+        assert.deepEqual(parseBuildPresets(savedPresets, { repairZhenjiConflict: true })[0].build, repaired);
+        const savedEnvironment = JSON.stringify({ version: 1,
+            teams: [{ name: '旧环境', weight: 1, build: invalid }] });
+        assert.throws(() => parseEnvironmentTeams(savedEnvironment), /只能携带一个震极摧锋战法/);
+        assert.deepEqual(parseEnvironmentTeams(savedEnvironment,
+            { repairZhenjiConflict: true })[0].build, repaired);
+        assert.throws(() => prepareEnvironmentComparison([build], [{ build: invalid, weight: 1 }], 'blue'),
+            /只能携带一个震极摧锋战法/);
+
+        for (const evaluation of ['skill', 'hero', 'treasure', 'army']) {
+            assert.throws(() => prepareBuildEvaluation({ name: '重复携带', build: invalid,
+                opponents: [{ build: opponent, weight: 1 }], excluded: 0,
+                evaluation, battlesPerOpponent: 1 }), /只能携带一个震极摧锋战法/);
+            const plan = prepareBuildEvaluation({ name: '测试', build,
+                opponents: [{ build: opponent, weight: 1 }], excluded: 0,
+                evaluation, battlesPerOpponent: 1 });
+            for (let index = 0; index < plan.jobCount; index++)
+                assert.equal(hasZhenjiCuifengConflict(plan.getBuild(index)), false,
+                    `${evaluation}测评产生了同队重复携带的方案`);
+            if (evaluation === 'skill') {
+                assert.ok(Array.from({ length: plan.jobCount - 1 }, (_, index) => plan.getBuild(index + 1))
+                    .some(candidate => candidate.heros[0].equipskill[0] === skill('观象').id),
+                '允许把已装备的词条替换成同系列其他词条');
+            }
+        }
+    }
+
+    originalLog('Verified five 震极摧锋 variants, per-team equip limit, all evaluations and round-four expiry');
 } finally {
     Math.random = originalRandom;
     console.log = originalLog;

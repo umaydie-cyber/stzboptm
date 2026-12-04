@@ -131,7 +131,8 @@ const loadTeams = () => {
 	try {
 		const saved = JSON.parse(localStorage.getItem(TEAM_STORAGE_KEY));
 		if (saved) {
-			return { blue: validateBuild(saved.blue), red: validateBuild(saved.red) };
+			return { blue: validateBuild(saved.blue, { repairZhenjiConflict: true }),
+				red: validateBuild(saved.red, { repairZhenjiConflict: true }) };
 		}
 	} catch {
 		// Fall back to the built-in teams when storage is unavailable or invalid.

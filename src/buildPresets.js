@@ -1,5 +1,5 @@
 import { __HEROS__ } from './battle/heros';
-import { __SKILLS__, BIRUI_ZHIQI_ID } from './battle/skills';
+import { __SKILLS__, BIRUI_ZHIQI_ID, hasZhenjiCuifengConflict, isZhenjiCuifengSkill } from './battle/skills';
 import { effectiveArmy } from './battle/armys';
 import { infantryTypesForHero } from './battle/infantryTypes';
 import { INFANTRY_TRAIT_IDS } from './battle/infantryTraits';
@@ -26,7 +26,7 @@ function validHeroStats(hero) {
         attributes.every(key => Number.isFinite(Number(hero.extraAttrsAlloc[key])) && Number(hero.extraAttrsAlloc[key]) >= 0);
 }
 
-export function validateBuild(build) {
+export function validateBuild(build, { repairZhenjiConflict = false } = {}) {
     if (!plain(build) || !Array.isArray(build.heros) || build.heros.length !== 3 ||
         !Number.isFinite(Number(build.morale)) || Number(build.morale) < 0 || Number(build.morale) > 200 ||
         !level(build.generalPlatformLevel) || !plain(build.fourCampLevels) ||
@@ -42,8 +42,17 @@ export function validateBuild(build) {
         }
         validateHeroTroops(hero);
     }
+    if (!repairZhenjiConflict && hasZhenjiCuifengConflict(build))
+        throw new Error('同一队伍只能携带一个震极摧锋战法');
     const copy = JSON.parse(JSON.stringify(build));
+    let hasSeriesSkill = false;
     for (const hero of copy.heros) {
+        hero.equipskill = hero.equipskill.map(id => {
+            if (!isZhenjiCuifengSkill(id)) return id;
+            if (hasSeriesSkill) return 0;
+            hasSeriesSkill = true;
+            return id;
+        });
         // 旧配置的携带槽里，1105 指的是当时可学习的避锐治气。
         hero.equipskill = hero.equipskill.map(id => Number(id) === 1105 ? BIRUI_ZHIQI_ID : id);
     }
@@ -87,14 +96,14 @@ function validateHeroTroops(hero) {
     }
 }
 
-export function parseBuildPresets(text) {
+export function parseBuildPresets(text, options) {
     const data = JSON.parse(text);
     if (!plain(data) || data.version !== 1 || !Array.isArray(data.presets)) throw new Error('不是有效的构筑 JSON 文件');
     return data.presets.map(item => {
         if (!plain(item) || typeof item.name !== 'string' || !item.name.trim() || item.name.length > 60) {
             throw new Error('构筑名称无效');
         }
-        return { id: typeof item.id === 'string' ? item.id : '', name: item.name.trim(), build: validateBuild(item.build) };
+        return { id: typeof item.id === 'string' ? item.id : '', name: item.name.trim(), build: validateBuild(item.build, options) };
     });
 }
 
@@ -106,14 +115,14 @@ export function validateEnvironmentWeight(value) {
     return weight;
 }
 
-export function parseEnvironmentTeams(text) {
+export function parseEnvironmentTeams(text, options) {
     const data = JSON.parse(text);
     if (!plain(data) || data.version !== 1 || !Array.isArray(data.teams)) throw new Error('环境队伍数据无效');
     return data.teams.map(item => {
         if (!plain(item) || typeof item.name !== 'string' || !item.name.trim() || item.name.length > 60) {
             throw new Error('环境队伍名称无效');
         }
-        return { id: typeof item.id === 'string' ? item.id : '', name: item.name.trim(), weight: validateEnvironmentWeight(item.weight), build: validateBuild(item.build) };
+        return { id: typeof item.id === 'string' ? item.id : '', name: item.name.trim(), weight: validateEnvironmentWeight(item.weight), build: validateBuild(item.build, options) };
     });
 }
 

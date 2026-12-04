@@ -1,5 +1,5 @@
 import { __HEROS__ } from './heros';
-import { __SKILLS__, skillSupportsArmy } from './skills';
+import { __SKILLS__, skillSupportsArmy, hasZhenjiCuifengConflict, canEquipZhenjiCuifengSkill } from './skills';
 import { weightedEnvironmentScore } from './environmentScore';
 import { createHeroConfig, HERO_ATTRIBUTES, heroAttributePoints } from '../heroPool';
 import { BATTLE_METRICS, DEFAULT_EVALUATION_METRIC } from './statistics';
@@ -78,9 +78,11 @@ function evaluationSlots(build, evaluation, heroPool) {
     return build.heros.flatMap((hero, heroIndex) => {
         const army = effectiveArmy(__HEROS__.find(item => item.id === Number(hero.id)), hero);
         const eligible = candidates.filter(skill => skillSupportsArmy(skill, army));
-        return hero.equipskill.flatMap((skillId, slotIndex) =>
-            Number(skillId) ? [{ heroId: hero.id, heroIndex, slotIndex, skillId, candidates: eligible }] : []
-        );
+        return hero.equipskill.flatMap((skillId, slotIndex) => {
+            if (!Number(skillId)) return [];
+            return [{ heroId: hero.id, heroIndex, slotIndex, skillId,
+                candidates: eligible.filter(skill => canEquipZhenjiCuifengSkill(build, heroIndex, slotIndex, skill.id)) }];
+        });
     });
 }
 
@@ -93,6 +95,8 @@ function prepareMatchups(builds, opponents, battlesPerOpponent, ownCamp, complet
     const jobCount = builds.length * opponentCount;
     const total = jobCount * battlesPerOpponent;
     if (!opponentCount) throw new Error('请先添加至少一支环境队伍');
+    if (builds.some(hasZhenjiCuifengConflict) || opponents.some(({ build }) => hasZhenjiCuifengConflict(build)))
+        throw new Error('同一队伍只能携带一个震极摧锋战法');
     if (!Number.isSafeInteger(total)) throw new Error('模拟总场数过大，请调低评测场数');
 
     const rowsByBuild = builds.map(() => []);
