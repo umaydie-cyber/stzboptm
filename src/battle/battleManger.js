@@ -147,7 +147,7 @@ export class BattleManger {
             hero.TeamBonusRates = Object.fromEntries(TEAM_ATTRS.map(key => [key, 0]));
         });
         this.applyTroopBonus(team);
-        this.applyCampBonus(team, generalPlatformLevel);
+        this.applyCampBonus(team, generalPlatformLevel, config.zongheng);
         this.applyDongwuDaduDu(team);
         this.applySimaFamilyTitle(team);
         this.applyFourCampSpecials(team);
@@ -250,7 +250,7 @@ export class BattleManger {
         });
     }
 
-    applyCampBonus(team, generalPlatformLevel){
+    applyCampBonus(team, generalPlatformLevel, zongheng = false){
         const parsedLevel = Number(generalPlatformLevel);
         team.generalPlatformLevel = Number.isFinite(parsedLevel)
             ? Math.max(0, Math.min(10, Math.round(parsedLevel)))
@@ -262,9 +262,11 @@ export class BattleManger {
         }
 
         const groups = new Map();
+        const unified = zongheng === true && team.hero.length === 3;
         team.hero.forEach(hero => {
-            if (!groups.has(hero.Camp)) groups.set(hero.Camp, []);
-            groups.get(hero.Camp).push(hero);
+            const camp = unified ? null : hero.Camp;
+            if (!groups.has(camp)) groups.set(camp, []);
+            groups.get(camp).push(hero);
         });
         const [camp, affectedHeroes = []] = [...groups.entries()].sort((a, b) => b[1].length - a[1].length)[0] || [];
         const count = affectedHeroes.length >= 3 ? 3 : affectedHeroes.length === 2 ? 2 : 0;
@@ -297,7 +299,8 @@ export class BattleManger {
         if (!team.campBonus) return `${prefix}：未触发（三名武将阵营均不同）`;
         const { camp, count, rate, affectedHeroes } = team.campBonus;
         const scope = count === 2 ? `（仅作用于${affectedHeroes.map(hero => hero.Name).join('、')}）` : '';
-        return `${prefix}：${count}名${CAMP_NAMES[camp]}阵营武将，攻击、防御、谋略、速度+${rate}%${scope}`;
+        const group = camp === null ? '纵横（三名武将视为同阵营）' : `${count}名${CAMP_NAMES[camp]}阵营武将`;
+        return `${prefix}：${group}，攻击、防御、谋略、速度+${rate}%${scope}`;
     }
 
     getFourCampDescriptions(team){

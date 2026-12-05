@@ -24,6 +24,10 @@ try {
     assert.throws(() => parseBuildPresets('{"version":1,"presets":[{"name":"坏数据","build":{}}]}'));
     const environment = [{ id: 'environment-1', name: '测试环境', weight: 37, build }];
     assert.deepEqual(parseEnvironmentTeams(serializeEnvironmentTeams(environment)), environment);
+    const zonghengBuild = { ...build, zongheng: true };
+    assert.deepEqual(parseBuildPresets(serializeBuildPresets([{ name: '纵横', build: zonghengBuild }]))[0].build, zonghengBuild);
+    assert.deepEqual(parseEnvironmentTeams(serializeEnvironmentTeams([{ ...environment[0], build: zonghengBuild }]))[0].build, zonghengBuild);
+    assert.throws(() => validateBuild({ ...build, zongheng: 'false' }), /纵横/);
     assert.equal(new Set(__SKILLS__.map(skill => skill.id)).size, __SKILLS__.length);
     const legacyBuild = structuredClone(build);
     legacyBuild.heros[0].equipskill = [1105, 1043];

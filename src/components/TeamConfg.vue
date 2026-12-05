@@ -827,7 +827,12 @@ const resetHeroPoints = () => {
                             <option v-for="level in generalPlatformLevels" :key="level" :value="level">{{ level }}级</option>
                         </select>
                     </label>
-                    <span>阵营加成：2人同阵营 +{{ campBonusRate(2) }}%，3人同阵营 +{{ campBonusRate(3) }}%</span>
+                    <label title="开启后，三名武将在计算阵营加成时视为同一阵营。合纵连横仍可取消阵营加成。">
+                        <input type="checkbox" v-model="team[camp].zongheng" @change="emit('saved')">
+                        纵横
+                    </label>
+                    <span v-if="team[camp].zongheng">纵横：3人视为同阵营，阵营加成 +{{ campBonusRate(3) }}%</span>
+                    <span v-else>阵营加成：2人同阵营 +{{ campBonusRate(2) }}%，3人同阵营 +{{ campBonusRate(3) }}%</span>
                     <span v-if="activeSimaFamilyTitle">{{ simaFamilyTitle.label }}</span>
                 </div>
                 <div class="four-camp-settings">
@@ -1312,6 +1317,7 @@ const resetHeroPoints = () => {
             .platform-setting, .four-camp-settings { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; }
             .four-camp-settings { flex-wrap: wrap; gap: 8px 16px; }
             label { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+            input[type="checkbox"] { accent-color: #bca36a; }
             select { padding: 5px 24px 5px 10px; color: #f3e4ad; background: #292622; border: 1px solid #bca36a; border-radius: 3px; }
             span { color: #bdb7a5; }
             small { color: #bdb7a5; font-size: .82em; }

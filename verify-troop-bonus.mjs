@@ -4,6 +4,8 @@ import { createServer } from 'vite';
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
 try {
     const { BattleManger } = await vite.ssrLoadModule('/src/battle/battleManger.js');
+    const { teamSpeedProfile } = await vite.ssrLoadModule('/src/battle/environmentScore.js');
+    const { createHeroConfig } = await vite.ssrLoadModule('/src/heroPool.js');
     const manager = Object.create(BattleManger.prototype);
     const hero = army => ({
         BisicArm: army,
@@ -64,6 +66,34 @@ try {
     const differentCamps = { hero: [campHero(1, '甲'), campHero(2, '乙'), campHero(3, '丙')] };
     manager.applyCampBonus(differentCamps, 10);
     assert.equal(manager.getCampBonusDescription(differentCamps), '阵营加成（点将台10级）：未触发（三名武将阵营均不同）');
+
+    const mixedCampTeam = () => ({ hero: [campHero(1, '甲'), campHero(2, '乙'), campHero(3, '丙')] });
+    const zonghengTeam = mixedCampTeam();
+    manager.applyCampBonus(zonghengTeam, 1, true);
+    assert.deepEqual(zonghengTeam.hero.map(unit => unit.Camp), [1, 2, 3]);
+    for (const unit of zonghengTeam.hero) {
+        assert.deepEqual(unit.Attrs, { atk: 105.5, def: 211, int: 316.5, spd: 422 });
+    }
+    assert.equal(manager.getCampBonusDescription(zonghengTeam), '阵营加成（点将台1级）：纵横（三名武将视为同阵营），攻击、防御、谋略、速度+5.5%');
+
+    const disabledZongheng = mixedCampTeam();
+    disabledZongheng.hero[0].SkillsOrder.push(1078);
+    manager.applyCampBonus(disabledZongheng, 10, true);
+    assert.deepEqual(disabledZongheng.hero.map(unit => unit.Attrs.spd), [400, 400, 400]);
+    assert.match(manager.getCampBonusDescription(disabledZongheng), /受【合纵连横】影响，未生效/);
+
+    const immuneZongheng = mixedCampTeam();
+    immuneZongheng.hero[0].SkillsOrder.push(1078);
+    immuneZongheng.hero[2].CommandImmune = true;
+    manager.applyCampBonus(immuneZongheng, 10, true);
+    assert.deepEqual(immuneZongheng.hero.map(unit => unit.Attrs.spd), [400, 400, 440]);
+
+    const build = { morale: 100, generalPlatformLevel: 10, heros: [1020, 1021, 1022].map(createHeroConfig) };
+    const original = teamSpeedProfile(build);
+    const boosted = teamSpeedProfile({ ...build, zongheng: true });
+    assert(boosted.every((unit, index) => unit.speed > original[index].speed));
+    build.heros[0].equipskill = [1078, 0];
+    assert.deepEqual(teamSpeedProfile({ ...build, zongheng: true }), original);
 
     const disabledCamp = { hero: [campHero(1, '甲', [1078]), campHero(1, '乙'), campHero(1, '丙')] };
     manager.applyCampBonus(disabledCamp, 10);

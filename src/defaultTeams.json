@@ -2,6 +2,7 @@
   "blue": {
     "morale": 120,
     "generalPlatformLevel": 10,
+    "zongheng": false,
     "fourCampLevels": {
       "swift": 10,
       "iron": 10,
@@ -113,6 +114,7 @@
   "red": {
     "morale": 120,
     "generalPlatformLevel": 10,
+    "zongheng": false,
     "fourCampLevels": {
       "swift": 10,
       "iron": 10,

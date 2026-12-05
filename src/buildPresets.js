@@ -31,6 +31,7 @@ export function validateBuild(build, { repairZhenjiConflict = false } = {}) {
         !Number.isFinite(Number(build.morale)) || Number(build.morale) < 0 || Number(build.morale) > 200 ||
         !level(build.generalPlatformLevel) || !plain(build.fourCampLevels) ||
         camps.some(key => !level(build.fourCampLevels[key]))) throw new Error('构筑的士气、点将台或四大营数据无效');
+    if (build.zongheng !== undefined && typeof build.zongheng !== 'boolean') throw new Error('构筑的纵横设置无效');
     for (const hero of build.heros) {
         if (!validHeroStats(hero) ||
             !Array.isArray(hero.equipskill) || hero.equipskill.length !== 2 ||

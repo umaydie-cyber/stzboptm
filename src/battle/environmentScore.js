@@ -20,7 +20,7 @@ export function teamSpeedProfile(build) {
         hero.TeamBonusRates = { atk: 0, def: 0, int: 0, spd: 0 };
     });
     manager.applyTroopBonus(team);
-    manager.applyCampBonus(team, build.generalPlatformLevel);
+    manager.applyCampBonus(team, build.generalPlatformLevel, build.zongheng);
     return team.hero.map(hero => ({
         id: hero.Id,
         army: hero.BisicArm,
