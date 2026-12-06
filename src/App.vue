@@ -13,6 +13,8 @@ import { runEvaluation } from './battle/runEvaluation';
 import { validateBuild } from './buildPresets';
 import defaultTeams from './defaultTeams.json';
 
+const seasonEnvironmentUrl = `${import.meta.env.BASE_URL}environments/xingtuan-september.json`;
+
 let HEROS = {};
 __HEROS__.forEach(e => {
 	HEROS[e.id] = e;
@@ -232,6 +234,7 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 <template>
 	<TeamConfig ref="teamConfigRef" v-model:show="showTeamConfig" v-model:team="team" v-model:worker-count="evaluationWorkerCount" @saved="teamChanged" @score-environment="scoreEnvironment" />
 	<div class="main">
+		<a class="season-environment-link" :href="seasonEnvironmentUrl" download="星团9月赛季环境.json">星团9月赛季环境</a>
 		<div class="battle" v-if="battleinfo.BattleHeros != undefined">
 			<div class="header-area">
 				<div class="blue-team">
@@ -528,6 +531,22 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 	flex-direction: column;
 	align-items: center;
 	user-select: none;
+
+	&>.season-environment-link {
+		position: absolute;
+		top: 12px;
+		right: 12px;
+		padding: 8px 12px;
+		color: #f8e8bb;
+		background: #242019;
+		font-size: 14px;
+		text-underline-offset: 3px;
+
+		&:focus-visible {
+			outline: 2px solid #d6b568;
+			outline-offset: 2px;
+		}
+	}
 
 	&>.battle {
 		flex-shrink: 0;
@@ -1040,6 +1059,11 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 		box-sizing: border-box;
 		gap: 16px;
 		background-position: center;
+
+		&>.season-environment-link {
+			position: static;
+			align-self: flex-end;
+		}
 
 		&>.battle {
 			width: 100%;
