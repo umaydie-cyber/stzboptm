@@ -53,16 +53,21 @@ export const clacAttackDamage = (attacker, target, damageInfo, skill) => {
     return Math.round(armsDamage + basicDamage + mainDamage);
 }
 
+function getStrategyTargetIntelligence(attacker, target, skill) {
+    const treasureIgnore = attacker.Treasure?.id === 'youpiao' ? 10 + (attacker.Treasure.forge === 'yingwu' ? attacker.Treasure.forgeValue : 0)
+        : ['chengying', 'jingyangwanren'].includes(attacker.Treasure?.id) && attacker.Treasure.forge === 'yingwu' ? attacker.Treasure.forgeValue : 0;
+    const repeat = attacker.Storage.weiyuRepeat;
+    const weiyuIgnore = repeat && repeat.skill === attacker.getDamageSourceSkill(skill) ? repeat.ignoreIntelRate : 0;
+    return target.Attrs.int * (1 - (treasureIgnore + weiyuIgnore) / 100);
+}
+
 // 计算策略伤害
 export const clacInteDamage = (attacker, target, damageInfo, skill) => {
     applyChijieSnapshotStack(attacker, damageInfo, 'int');
     let damageAddition = getDamageAddition(attacker, target, damageInfo, skill);
 
     let DamageRate = damageInfo.rate * getLianweiWave(attacker);
-    const treasureIgnore = attacker.Treasure?.id === 'youpiao' ? 10 + (attacker.Treasure.forge === 'yingwu' ? attacker.Treasure.forgeValue : 0)
-        : ['chengying', 'jingyangwanren'].includes(attacker.Treasure?.id) && attacker.Treasure.forge === 'yingwu' ? attacker.Treasure.forgeValue : 0;
-    const ignoreIntelRate = (attacker.Storage.weiyuRepeat?.skill === skill ? attacker.Storage.weiyuRepeat.ignoreIntelRate : 0) + treasureIgnore;
-    let inteEffect = calcInteEffect(target.Attrs.int * (1 - ignoreIntelRate / 100));
+    let inteEffect = calcInteEffect(getStrategyTargetIntelligence(attacker, target, skill));
 
     //兵力基础伤害
     let armsDamage = (attacker.Arms * 178) / (6459 + attacker.Arms);
@@ -83,9 +88,7 @@ export const clacInte2Damage = (attacker, target, damageInfo, skill) => {
     let damageAddition = getDamageAddition(attacker, target, damageInfo, skill);
 
     let DamageRate = damageInfo.rate * getLianweiWave(attacker);
-    const treasureIgnore = attacker.Treasure?.id === 'youpiao' ? 10 + (attacker.Treasure.forge === 'yingwu' ? attacker.Treasure.forgeValue : 0)
-        : ['chengying', 'jingyangwanren'].includes(attacker.Treasure?.id) && attacker.Treasure.forge === 'yingwu' ? attacker.Treasure.forgeValue : 0;
-    let inteEffect = calcInteEffect(target.Attrs.int * (1 - treasureIgnore / 100));
+    let inteEffect = calcInteEffect(getStrategyTargetIntelligence(attacker, target, skill));
 
     //兵力基础伤害
     let armsDamage = (attacker.Arms * 178) / (6459 + attacker.Arms);

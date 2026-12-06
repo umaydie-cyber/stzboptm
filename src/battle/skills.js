@@ -1519,8 +1519,10 @@ export const __SKILLS__ = [
             const damageTag = self.addHook('造成伤害后', '未雨绸缪记录策略伤害', (attacker, target, damageInfo, skill, damage) => {
                 if (self.Storage.weiyuBuff !== buff) return;
                 if (self.Manger.Round < buff.starts || self.Manger.Round > buff.expires) return;
-                if (skill?.type !== 2 || damageInfo.type !== 2 || damage <= 0) return;
-                (buff.strategyDamageSkills ||= new Set()).add(skill);
+                if (damageInfo.type !== 2 || damage <= 0) return;
+                const sourceSkill = attacker.getDamageSourceSkill(skill);
+                if (sourceSkill?.type !== 2) return;
+                (buff.strategyDamageSkills ||= new Set()).add(sourceSkill);
             }, this, self);
             return true;
         }
@@ -3546,7 +3548,7 @@ export const __SKILLS__ = [
                 const ids = [1045, 1046, 1047];
                 const id = ids[getRandomInt(0, 2)];
                 const skill = self.Skills[id] || __SKILLS__.find(item => item.id === id);
-                if (!skill || !skill.callskill(self, 100, true, 5)) return;
+                if (!skill || !self.callSubSkill(this, skill, 5)) return;
                 self.guangwuUsed.add(skill.id);
                 if (self.guangwuUsed.size === 3 && !self.guangwuMoraleApplied) {
                     self.guangwuMoraleApplied = true;
@@ -3669,7 +3671,7 @@ export const __SKILLS__ = [
                 if (self.Manger.Over || self.Arms <= 0) break;
                 const id = group[getRandomInt(0, group.length - 1)];
                 const derived = __SKILLS__.find(skill => skill.id === id);
-                derived.callskill(self, 100, true, 4);
+                self.callSubSkill(this, derived, 4);
             }
             return true;
         }

@@ -658,6 +658,22 @@ export class BattleHero {
         }
     }
 
+    callSubSkill(parent, skill, range) {
+        // 保留子战法的战报来源，只在这次结算中记录其所属战法。
+        const previous = this.Storage.activeSubSkill;
+        this.Storage.activeSubSkill = { parent, skill };
+        try {
+            return skill.callskill(this, 100, true, range);
+        } finally {
+            this.Storage.activeSubSkill = previous;
+        }
+    }
+
+    getDamageSourceSkill(skill) {
+        const subSkill = this.Storage.activeSubSkill;
+        return subSkill && subSkill.skill === skill ? subSkill.parent : skill;
+    }
+
     registerJinjiuMainActivation(skill) {
         if (this.Treasure?.id !== 'jinjiu' || skill?.id !== this.Skill || skill.type !== 2) return;
         // 准备阶段尚未真正发动；仅在实际结算后叠加一次。
@@ -1528,7 +1544,9 @@ export class BattleHero {
             resolvedInfo.damageModifiers = { total: after - 100, entries };
         }
 
-        if (attacker.Storage.cijianRepeat?.skill === skill || attacker.Storage.weiyuRepeat?.skill === skill) damage = Math.floor(damage * 0.5);
+        const weiyuRepeat = attacker.Storage.weiyuRepeat;
+        if (attacker.Storage.cijianRepeat?.skill === skill ||
+            (weiyuRepeat && weiyuRepeat.skill === attacker.getDamageSourceSkill(skill))) damage = Math.floor(damage * 0.5);
         const biruiIndex = this.Storage.xpLuxunBirui?.findIndex(layer => layer.source?.BattleCamp === this.BattleCamp) ?? -1;
         if (biruiIndex >= 0 && damage > 0) {
             const [layer] = this.Storage.xpLuxunBirui.splice(biruiIndex, 1);
@@ -1760,7 +1778,12 @@ export class BattleHero {
         this.tryChengyuDebuff('special', source);
         if (this.tryQiqinDefense('控制', source)) return false;
         const damageInfo = { type: 4, rate, kind, skipChijieStack: kind === '疲兵沮意燃烧' };
-        const damage = clacInte2Damage(source, this, damageInfo, skill);
+        let damage = clacInte2Damage(source, this, damageInfo, skill);
+        const weiyuRepeat = source.Storage.weiyuRepeat;
+        if (weiyuRepeat && weiyuRepeat.skill === source.getDamageSourceSkill(skill)) {
+            damage = Math.floor(damage * 0.5);
+            damageInfo.troopBaseDamage *= 0.5;
+        }
         const current = this.State.continuousDamage[kind];
         if (current && current.expiresRound > this.Manger.Round && damage < current.damage) {
             this.Manger.Record.pushRecord(this, `已有更强大的${kind}效果`, 1);
