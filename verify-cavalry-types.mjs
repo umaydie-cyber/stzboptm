@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
+const originalLog = console.log;
 try {
     const { __HEROS__ } = await vite.ssrLoadModule('/src/battle/heros.js');
     const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
-    const { getDamageAddition } = await vite.ssrLoadModule('/src/battle/battleCalcFunc.js');
+    const { clacInte2Damage, getDamageAddition } = await vite.ssrLoadModule('/src/battle/battleCalcFunc.js');
+    const { armyTypesForHero, withArmyChoice } = await vite.ssrLoadModule('/src/battle/armys.js');
     const { validateBuild } = await vite.ssrLoadModule('/src/buildPresets.js');
     const horse = __HEROS__.find(hero => hero.army === 3);
     const foot = __HEROS__.find(hero => hero.army === 2);
@@ -99,7 +101,83 @@ try {
     build.heros[0].cavalryTraits = ['swift', 'surprise'];
     build.heros[1].cavalryType = 'iron';
     assert.throws(() => validateBuild(build), /骑兵兵种/);
-    console.log('Verified cavalry types, five selectable traits, damage sources, and builds');
+    build.heros[1].cavalryType = 'basic';
+    for (const hero of __HEROS__) {
+        const choice = armyTypesForHero(hero).find(type => type.id === 'fulong');
+        assert.equal(Boolean(choice), hero.army === 3, hero.name);
+        if (!choice) continue;
+        build.heros[0] = withArmyChoice({ ...config(hero.id), cavalryTraits: ['swift', 'surprise'] }, choice);
+        assert.deepEqual(validateBuild(build).heros[0].cavalryTraits, ['swift', 'surprise']);
+        assert.equal(validateBuild(build).heros[0].cavalryType, 'fulong');
+    }
+    build.heros[1].cavalryType = 'fulong';
+    assert.throws(() => validateBuild(build), /骑兵兵种/);
+
+    const fulong = new BattleHero(config(horse.id, 'fulong'), 'blue', manager, 100);
+    const initialInt = fulong.OriginAttrs.int;
+    for (const round of [0, 1, 2, 3, 4, 5, 8]) {
+        manager.Round = round;
+        fulong.callHook('速度排序前');
+        fulong.callHook('速度排序前');
+        assert.equal(fulong.Attrs.int, Math.round(initialInt * (100 + Math.min(round, 4) * 4)) / 100);
+        assert.equal(fulong.OriginAttrs.int, initialInt);
+    }
+
+    console.log = () => {};
+    const records = [];
+    manager.Record = {
+        Records: records,
+        pushRecord(_, msg) { records.push({ msg }); },
+        pushActionRecord(_, recipient, __, msg) { records.push({ recipient, msg }); }
+    };
+    manager.addStat = () => {};
+    manager.BlueTeam.hero = [fulong, basic];
+    front.Arms = 10000;
+    middle.Arms = back.Arms = 0;
+    manager.Round = 1;
+
+    const active = { id: 9010, name: '准备战法', type: 2, ready: 1, rate: 100 };
+    fulong.SkillsOrder = [active.id];
+    fulong.Skills[active.id] = active;
+    active.callskill = () => false;
+    fulong.callActiveSkill();
+    assert.equal(front.Storage.fulongQizheng, undefined);
+    active.callskill = () => fulong.addReadySkill(active, 1, () => {});
+    fulong.callActiveSkill();
+    assert.equal(front.Storage.fulongQizheng, undefined);
+    fulong.callActiveSkill();
+    assert.equal(front.Storage.fulongQizheng.source, fulong);
+    assert.ok(records.some(record => record.recipient === front && record.msg.includes('15%')));
+
+    const hit = (info, skill = active, damage = null) => {
+        const start = records.length;
+        front.beHurt(basic, info, skill, damage);
+        return records.slice(start).find(entry => entry.damageModifiers)?.damageModifiers.entries
+            .filter(entry => entry.name === '伏龙军·奇正').map(entry => entry.value);
+    };
+    assert.deepEqual(hit({ type: 1, rate: 100 }), []);
+    front.Storage.evadeNextDamage = true;
+    assert.equal(hit({ type: 2, rate: 100 }), undefined);
+    assert.ok(front.Storage.fulongQizheng);
+    // 再次标记同一目标只保留一次增伤。
+    fulong.callHook('战法成功发动后', active);
+    assert.deepEqual(hit({ type: 2, rate: 100 }), [15]);
+    assert.deepEqual(hit({ type: 2, rate: 100 }), []);
+
+    const snapshot = { type: 4, rate: 100 };
+    const damage = clacInte2Damage(basic, front, snapshot, active);
+    const pursuit = { id: 9011, name: '测试追击', type: 3, rate: 100, callskill() {} };
+    fulong.SkillsOrder = [pursuit.id];
+    fulong.Skills[pursuit.id] = pursuit;
+    fulong.callPursuitSkill(front);
+    assert.equal(front.Storage.fulongQizheng.source, fulong);
+    assert.equal(basic.Storage.fulongQizheng, undefined);
+    const armsBefore = front.Arms;
+    assert.deepEqual(hit(snapshot, active, damage), [15]);
+    assert.ok(armsBefore - front.Arms > damage);
+    assert.deepEqual(hit(snapshot, active, damage), []);
+    originalLog('Verified cavalry types, traits, builds, and Fulong round and damage effects');
 } finally {
+    console.log = originalLog;
     await vite.close();
 }

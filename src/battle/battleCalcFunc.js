@@ -220,7 +220,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     if (attacker.BowTraits?.includes('direct') && attacker.Manger.Round >= 1)
         special('弓兵·直射', 10 - 2 * Math.max(0, Math.abs(attacker.Index - target.Index) - 1), attacker);
     if (target.InfantryType === 'guard') special('禁卫', -6, target);
-    for (const { name, value, hero } of damageInfo.hitReductions || []) special(name, value, hero ?? target);
+    for (const { name, value, hero } of damageInfo.hitModifiers || []) special(name, value, hero ?? target);
     if (target.CavalryType === 'iron') {
         const controls = ['confusion', 'rage', 'attackLimit', 'activeLimit']
             .filter(name => target.State[name]?.rounds > 0).length;

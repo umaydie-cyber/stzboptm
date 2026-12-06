@@ -2171,6 +2171,8 @@ const resetHeroPoints = () => {
 
                 > div {
                     display: flex;
+                    flex-wrap: wrap;
+                    justify-content: flex-end;
                     gap: .25vw;
                 }
 

@@ -6,7 +6,7 @@ import { __HEROS__ } from "./heros";
 import { effectiveArmy } from './armys';
 import { __SKILLS__ } from "./skills"
 import { WHITE_CLOAK_INFANTRY } from './infantryTypes';
-import { cavalryTypesForHero, ELEPHANT_CAVALRY } from './cavalryTypes';
+import { cavalryTypesForHero, ELEPHANT_CAVALRY, FULONG_CAVALRY } from './cavalryTypes';
 import { keepTwoDecimal, makeSkillTag, roundEightNine } from "../uilts"
 import { clacAttackDamage, getRandomBool, clacInteDamage, clacInte2Damage, getDamageAddition, calcRecover, clacSkillAdditionRate } from "./battleCalcFunc"
 
@@ -557,6 +557,29 @@ export class BattleHero {
                 attacker.beHurt(this, { type: 1, rate: 75, isCounterattack: true },
                     { id: 'heavy-cavalry-counter', name: '重骑兵反击', type: 4 });
             }, { name: '重骑兵', type: 4 }, this);
+        }
+        if (this.CavalryType === FULONG_CAVALRY.id) {
+            const troop = { name: FULONG_CAVALRY.name, type: 4 };
+            this.addHook('速度排序前', '勃发', () => {
+                const round = this.Manger.Round;
+                if (this.Arms <= 0 || round < 1 || round > FULONG_CAVALRY.maxStacks ||
+                    this.Storage.fulongBofaRound === round) return;
+                const percent = round * FULONG_CAVALRY.intelligencePerStack;
+                const bonus = keepTwoDecimal(this.OriginAttrs.int * percent / 100);
+                this.Attrs.int = keepTwoDecimal(this.Attrs.int + bonus - (this.Storage.fulongBofaBonus || 0));
+                this.Storage.fulongBofaRound = round;
+                this.Storage.fulongBofaBonus = bonus;
+                this.Manger.Record.pushRecord(this, `的【伏龙军·勃发】叠加至${round}层，谋略提高${percent}%（${this.Attrs.int}）`, 1);
+            }, troop, this);
+            this.addHook('战法成功发动后', '奇正', skill => {
+                if (this.Arms <= 0 || this.Manger.Round < 1 || ![2, 3].includes(skill?.type)) return;
+                const enemyTeam = this.BattleCamp === 'blue' ? this.Manger.RedTeam : this.Manger.BlueTeam;
+                const [target] = pickRandomTargets(enemyTeam.hero.filter(hero => hero.Arms > 0), 1);
+                if (!target) return;
+                target.Storage.fulongQizheng = { source: this };
+                this.Manger.Record.pushActionRecord(this, target, '的【伏龙军·奇正】使',
+                    `下次受到的策略伤害提高${FULONG_CAVALRY.strategyDamageBonus}%`, 1);
+            }, troop, this);
         }
     }
 
@@ -1427,33 +1450,37 @@ export class BattleHero {
         const wenfaSource = damageInfo.type === 2 ? this.State.wenfaSource : null;
         const danqi = attacker.Storage.danqiDamageReduction;
         const danqiReduction = danqi?.round === this.Manger.Round ? danqi : null;
-        const hitReductions = [];
-        if (this.CommandImmune) hitReductions.push({ name: '象兵·野性', value: -10 });
+        const qizheng = [2, 4].includes(damageInfo.type) ? this.Storage.fulongQizheng : null;
+        const hitModifiers = [];
+        if (qizheng) {
+            hitModifiers.push({ name: '伏龙军·奇正', value: FULONG_CAVALRY.strategyDamageBonus, hero: qizheng.source });
+        }
+        if (this.CommandImmune) hitModifiers.push({ name: '象兵·野性', value: -10 });
         if (this.Storage.duanshouReduction) {
-            hitReductions.push({ name: '断首何怒', value: -this.Storage.duanshouReduction });
+            hitModifiers.push({ name: '断首何怒', value: -this.Storage.duanshouReduction });
         }
         const duanshou = (damageInfo.type === 1 || damageInfo.type === 2) && attacker.Storage.duanshouNextAttack;
-        if (duanshou) hitReductions.push({ name: '断首何怒', value: -duanshou.value, hero: duanshou.source });
+        if (duanshou) hitModifiers.push({ name: '断首何怒', value: -duanshou.value, hero: duanshou.source });
         const physicalDamage = damageInfo.type === 1 || damageInfo.type === 3;
         const whiteCloakHit = this.InfantryType === WHITE_CLOAK_INFANTRY.id && this.Manger.Round >= 1 &&
             [1, 2, 3, 4].includes(damageInfo.type);
         const firstWhiteCloakHit = whiteCloakHit && !this.Storage.whiteCloakFirstHitTaken;
         if (whiteCloakHit && this.Manger.Round <= WHITE_CLOAK_INFANTRY.firstActionRounds) {
-            hitReductions.push(WHITE_CLOAK_INFANTRY.raidReduction);
+            hitModifiers.push(WHITE_CLOAK_INFANTRY.raidReduction);
         }
-        if (firstWhiteCloakHit) hitReductions.push(WHITE_CLOAK_INFANTRY.ambushReduction);
+        if (firstWhiteCloakHit) hitModifiers.push(WHITE_CLOAK_INFANTRY.ambushReduction);
         const baizhan = this.Storage.baizhanWuqie;
         if (baizhan?.stacks && [1, 2, 3, 4].includes(damageInfo.type)) {
-            hitReductions.push({ name: baizhan.name, value: -baizhan.stacks * baizhan.reductionPerStack });
+            hitModifiers.push({ name: baizhan.name, value: -baizhan.stacks * baizhan.reductionPerStack });
         }
         const bingwu = this.Storage.bingwuReduction;
-        if (bingwu && [1, 2, 3, 4].includes(damageInfo.type)) hitReductions.push(bingwu);
+        if (bingwu && [1, 2, 3, 4].includes(damageInfo.type)) hitModifiers.push(bingwu);
         const resolvedInfo = { ...damageInfo, ...(reduceThisHit ? { jianzuReduction: true } : {}),
             treasureJishiReductions: jishiReductions, xinghanBuquReduction: buquReduction,
             xinghanWeishiReduction: weishiReduction, taieFirstReduction, panzhenReduction, jixianReduction,
             shengbingBonus: num == null ? shengbingBonus : 0,
             danqiReduction: num == null ? danqiReduction : null,
-            hitReductions: num == null ? hitReductions : null,
+            hitModifiers: num == null ? hitModifiers : null,
             wenfaSource: num == null ? wenfaSource : null };
         const qiqinActive = attacker.Storage.qiqinAllDamageSub?.round === this.Manger.Round;
         const qiqinInSnapshot = damageInfo.damageModifiers?.entries?.some(entry => entry.name === '七擒七纵');
@@ -1523,12 +1550,12 @@ export class BattleHero {
 
         // 命中时才生效的增减伤使用快照的兵力基础伤害和增减伤区。
         const snapshotWenfa = num != null && !wenfaAppliedToSnapshot ? wenfaSource : null;
-        if (num != null && (shengbingBonus || snapshotWenfa || danqiReduction || hitReductions.length) && [1, 2, 3, 4].includes(damageInfo.type)) {
+        if (num != null && (shengbingBonus || snapshotWenfa || danqiReduction || hitModifiers.length) && [1, 2, 3, 4].includes(damageInfo.type)) {
             const modifiers = resolvedInfo.damageModifiers;
             const floor = modifiers.entries.find(entry => entry.name === '增减伤下限')?.value || 0;
             const before = 100 + modifiers.total;
             const added = shengbingBonus + (snapshotWenfa ? 20 : 0) - (danqiReduction?.value || 0) +
-                hitReductions.reduce((sum, reduction) => sum + reduction.value, 0);
+                hitModifiers.reduce((sum, modifier) => sum + modifier.value, 0);
             const after = Math.max(10, before - floor + added);
             const base = damageInfo.troopBaseDamage ?? (physicalDamage
                 ? attacker.Arms * 373 / (7700 + attacker.Arms)
@@ -1538,7 +1565,7 @@ export class BattleHero {
             if (shengbingBonus) entries.push({ name: '胜兵求战', hero: attacker.Name, value: shengbingBonus });
             if (snapshotWenfa) entries.push({ name: '文伐', hero: snapshotWenfa.Name, value: 20 });
             if (danqiReduction) entries.push({ name: '单骑救主', hero: danqiReduction.source.Name, value: -danqiReduction.value });
-            for (const { name, value, hero } of hitReductions) entries.push({ name, value, hero: hero?.Name ?? this.Name });
+            for (const { name, value, hero } of hitModifiers) entries.push({ name, value, hero: hero?.Name ?? this.Name });
             const newFloor = after - (before - floor + added);
             if (newFloor) entries.push({ name: '增减伤下限', hero: '', value: newFloor });
             resolvedInfo.damageModifiers = { total: after - 100, entries };
@@ -1580,6 +1607,7 @@ export class BattleHero {
         }
 
         if (realDamage > 0 && wenfaSource) this.State.wenfaSource = null;
+        if (realDamage > 0 && qizheng && this.Storage.fulongQizheng === qizheng) delete this.Storage.fulongQizheng;
         if (realDamage > 0 && duanshou && attacker.Storage.duanshouNextAttack === duanshou) {
             delete attacker.Storage.duanshouNextAttack;
         }
