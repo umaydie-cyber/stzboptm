@@ -2502,6 +2502,47 @@ export const __SKILLS__ = [
     createDingzuoSkill(1131, '鼎足江东觉', 40, 95.8, 21.7, true),
 
     {
+        id: 1137, name: '明其虚实',
+        desc: '战斗中，使敌军全体的谋略降低6.0%，每回合叠加一次；前2回合使有效距离内的敌军群体（2个目标）陷入犹豫，无法发动主动战法。',
+        level: 'S', type: 1, target: 2, target_type: 'enemy', limit: 5, rate: '--', study: false, armies: [1],
+        callskill(self) {
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            const enemies = self.BattleCamp === 'blue' ? manager.RedTeam.hero : manager.BlueTeam.hero;
+            for (const enemy of commandRecipients(enemies.filter(hero => hero.Arms > 0), this)) {
+                let perRound;
+                let lastRound = 0;
+                enemy.addHook('速度排序前', '明其虚实逐回合降谋略', () => {
+                    if (enemy.Arms <= 0 || lastRound >= manager.Round) return;
+                    lastRound = manager.Round;
+                    perRound ??= keepTwoDecimal(enemy.Attrs.int * 0.06);
+                    const reduction = Math.min(perRound, enemy.Attrs.int);
+                    enemy.Attrs.int = keepTwoDecimal(enemy.Attrs.int - reduction);
+                    manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`,
+                        `谋略降低${reduction}点（当前${enemy.Attrs.int}）`, 1);
+                }, this, self, 'debuff');
+            }
+            for (const enemy of effectTargets(self, this.limit, this.target, 1, this)) {
+                if (enemy.State.activeLimit.rounds >= 2) continue;
+                const hesitation = { rounds: 2, from: { hero: self, skill: this } };
+                enemy.State.activeLimit = hesitation;
+                if (enemy.State.activeLimit !== hesitation) continue;
+                enemy.StateFlag.activeLimit = false;
+                const lastRound = manager.Round + hesitation.rounds;
+                const tag = enemy.addHook('速度排序前', '明其虚实犹豫到期', () => {
+                    if (manager.Round <= lastRound) return;
+                    if (enemy.State.activeLimit === hesitation) {
+                        enemy.State.activeLimit = { rounds: 0, from: { hero: null, skill: 0 } };
+                        enemy.StateFlag.activeLimit = false;
+                    }
+                    enemy.clearHook('速度排序前', tag);
+                }, this, self);
+                manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, `陷入犹豫${hesitation.rounds}回合`, 1);
+            }
+        }
+    },
+
+    {
         id: 1069,
         name: "健卒不殆",
         desc: "受到普通攻击后反击（伤害率40%）；每次受到伤害时有50%几率使本次伤害降低50%（概率受自身士气影响）",
