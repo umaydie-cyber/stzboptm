@@ -515,6 +515,65 @@ const heroCampclass = ['shu', 'wei', 'wu', 'han', 'qun', 'jin'];
 const skilltypeclass = ['zh', 'zd', 'zj', 'bd'];
 const posname = ['大营', '中军', '前锋'];
 
+const draggedHeroIndex = ref(null);
+const heroDropIndex = ref(null);
+let heroDrag;
+let suppressPortraitClick = false;
+
+const startHeroDrag = (event, index) => {
+    if (heroDrag || !event.isPrimary || event.button !== 0 || event.target.closest('button')) return;
+    suppressPortraitClick = false;
+    heroDrag = {
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        index,
+        lineup: team.value[camp.value].heros
+    };
+    // 保持触屏点按的原始目标，拖动时也继续接收指针事件。
+    event.target.setPointerCapture(event.pointerId);
+};
+
+const findHeroDropIndex = event => {
+    if (team.value[camp.value].heros !== heroDrag.lineup) return null;
+    const card = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-hero-position]');
+    if (!card) return null;
+    const index = Number(card.dataset.heroPosition);
+    return index === heroDrag.index ? null : index;
+};
+
+const moveHeroDrag = event => {
+    if (heroDrag?.pointerId !== event.pointerId) return;
+    if (draggedHeroIndex.value === null && Math.hypot(event.clientX - heroDrag.x, event.clientY - heroDrag.y) < 8) return;
+    draggedHeroIndex.value = heroDrag.index;
+    heroDropIndex.value = findHeroDropIndex(event);
+};
+
+const clearHeroDrag = event => {
+    if (heroDrag?.pointerId !== event.pointerId) return;
+    suppressPortraitClick = draggedHeroIndex.value !== null;
+    heroDrag = null;
+    draggedHeroIndex.value = null;
+    heroDropIndex.value = null;
+};
+
+const finishHeroDrag = event => {
+    if (heroDrag?.pointerId !== event.pointerId) return;
+    const { index, lineup } = heroDrag;
+    const target = draggedHeroIndex.value === null ? null : findHeroDropIndex(event);
+    clearHeroDrag(event);
+    if (target === null) return;
+    const heros = [...lineup];
+    [heros[index], heros[target]] = [heros[target], heros[index]];
+    team.value[camp.value].heros = heros;
+    emit('saved');
+};
+
+const clickHeroPortrait = index => {
+    if (!suppressPortraitClick) editHero(camp.value, index);
+    suppressPortraitClick = false;
+};
+
 var s_camp;
 var s_hindex;
 var s_sindex;
@@ -844,13 +903,18 @@ const resetHeroPoints = () => {
                         <small>{{ building.attr }}+{{ fourCampLevel(building.key) * 2 }}</small>
                     </label>
                 </div>
+                <small>拖动武将头像可交换位置</small>
             </div>
             <div class="h"></div>
             <div class="cards">
-                <div class="card" v-for="(hero, index) in team[camp].heros">
+                <div class="card" v-for="(hero, index) in team[camp].heros" :key="index" :data-hero-position="index"
+                    :class="{ 'hero-dragging': draggedHeroIndex === index, 'hero-drop-target': heroDropIndex === index }">
                     <div class="posname">{{ posname[index] }}</div>
                     <div class="name" :class="heroCampclass[HEROS[hero.id].camp - 1]">{{ HEROS[hero.id].name }}</div>
-                    <div class="image" @click="editHero(camp, index)" title="编辑武将属性">
+                    <div class="image" title="点击编辑武将属性，拖动交换位置"
+                        @click="clickHeroPortrait(index)" @dragstart.prevent
+                        @pointerdown="startHeroDrag($event, index)" @pointermove="moveHeroDrag"
+                        @pointerup="finishHeroDrag" @pointercancel="clearHeroDrag" @lostpointercapture="clearHeroDrag">
                         <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`"
                             :class="{ 'liu-xiu-art': hero.id === 1021 }"
                             @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
@@ -1344,6 +1408,16 @@ const resetHeroPoints = () => {
                 width: 90%;
                 font-family: "FZLBJW_B";
 
+                &.hero-dragging > .image {
+                    cursor: grabbing;
+                    opacity: .6;
+                }
+
+                &.hero-drop-target {
+                    outline: 2px solid #e4bc6e;
+                    outline-offset: 2px;
+                }
+
                 &>.posname {
                     position: absolute;
                     color: #8f8f8f;
@@ -1392,7 +1466,9 @@ const resetHeroPoints = () => {
                 &>.image {
                     position: relative;
                     width: 31%;
-                    cursor: pointer;
+                    cursor: grab;
+                    touch-action: none;
+                    user-select: none;
 
                     &>.card-troop {
                         position: absolute;
