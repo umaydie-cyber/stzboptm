@@ -11,6 +11,7 @@ import { keepTwoDecimal, makeSkillTag, roundEightNine } from "../uilts"
 import { clacAttackDamage, getRandomBool, clacInteDamage, clacInte2Damage, getDamageAddition, calcRecover, clacSkillAdditionRate } from "./battleCalcFunc"
 
 const LOUYING_CHUANYING = { id: 'louying-chuanying', name: '镂影·穿影', type: 4 };
+const INSIGHT_CONTROL_STATES = ['confusion', 'activeLimit', 'attackLimit', 'rage', 'taunt'];
 function pickRandomTargets(candidates, count) {
     if (candidates.length >= count) {
         const available = candidates.slice();
@@ -279,9 +280,10 @@ export class BattleHero {
                     this.Manger.Record.pushRecord(this, '的【单骑救主】免疫怯战', 1);
                     return true;
                 }
-                if (this.Manger.Round <= this.Storage.qingxiaInsightUntil && value?.rounds > 0 &&
-                    ['confusion', 'activeLimit', 'attackLimit', 'rage', 'taunt'].includes(name)) {
-                    this.Manger.Record.pushRecord(this, '的【轻侠妄为】洞察免疫控制', 1);
+                const insight = this.Storage.insight;
+                if (insight && this.Manger.Round <= insight.untilRound && value?.rounds > 0 &&
+                    INSIGHT_CONTROL_STATES.includes(name)) {
+                    this.Manger.Record.pushRecord(this, `的【${insight.skill.name}】洞察免疫控制`, 1);
                     return true;
                 }
                 if (['confusion', 'rage', 'attackLimit', 'activeLimit', 'taunt'].includes(name) && value?.rounds > 0 &&
@@ -949,6 +951,16 @@ export class BattleHero {
         return true;
     }
 
+    grantInsight(skill, untilRound) {
+        if ((this.Storage.insight?.untilRound ?? 0) > untilRound) return;
+        this.Storage.insight = { skill, untilRound };
+        for (const control of INSIGHT_CONTROL_STATES) {
+            if (this.State[control].rounds <= 0) continue;
+            this.State[control] = { rounds: 0, from: { hero: null, skill: 0 } };
+            this.StateFlag[control] = false;
+        }
+    }
+
     //获取目标
     /* 
         type 1 选敌军
@@ -1535,6 +1547,7 @@ export class BattleHero {
         if (this.Storage.duanshouReduction) {
             passiveHitModifiers.push({ name: '断首何怒', value: -this.Storage.duanshouReduction });
         }
+        if (this.Storage.bubuWeiying) passiveHitModifiers.push(this.Storage.bubuWeiying);
         const duanshou = (damageInfo.type === 1 || damageInfo.type === 2) && attacker.Storage.duanshouNextAttack;
         if (duanshou) passiveHitModifiers.push({ name: '断首何怒', value: -duanshou.value, hero: duanshou.source });
         const physicalDamage = damageInfo.type === 1 || damageInfo.type === 3;
@@ -1894,13 +1907,15 @@ export class BattleHero {
         return value;
     }
 
-    // 同名持续伤害仅保留较强的一份；重新施加强效果时刷新持续时间。
-    applyContinuousDamage(kind, source, skill, rate, rounds, onPursuit = false, shouldTick = null, onFinalTick = null) {
+    // 同类持续伤害保留较强的一份；动摇按来源战法类型分别比较。
+    applyContinuousDamage(kind, source, skill, rate, rounds, onPursuit = false, shouldTick = null,
+        { atAction = false, commandSnapshot = false, onFinalTick = null, hitModifiers } = {}) {
         if (this.blocksCommandEffect(skill)) return false;
         this.tryChengyuDebuff('special', source);
         if (this.tryQiqinDefense('控制', source)) return false;
         const type = kind === '动摇' ? 3 : 4;
-        const damageInfo = { type, rate, kind, skipChijieStack: kind === '疲兵沮意燃烧' };
+        const damageInfo = { type, rate, kind, skipChijieStack: kind === '疲兵沮意燃烧',
+            commandSnapshot, ignoreEvasion: commandSnapshot, hitModifiers };
         const calculateDamage = type === 3 ? clacAttackDamage : clacInte2Damage;
         let damage = calculateDamage(source, this, damageInfo, skill);
         const weiyuRepeat = source.Storage.weiyuRepeat;
@@ -1908,18 +1923,24 @@ export class BattleHero {
             damage = Math.floor(damage * 0.5);
             damageInfo.troopBaseDamage *= 0.5;
         }
-        const current = this.State.continuousDamage[kind];
-        if (current && current.expiresRound > this.Manger.Round && damage < current.damage) {
+        const key = kind === '动摇' ? `${skill.type}·${kind}` : kind;
+        const current = this.State.continuousDamage[key];
+        const round = this.Manger.Round;
+        const hasPendingAction = round > 0 && this.LastActionRound !== round;
+        if (current && damage < current.damage && (current.expiresRound > round ||
+            (current.atAction && current.expiresRound === round && hasPendingAction))) {
             this.Manger.Record.pushRecord(this, `已有更强大的${kind}效果`, 1);
             return false;
         }
-        this.State.continuousDamage[kind] = {
-            damage, source, skill, rate, kind, type, onPursuit, shouldTick, onFinalTick,
+        const appliedRound = atAction && hasPendingAction ? round - 1 : round;
+        this.State.continuousDamage[key] = {
+            damage, source, skill, rate, kind, type, onPursuit, shouldTick, onFinalTick, atAction,
+            snapshot: commandSnapshot ? damageInfo : undefined,
             damageModifiers: damageInfo.damageModifiers,
             chijieSnapshotRound: damageInfo.chijieSnapshotRound,
             troopBaseDamage: damageInfo.troopBaseDamage,
-            appliedRound: this.Manger.Round,
-            expiresRound: this.Manger.Round + rounds
+            appliedRound,
+            expiresRound: appliedRound + rounds
         };
         this.Manger.Record.pushRecord(this, `${kind}效果已施加，持续${rounds}回合`, 1);
         this.callHook('被施加持续伤害时', skill, source, damage, damageInfo, kind);
@@ -1938,9 +1959,11 @@ export class BattleHero {
         const entries = frozenEntries.filter(entry => entry.name !== '增减伤下限');
         const passiveEntries = passiveHitModifiers.map(({ name, value, hero }) =>
             ({ name, value, hero: hero?.Name ?? this.Name }));
+        const damageState = info.type === 3 ? 'attackDamage' : 'inteDamage';
+        const receivedState = info.type === 3 ? 'beAttackDamage' : 'beInteDamage';
         for (const [hero, key, sign] of [
-            [attacker, 'inteDamageAdd', 1], [attacker, 'inteDamageSub', -1],
-            [this, 'beInteDamageAdd', 1], [this, 'beInteDamageSub', -1]
+            [attacker, `${damageState}Add`, 1], [attacker, `${damageState}Sub`, -1],
+            [this, `${receivedState}Add`, 1], [this, `${receivedState}Sub`, -1]
         ]) {
             const state = hero.getState(key, 4, true);
             if (state) passiveEntries.push({ name: state.from.name, value: sign * state.value, hero: state.hero.Name });
@@ -1957,7 +1980,7 @@ export class BattleHero {
         entries.push(...passiveEntries);
         if (adjusted > percent) entries.push({ name: '增减伤下限', value: adjusted - percent, hero: '' });
         return {
-            damage: Math.round(info.troopBaseDamage + info.strategyDamageBeforeModifiers * adjusted / 100),
+            damage: Math.round(info.troopBaseDamage + (info.attackDamageBeforeModifiers ?? info.strategyDamageBeforeModifiers) * adjusted / 100),
             damageModifiers: { total: keepTwoDecimal(adjusted - 100), entries }
         };
     }
@@ -1989,8 +2012,9 @@ export class BattleHero {
                 delete this.State.continuousDamage[kind];
                 continue;
             }
-            if (effect.onPursuit !== onPursuit || (kind === '疲兵沮意燃烧') !== actionStart ||
-                (!onPursuit && effect.appliedRound >= this.Manger.Round && !actionStart) || this.Arms <= 0) continue;
+            const tickOnAction = effect.atAction || kind === '疲兵沮意燃烧';
+            if (effect.onPursuit !== onPursuit || tickOnAction !== actionStart ||
+                (!onPursuit && effect.appliedRound >= this.Manger.Round && kind !== '疲兵沮意燃烧') || this.Arms <= 0) continue;
             if (effect.shouldTick && !effect.shouldTick(this)) continue;
             const bonus = kind === '疲兵沮意燃烧' ? (this.Storage.xpLuxunBurnBonus?.[effect.source.Id] || 0) : 0;
             this.beHurtByNum(

@@ -206,7 +206,7 @@ function reduceAttributesTemporarily(target, source, skill, values, rounds) {
 }
 
 const HENEI_DERIVED = [
-    { id: 1055, name: '迷阵', rate: 35, base: 155, grow: 1.5, targets: 1, effect: 'rage', desc: '对敌军单体发动策略攻击（伤害率155.0%，受谋略属性影响），并使其陷入暴走状态，持续1回合' },
+    { id: 1055, name: '迷阵', rate: 35, base: 155, firstLevelBase: 77.5, grow: 1.5, targets: 1, effect: 'rage', desc: '对距离4内的1名敌军发动策略攻击（5级基础伤害率111.9%，10级155.0%，受谋略影响），并使其暴走1回合。' },
     { id: 1056, name: '溃堤', rate: 45, base: 79.8, grow: 0.785, targets: 2, effect: 'attackDown', desc: '对敌军群体发动策略攻击（伤害率79.8%，受谋略属性影响），并使其攻击属性降低10.0（受谋略属性影响），持续2回合' },
     { id: 1057, name: '夹攻', rate: 45, base: 89.6, grow: 0.945, targets: 2, desc: '对敌军群体发动策略攻击（伤害率89.6%，受谋略属性影响）' },
     { id: 1058, name: '伐谋', rate: 40, base: 209, grow: 2.175, targets: 1, effect: 'attackIntelDown', desc: '对敌军单体发动策略攻击（伤害率209.0%，受谋略属性影响），并使其攻击、谋略属性降低45.0（受谋略属性影响），持续2回合' },
@@ -223,6 +223,109 @@ export function skillSupportsArmy(skill, army) {
 }
 
 export const __SKILLS__ = [
+    {
+        id: 1165, name: '陷阵营',
+        desc: '战斗中自身全程洞察，免疫混乱、犹豫、怯战、暴走和挑衅。5级攻城属性提高28.9。',
+        level: 'B', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false, armies: [3],
+        callskill(self) {
+            const skillLevel = this.battleLevel ?? 10;
+            const siegeBonus = Math.round((20 + (skillLevel - 1) * 20 / 9) * 10) / 10;
+            self.grantInsight(this, Infinity);
+            self.Attrs.des = keepTwoDecimal(self.Attrs.des + siegeBonus);
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），全程获得洞察，攻城提高${siegeBonus}`);
+        }
+    },
+    {
+        id: 1164, name: '古锭之锋',
+        desc: '基础发动率30%。使距离2内的1名敌军陷入动摇，行动时损失兵力，持续2回合。5级动摇伤害率79.4%，本战法的动摇单独享有30%增伤。',
+        level: 'C', type: 2, target: 1, target_type: 'enemy', limit: 2, rate: 30, study: false, armies: [3],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const [target] = self.getTarget(range, this.target);
+            if (!target) return false;
+            const skillLevel = this.battleLevel ?? 10;
+            const rate = Math.round((55 + (skillLevel - 1) * 55 / 9) * 10) / 10;
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            target.applyContinuousDamage('动摇', self, this, rate, 2, false, null, {
+                atAction: true,
+                hitModifiers: [{ name: this.name, value: 30, hero: self }]
+            });
+            return true;
+        }
+    },
+    {
+        id: 1163, name: '节镇关东',
+        desc: '前2回合使距离5内的2名我军武将获得先手，并使距离5内的2名敌军陷入动摇。5级动摇伤害率86.7%，在目标行动时结算，无视规避。',
+        level: 'B', type: 1, target: 2, target_type: 'team', limit: 5, rate: '--', study: false, armies: [1],
+        causesAttackDamage: true,
+        callskill(self) {
+            const skillLevel = this.battleLevel ?? 10;
+            const rate = Math.round((60 + (skillLevel - 1) * 60 / 9) * 10) / 10;
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
+                if (ally.State.firstAction.rounds >= 2) continue;
+                ally.State.firstAction = { rounds: 2, from: { hero: self, skill: this } };
+                record.pushActionRecord(self, ally, `的【${this.name}】使`, '获得前2回合先手', 1);
+            }
+            for (const enemy of self.getTarget(this.limit, this.target)) {
+                enemy.applyContinuousDamage('动摇', self, this, rate, 2, false, null,
+                    { atAction: true, commandSnapshot: true });
+            }
+        }
+    },
+    {
+        id: 1162, name: '疏数',
+        desc: '我军同时有弓兵和骑兵且没有其他兵种时生效。5级使弓兵防御提高36.1，骑兵每回合行动时有40%基础概率攻击距离3内的1名敌军（伤害率72.2%）。',
+        level: 'B', type: 1, target: 3, target_type: 'team', limit: 2, rate: '--', study: false, armies: [1, 3],
+        causesAttackDamage: true,
+        callskill(self) {
+            const manager = self.Manger;
+            const team = self.BattleCamp === 'blue' ? manager.BlueTeam.hero : manager.RedTeam.hero;
+            const armies = new Set(team.map(hero => hero.BisicArm));
+            if (armies.size !== 2 || !armies.has(1) || !armies.has(3)) return;
+            const skillLevel = this.battleLevel ?? 10;
+            const multiplier = 1 + (skillLevel - 1) / 9;
+            const defense = Math.round(25 * multiplier * 10) / 10;
+            const attackRate = Math.round(50 * multiplier * 10) / 10;
+            manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
+                if (ally.BisicArm === 1) {
+                    ally.Attrs.def = keepTwoDecimal(ally.Attrs.def + defense);
+                    ally.OriginAttrs.def = keepTwoDecimal(ally.OriginAttrs.def + defense);
+                    manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`, `防御提高${defense}`, 1);
+                    continue;
+                }
+                ally.addHook('行动时', this.name, () => {
+                    if (manager.Over || ally.Arms <= 0 || !getRandomBool(ally.getRealSkillRate(40))) return;
+                    const [target] = ally.getTarget(3, 1);
+                    if (!target) return;
+                    manager.Record.pushActionRecord(ally, target, `的【${this.name}】对`, `发动攻击（伤害率${attackRate}%）`, 1);
+                    target.beHurt(ally, { type: 1, rate: attackRate }, this);
+                }, this, self);
+            }
+        }
+    },
+    {
+        id: 1161, name: '步步为营',
+        desc: '开场获得1层减伤，每回合开始时再叠加1层，持续至战斗结束。5级每层使自身受到的所有伤害降低7.9%。',
+        level: 'A', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false,
+        callskill(self) {
+            const skillLevel = this.battleLevel ?? 10;
+            const reduction = Math.round((5.5 + (skillLevel - 1) * 5.5 / 9) * 10) / 10;
+            const modifier = { name: this.name, value: -reduction };
+            self.Storage.bubuWeiying = modifier;
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），受到的所有伤害降低${reduction}%`);
+            self.addHook('速度排序前', this.name, () => {
+                if (manager.Round < 1 || self.Arms <= 0) return;
+                const total = keepTwoDecimal(reduction * (manager.Round + 1));
+                modifier.value = -total;
+                manager.Record.pushRecord(self, `的【${this.name}】叠加减伤，受到的所有伤害降低${total}%`, 1);
+            }, this, self);
+        }
+    },
     {
         id: 1160, name: '铁骑突击',
         desc: '基础发动率35%。准备1回合，攻击距离4内随机1至2名敌军并施加2回合动摇。5级首次伤害率93.9%，每回合动摇伤害率36.1%。第二次动摇结算后，每名目标独立以50%基础概率额外产生逃兵（5级伤害率101.1%）。',
@@ -242,7 +345,7 @@ export const __SKILLS__ = [
                     if (manager.Over || self.Arms <= 0) break;
                     enemy.beHurt(self, { type: 1, rate: attackRate }, this);
                     if (manager.Over || enemy.Arms <= 0) continue;
-                    enemy.applyContinuousDamage('动摇', self, this, shakenRate, 2, false, null, () => {
+                    const onFinalTick = () => {
                         const chance = self.getRealSkillRate(50);
                         const triggered = getRandomBool(chance);
                         manager.Record.pushRecord(enemy,
@@ -250,7 +353,8 @@ export const __SKILLS__ = [
                         if (triggered) enemy.beHurt(self, { type: 3, rate: extraRate, kind: '动摇' }, this, null,
                             damage => manager.Record.pushRecord(enemy,
                                 `因【${this.name}】额外产生 ${damage} 逃兵（剩余兵力${enemy.Arms}）`, 1));
-                    });
+                    };
+                    enemy.applyContinuousDamage('动摇', self, this, shakenRate, 2, false, null, { onFinalTick });
                 }
             };
             if (!forced) return self.addReadySkill(this, 1, execute);
@@ -413,12 +517,7 @@ export const __SKILLS__ = [
             const skillLevel = this.battleLevel ?? 10;
             const bonus = Math.round((20 + (skillLevel - 1) * 20 / 9) * 10) / 10;
             const manager = self.Manger;
-            self.Storage.qingxiaInsightUntil = 3;
-            for (const control of ['confusion', 'activeLimit', 'attackLimit', 'rage', 'taunt']) {
-                if (self.State[control].rounds <= 0) continue;
-                self.State[control] = { rounds: 0, from: { hero: null, skill: 0 } };
-                self.StateFlag[control] = false;
-            }
+            self.grantInsight(this, 3);
             manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），前3回合获得洞察`);
             const damageBonus = self.addState('attackDamageAdd', bonus, 3, this, self);
             if (damageBonus) {
@@ -4320,13 +4419,23 @@ export const __SKILLS__ = [
             if (!forced && !getRandomBool(currentRate)) return false;
             const execute = () => {
                 const targets = self.getTarget(range, config.targets);
-                const damageRate = clacSkillAdditionRate(config.base, config.grow, self.Attrs.int);
+                const skillLevel = this.battleLevel ?? 10;
+                const baseAtLevel = config.firstLevelBase && skillLevel < 10
+                    ? Math.round((config.firstLevelBase + (config.base - config.firstLevelBase) * (skillLevel - 1) / 9) * 10) / 10
+                    : config.base;
+                const damageRate = baseAtLevel === config.base
+                    ? clacSkillAdditionRate(config.base, config.grow, self.Attrs.int)
+                    : clacSkillAdditionRate(baseAtLevel, config.grow * baseAtLevel / config.base, self.Attrs.int, keepTwoDecimal);
                 for (const target of targets) {
                     if (config.effect !== 'panic') target.beHurt(self, { type: 2, rate: damageRate }, this);
                     if (target.Arms <= 0) continue;
                     if (config.effect === 'rage' && !target.isRage()) {
-                        target.State.rage = { rounds: 1, from: { hero: self, skill: this } };
-                        target.StateFlag.rage = false;
+                        const rage = { rounds: 1, from: { hero: self, skill: this } };
+                        target.State.rage = rage;
+                        if (target.State.rage === rage) {
+                            target.StateFlag.rage = false;
+                            self.Manger.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入暴走，持续1回合', 1);
+                        }
                     } else if (config.effect === 'attackDown' || config.effect === 'attackIntelDown') {
                         const base = config.effect === 'attackDown' ? 10 : 45;
                         const reduction = clacSkillAdditionRate(base, base / 150, self.Attrs.int);
