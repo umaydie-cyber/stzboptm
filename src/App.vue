@@ -12,7 +12,7 @@ import { prepareBuildEvaluation, EVALUATION_LABELS, ENVIRONMENT_BATTLES, MAX_EVA
 import { runEvaluation } from './battle/runEvaluation';
 import { validateBuild } from './buildPresets';
 import defaultTeams from './defaultTeams.json';
-import { DEFAULT_HERO_ARMS, EARLY_GAME_HERO_ARMS } from './heroPool';
+import { createHeroConfig, DEFAULT_HERO_ARMS, EARLY_GAME_HERO_LEVEL, earlyGameHeroArms } from './heroPool';
 
 const seasonEnvironmentUrl = `${import.meta.env.BASE_URL}environments/xingtuan-september.json`;
 
@@ -116,8 +116,13 @@ const runBuildEvaluation = async (payload, workerCount) => {
         environmentScoring.value = false;
     }
 };
-const configuredArms = camp => team.value[camp].heros.reduce((sum, hero) => sum + (Number(hero.arms) || defaultHeroArms.value), 0);
-const previewScale = camp => Math.max(team.value[camp].heros.length * defaultHeroArms.value, configuredArms(camp));
+const defaultHeroArms = hero => earlyGameMode.value
+    ? HEROS[hero.id].landGuard?.arms ?? earlyGameHeroArms(hero.level) : DEFAULT_HERO_ARMS;
+const configuredArms = camp => team.value[camp].heros.reduce((sum, hero) => sum + (Number(hero.arms) || defaultHeroArms(hero)), 0);
+const previewScale = camp => Math.max(
+    team.value[camp].heros.reduce((sum, hero) => sum + defaultHeroArms(hero), 0),
+    configuredArms(camp)
+);
 const format = value => Number(value || 0).toFixed(1);
 const formatModifier = value => `${value >= 0 ? '+' : ''}${Number(value.toFixed(2))}%`;
 const rowsFor = (stats, camp) => Object.values(stats?.[camp] || {});
@@ -149,14 +154,16 @@ const normalTeam = ref(loadTeams(TEAM_STORAGE_KEY) ?? structuredClone(defaultTea
 const earlyGameTeam = ref(null);
 const earlyGameMode = ref(false);
 const team = computed(() => earlyGameMode.value ? earlyGameTeam.value : normalTeam.value);
-const defaultHeroArms = computed(() => earlyGameMode.value ? EARLY_GAME_HERO_ARMS : DEFAULT_HERO_ARMS);
 
 const createEarlyGameTeam = () => {
-	const teams = JSON.parse(JSON.stringify(normalTeam.value));
+	const teams = structuredClone(defaultTeams);
 	for (const build of Object.values(teams)) {
 		build.generalPlatformLevel = 0;
 		build.fourCampLevels = { swift: 3, iron: 3, strategy: 3, martial: 3 };
-		for (const hero of build.heros) hero.arms = EARLY_GAME_HERO_ARMS;
+		build.heros = build.heros.map(({ id }) => ({
+			...createHeroConfig(id, earlyGameHeroArms(EARLY_GAME_HERO_LEVEL), EARLY_GAME_HERO_LEVEL),
+			equipskill: [0, 0]
+		}));
 	}
 	return teams;
 };
@@ -428,7 +435,7 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 							Lv<span>.{{ item.level }}</span>
 						</div>
 						<div class="juexing"></div>
-						<div class="arms">{{ item.arms ?? defaultHeroArms }}</div>
+						<div class="arms">{{ item.arms ?? defaultHeroArms(item) }}</div>
 						<div class="stars"><div class="star" :class="{ up: item.up >= i }" v-for="i in HEROS[item.id].star" :key="i"></div></div>
 						<div class="range">
 							<div class="army"><img :src="`https://cbg-stzb.res.netease.com/mvvm/rc6f73b651ed47551555446b20/images/bz/${HEROS[item.id].army}.png`"></div>

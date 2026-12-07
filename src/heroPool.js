@@ -1,16 +1,19 @@
 export const HERO_POOL_STORAGE_KEY = 'stzboptm.heroPool.v1';
 export const HERO_ATTRIBUTES = { atk: '攻击', def: '防御', int: '谋略', spd: '速度' };
 export const DEFAULT_HERO_ARMS = 10000;
-export const EARLY_GAME_HERO_ARMS = 800;
+export const DEFAULT_HERO_LEVEL = 40;
+export const EARLY_GAME_HERO_LEVEL = 10;
+
+export const earlyGameHeroArms = level => level * 10;
 
 export function heroAttributePoints(level) {
     return Math.floor(level / 10) * 10 + 50;
 }
 
-export function createHeroConfig(id, arms = DEFAULT_HERO_ARMS) {
+export function createHeroConfig(id, arms = DEFAULT_HERO_ARMS, level = DEFAULT_HERO_LEVEL) {
     return {
         id,
-        level: 40,
+        level,
         up: 5,
         arms,
         extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 },

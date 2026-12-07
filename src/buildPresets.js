@@ -10,6 +10,7 @@ import { BOW_TRAIT_IDS } from './battle/bowTraits';
 import { createHeroConfig, HERO_ATTRIBUTES } from './heroPool';
 
 export const PRESET_STORAGE_KEY = 'stzboptm.myBuilds.v1';
+export const EARLY_GAME_PRESET_STORAGE_KEY = 'stzboptm.earlyGameBuilds.v1';
 export const ENVIRONMENT_STORAGE_KEY = 'stzboptm.environmentTeams.v1';
 export const EARLY_GAME_ENVIRONMENT_STORAGE_KEY = 'stzboptm.earlyGameEnvironmentTeams.v1';
 const heroIds = new Set(__HEROS__.map(hero => hero.id));

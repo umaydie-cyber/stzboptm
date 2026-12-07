@@ -8,13 +8,13 @@ import { BOW_TRAITS } from '../battle/bowTraits';
 import { INFANTRY_TRAITS } from '../battle/infantryTraits';
 import { CAVALRY_TRAITS } from '../battle/cavalryTraits';
 import { keepTwoDecimal } from "../uilts"
-import { PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
+import { PRESET_STORAGE_KEY, EARLY_GAME_PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
 import { sameRosterAndSpeed } from '../battle/environmentScore';
 import { hasSimaFamilyTitle, simaFamilyTitle } from '../battle/teamTitles';
 import { MAX_EVALUATION_WORKERS } from '../battle/buildEvaluation';
 import BuildOptimization from './BuildOptimization.vue';
 import TroopBadge from './TroopBadge.vue';
-import { createHeroConfig, createLandGuardConfig, heroAttributePoints, HERO_ATTRIBUTES, HERO_POOL_STORAGE_KEY, DEFAULT_HERO_ARMS, EARLY_GAME_HERO_ARMS } from '../heroPool';
+import { createHeroConfig, createLandGuardConfig, heroAttributePoints, HERO_ATTRIBUTES, HERO_POOL_STORAGE_KEY, DEFAULT_HERO_ARMS, DEFAULT_HERO_LEVEL, EARLY_GAME_HERO_LEVEL, earlyGameHeroArms } from '../heroPool';
 import { BATTLE_METRICS, DEFAULT_EVALUATION_METRIC } from '../battle/statistics';
 import { treasureSpecs, treasureImageUrl, TREASURE_BASE_POINTS, TREASURE_MAX_POINTS, TREASURE_UPGRADE_POINTS, TREASURE_SECOND_UNLOCK_POINTS } from '../battle/treasures';
 
@@ -51,7 +51,6 @@ const presetName = ref('');
 const presetMessage = ref('');
 const presetEvaluation = ref({});
 const importInput = ref(null);
-const presets = ref([]);
 const environmentName = ref('');
 const environmentWeight = ref(50);
 const environmentSource = ref('current');
@@ -86,12 +85,30 @@ const exportHeroPool = () => {
     downloadJson(serializeHeroPool(heroPool.value), '武将池.json');
     heroPoolMessage.value = `已导出 ${Object.keys(heroPool.value).length} 个武将配置`;
 };
-try {
-    const stored = localStorage.getItem(PRESET_STORAGE_KEY);
-    if (stored) presets.value = parseBuildPresets(stored, { repairZhenjiConflict: true }).map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
-} catch (error) {
-    presetMessage.value = `读取本地构筑失败：${error.message}`;
-}
+const presetReadErrors = {};
+const loadPresets = key => {
+    try {
+        const stored = localStorage.getItem(key);
+        if (stored) return parseBuildPresets(stored, { repairZhenjiConflict: true })
+            .map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
+    } catch (error) {
+        presetReadErrors[key] = `读取本地构筑失败：${error.message}`;
+    }
+    return [];
+};
+const buildPresets = ref({
+    [PRESET_STORAGE_KEY]: loadPresets(PRESET_STORAGE_KEY),
+    [EARLY_GAME_PRESET_STORAGE_KEY]: loadPresets(EARLY_GAME_PRESET_STORAGE_KEY)
+});
+const presetKey = computed(() => props.earlyGameMode ? EARLY_GAME_PRESET_STORAGE_KEY : PRESET_STORAGE_KEY);
+const presets = computed(() => buildPresets.value[presetKey.value]);
+watch(presetKey, key => {
+    presetName.value = '';
+    presetEvaluation.value = {};
+    environmentSource.value = 'current';
+    optimization.value = null;
+    presetMessage.value = presetReadErrors[key] ?? '';
+}, { immediate: true });
 const defaultEarlyGameEnvironment = () => [{
     id: 'land-5-team-1',
     name: '五级地守军 1',
@@ -123,12 +140,12 @@ const environmentTeams = computed(() => environments.value[environmentKey.value]
 watch(environmentKey, key => {
     environmentMessage.value = environmentReadErrors[key] ?? '';
 }, { immediate: true });
-const persistPresets = () => {
+const persistPresets = (key = presetKey.value) => {
     try {
-        localStorage.setItem(PRESET_STORAGE_KEY, serializeBuildPresets(presets.value));
+        localStorage.setItem(key, serializeBuildPresets(buildPresets.value[key]));
         return true;
     } catch (error) {
-        presetMessage.value = `保存失败：${error.message}`;
+        if (presetKey.value === key) presetMessage.value = `保存失败：${error.message}`;
         return false;
     }
 };
@@ -186,19 +203,22 @@ const importBuilds = async event => {
     event.target.value = '';
     if (!file) return;
     if (file.size > 2_000_000) { presetMessage.value = 'JSON 文件不能超过 2 MB'; return; }
+    const key = presetKey.value;
     try {
         const imported = parseBuildPresets(await file.text());
-        const known = new Set(presets.value.map(item => item.id));
+        const previous = buildPresets.value[key];
+        const known = new Set(previous.map(item => item.id));
         const added = imported.map(item => {
             const id = !item.id || known.has(item.id) ? crypto.randomUUID() : item.id;
             known.add(id);
             return { ...item, id };
         });
-        const previous = presets.value;
-        presets.value = [...previous, ...added];
-        if (persistPresets()) presetMessage.value = `已导入 ${added.length} 套构筑`;
-        else presets.value = previous;
-    } catch (error) { presetMessage.value = `导入失败：${error.message}`; }
+        buildPresets.value[key] = [...previous, ...added];
+        if (!persistPresets(key)) buildPresets.value[key] = previous;
+        else if (presetKey.value === key) presetMessage.value = `已导入 ${added.length} 套构筑`;
+    } catch (error) {
+        if (presetKey.value === key) presetMessage.value = `导入失败：${error.message}`;
+    }
 };
 const persistEnvironment = (key = environmentKey.value) => {
     try {
@@ -426,8 +446,10 @@ const showLandGuards = ref(false);
 const heroConfigCamp = ref(null);
 const canBrowseLandGuards = computed(() =>
     editingHeroPool.value || (props.earlyGameMode && heroConfigCamp.value === 'red'));
-const defaultHeroArms = computed(() => props.earlyGameMode && !editingHeroPool.value
-    ? EARLY_GAME_HERO_ARMS : DEFAULT_HERO_ARMS);
+const useEarlyGameDefaults = computed(() => props.earlyGameMode && !editingHeroPool.value);
+const defaultHeroLevel = computed(() => useEarlyGameDefaults.value ? EARLY_GAME_HERO_LEVEL : DEFAULT_HERO_LEVEL);
+const defaultHeroArms = hero => HEROS[hero.id].landGuard?.arms ??
+    (useEarlyGameDefaults.value ? earlyGameHeroArms(hero.level) : DEFAULT_HERO_ARMS);
 const poolEvaluationEnabled = ref(true);
 const heroSearch = ref('');
 const heroSort = ref('default');
@@ -656,7 +678,7 @@ const editHero = (selectedCamp, index) => {
     const army = effectiveArmy(HEROS[current.id], current);
     HeroConfig.value = {
         ...current,
-        arms: current.arms ?? defaultHeroArms.value,
+        arms: current.arms ?? defaultHeroArms(current),
         infantryType: army === 2 ? (current.infantryType || 'basic') : 'basic',
         infantryTraits: army === 2 ? [...(current.infantryTraits || [])] : [],
         cavalryType: army === 3 ? (current.cavalryType || 'basic') : 'basic',
@@ -709,7 +731,11 @@ const ConfigHeroInfo = id => {
     const hero = HEROS[id];
     const entry = editingHeroPool.value ? heroPool.value[id] : undefined;
     if (hero.landGuard) HeroConfig.value = createLandGuardConfig(hero);
-    else HeroConfig.value = entry?.config ? JSON.parse(JSON.stringify(entry.config)) : createHeroConfig(id, defaultHeroArms.value);
+    else if (entry?.config) HeroConfig.value = JSON.parse(JSON.stringify(entry.config));
+    else {
+        const level = defaultHeroLevel.value;
+        HeroConfig.value = createHeroConfig(id, defaultHeroArms({ id, level }), level);
+    }
     poolEvaluationEnabled.value = entry?.enabled !== false;
     showHeroInfo.value = true;
 };
@@ -737,7 +763,7 @@ const saveConfig = () =>{
         config.level = Math.max(1, Math.min(50, level));
     }
     const arms = Number(config.arms);
-    config.arms = Number.isFinite(arms) ? Math.max(1, Math.floor(arms)) : configuredGuard.value?.arms ?? defaultHeroArms.value;
+    config.arms = Number.isFinite(arms) ? Math.max(1, Math.floor(arms)) : defaultHeroArms(config);
 
     if (editingHeroPool.value) {
         try {
@@ -783,10 +809,15 @@ const clearAttrChange = (type) => {
 
 const changeConfig = (type,act) => {
     if(type == "level"){
+        const previousLevel = HeroConfig.value.level;
         if(act == 1 && HeroConfig.value.level < 50){
             HeroConfig.value.level++
         }else if(act == 2 && HeroConfig.value.level > 1){
             HeroConfig.value.level--;
+        }
+        if (useEarlyGameDefaults.value && !configuredGuard.value &&
+            Number(HeroConfig.value.arms) === earlyGameHeroArms(previousLevel)) {
+            HeroConfig.value.arms = earlyGameHeroArms(HeroConfig.value.level);
         }
     }else if(type == "up"){
         if(act == 1 && HeroConfig.value.up < 5){
@@ -1094,7 +1125,7 @@ const resetHeroPoints = () => {
                     {{ hero.name }}
                 </div>
                 <div class="level">
-                    Lv<span>.{{ hero.landGuard?.heroLevel ?? (editingHeroPool ? heroPool[hero.id]?.config?.level ?? 40 : 40) }}</span>
+                    Lv<span>.{{ hero.landGuard?.heroLevel ?? (editingHeroPool ? heroPool[hero.id]?.config?.level ?? defaultHeroLevel : defaultHeroLevel) }}</span>
                 </div>
                 <div v-if="hero.landGuard" class="pool-disabled">{{ hero.landGuard.landLevel }}级地守军</div>
                 <div v-else-if="editingHeroPool && heroPool[hero.id]?.enabled === false" class="pool-disabled">测评禁用</div>
