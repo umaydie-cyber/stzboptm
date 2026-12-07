@@ -109,27 +109,48 @@ watch(presetKey, key => {
     optimization.value = null;
     presetMessage.value = presetReadErrors[key] ?? '';
 }, { immediate: true });
-const defaultEarlyGameEnvironment = () => [{
-    id: 'land-5-team-1',
-    name: '五级地守军 1',
+const earlyGameGuardLineups = [
+    [1061, 1060, 1059],
+    [1064, 1063, 1062]
+];
+const defaultEarlyGameEnvironment = () => earlyGameGuardLineups.map((lineup, index) => ({
+    id: `land-5-team-${index + 1}`,
+    name: `五级地守军 ${index + 1}`,
     weight: 50,
     build: {
         morale: 110,
         generalPlatformLevel: 0,
-        fourCampLevels: { swift: 3, iron: 3, strategy: 3, martial: 3 },
-        heros: [1061, 1060, 1059].map(id => createLandGuardConfig(HEROS[id]))
+        fourCampLevels: { swift: 0, iron: 0, strategy: 0, martial: 0 },
+        heros: lineup.map(id => createLandGuardConfig(HEROS[id]))
     }
-}];
+}));
 const environmentReadErrors = {};
+const writeEnvironment = (key, teams) => {
+    const builtInCount = key === EARLY_GAME_ENVIRONMENT_STORAGE_KEY ? earlyGameGuardLineups.length : undefined;
+    localStorage.setItem(key, serializeEnvironmentTeams(teams, builtInCount));
+};
 const loadEnvironment = (key, fallback) => {
+    let teams;
+    let builtInCount;
     try {
         const stored = localStorage.getItem(key);
-        if (stored) return parseEnvironmentTeams(stored, { repairZhenjiConflict: true })
+        if (!stored) return fallback;
+        teams = parseEnvironmentTeams(stored, { repairZhenjiConflict: true })
             .map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
+        if (key === EARLY_GAME_ENVIRONMENT_STORAGE_KEY) builtInCount = JSON.parse(stored).builtInCount ?? 1;
     } catch (error) {
         environmentReadErrors[key] = `读取环境队伍失败：${error.message}`;
+        return fallback;
     }
-    return fallback;
+    if (Number.isInteger(builtInCount) && builtInCount >= 1 && builtInCount < fallback.length) {
+        teams.push(...fallback.slice(builtInCount).filter(entry => !teams.some(saved => saved.id === entry.id)));
+        try {
+            writeEnvironment(key, teams);
+        } catch (error) {
+            environmentReadErrors[key] = `保存新增环境队伍失败：${error.message}`;
+        }
+    }
+    return teams;
 };
 const environments = ref({
     [ENVIRONMENT_STORAGE_KEY]: loadEnvironment(ENVIRONMENT_STORAGE_KEY, []),
@@ -222,7 +243,7 @@ const importBuilds = async event => {
 };
 const persistEnvironment = (key = environmentKey.value) => {
     try {
-        localStorage.setItem(key, serializeEnvironmentTeams(environments.value[key]));
+        writeEnvironment(key, environments.value[key]);
         return true;
     } catch (error) {
         if (environmentKey.value === key) environmentMessage.value = `保存环境队伍失败：${error.message}`;
@@ -412,6 +433,7 @@ const fourCampDefinitions = [
     { key: 'strategy', name: '军机营', attr: '谋略', special: '10级：随机单体首回合洞察' },
     { key: 'martial', name: '尚武营', attr: '攻击', special: '10级：单体首次攻击无视相克' }
 ];
+const teamBonusHeroCount = computed(() => team.value[camp.value].heros.filter(hero => !HEROS[hero.id]?.landGuard).length);
 const currentGeneralPlatformLevel = computed(() => {
     const level = Number(team.value[camp.value].generalPlatformLevel ?? 10);
     return Math.max(0, Math.min(10, Math.round(level)));
@@ -734,7 +756,7 @@ const ConfigHeroInfo = id => {
     else if (entry?.config) HeroConfig.value = JSON.parse(JSON.stringify(entry.config));
     else {
         const level = defaultHeroLevel.value;
-        HeroConfig.value = createHeroConfig(id, defaultHeroArms({ id, level }), level);
+        HeroConfig.value = { ...createHeroConfig(id, defaultHeroArms({ id, level })), level };
     }
     poolEvaluationEnabled.value = entry?.enabled !== false;
     showHeroInfo.value = true;
@@ -964,20 +986,21 @@ const resetHeroPoints = () => {
                     <label>士气
                         <input type="number" min="0" max="200" :value="team[camp].morale" aria-label="士气" @change="team[camp].morale = Math.max(0, Math.min(200, Number($event.target.value) || 0)); emit('saved')">
                     </label>
-                    <label>点将台等级
+                    <label v-if="teamBonusHeroCount">点将台等级
                         <select aria-label="点将台等级" :value="currentGeneralPlatformLevel" @change="setGeneralPlatformLevel($event.target.value)">
                             <option v-for="level in generalPlatformLevels" :key="level" :value="level">{{ level }}级</option>
                         </select>
                     </label>
-                    <label title="开启后，三名武将在计算阵营加成时视为同一阵营。合纵连横仍可取消阵营加成。">
+                    <label v-if="teamBonusHeroCount === 3" title="开启后，三名武将在计算阵营加成时视为同一阵营。合纵连横仍可取消阵营加成。">
                         <input type="checkbox" v-model="team[camp].zongheng" @change="emit('saved')">
                         纵横
                     </label>
-                    <span v-if="team[camp].zongheng">纵横：3人视为同阵营，阵营加成 +{{ campBonusRate(3) }}%</span>
-                    <span v-else>阵营加成：2人同阵营 +{{ campBonusRate(2) }}%，3人同阵营 +{{ campBonusRate(3) }}%</span>
+                    <span v-if="teamBonusHeroCount === 0">五级地守军：全属性 +5</span>
+                    <span v-else-if="teamBonusHeroCount === 3 && team[camp].zongheng">纵横：3人视为同阵营，阵营加成 +{{ campBonusRate(3) }}%</span>
+                    <span v-else-if="teamBonusHeroCount >= 2">阵营加成：2人同阵营 +{{ campBonusRate(2) }}%<template v-if="teamBonusHeroCount === 3">，3人同阵营 +{{ campBonusRate(3) }}%</template></span>
                     <span v-if="activeSimaFamilyTitle">{{ simaFamilyTitle.label }}</span>
                 </div>
-                <div class="four-camp-settings">
+                <div v-if="teamBonusHeroCount" class="four-camp-settings">
                     <label v-for="building in fourCampDefinitions" :key="building.key" :title="building.special">
                         {{ building.name }}
                         <select :aria-label="`${building.name}等级`" :value="fourCampLevel(building.key)" @change="setFourCampLevel(building.key, $event.target.value)">
@@ -998,7 +1021,7 @@ const resetHeroPoints = () => {
                         @click="clickHeroPortrait(index)" @dragstart.prevent
                         @pointerdown="startHeroDrag($event, index)" @pointermove="moveHeroDrag"
                         @pointerup="finishHeroDrag" @pointercancel="clearHeroDrag" @lostpointercapture="clearHeroDrag">
-                        <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`"
+                        <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061, 1062, 1063, 1064].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`"
                             :class="{ 'liu-xiu-art': hero.id === 1021 }"
                             @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                         <TroopBadge class="card-troop" :hero="HEROS[hero.id]" :config="hero" />
@@ -1116,7 +1139,7 @@ const resetHeroPoints = () => {
         </div>
         <div class="herolist-box">
             <div class="card" v-for="hero in visibleHeroes" :key="hero.id" @click="ConfigHeroInfo(hero.id)">
-                <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
+                <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061, 1062, 1063, 1064].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                 <img src="/assets/ui/card.png" class="card-border">
                 <div class="camp">
                     <img :src="`/stzboptm/assets/ui/camp${hero.camp}.png`">
@@ -1151,7 +1174,7 @@ const resetHeroPoints = () => {
         </div>
         <div class="heroinfo-box">
             <div class="card" v-for="hero in [HEROS[HeroConfig.id]]">
-                <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
+                <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061, 1062, 1063, 1064].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                 <img src="/assets/ui/card.png" class="card-border">
                 <div class="camp">
                     <img :src="`/stzboptm/assets/ui/camp${hero.camp}.png`">

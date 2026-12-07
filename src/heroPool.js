@@ -10,10 +10,10 @@ export function heroAttributePoints(level) {
     return Math.floor(level / 10) * 10 + 50;
 }
 
-export function createHeroConfig(id, arms = DEFAULT_HERO_ARMS, level = DEFAULT_HERO_LEVEL) {
+export function createHeroConfig(id, arms = DEFAULT_HERO_ARMS) {
     return {
         id,
-        level,
+        level: DEFAULT_HERO_LEVEL,
         up: 5,
         arms,
         extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 },

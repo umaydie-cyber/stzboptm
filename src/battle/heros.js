@@ -593,5 +593,23 @@ export const __HEROS__ = [
         attrs: { atk: 83, def: 76, int: 73, spd: 57, des: 11 },
         attrs_grow: { atk: 1.10, def: 1.01, int: 0.70, spd: 0.69, des: 0.71 },
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1146, 0] }
+    },
+    {
+        id: 1062, name: '典韦', camp: 2, star: 4, cost: 30, army: 2, limit: 1, skill: 1148,
+        attrs: { atk: 93, def: 92, int: 33, spd: 29, des: 18 },
+        attrs_grow: { atk: 1.22, def: 1.45, int: 0.30, spd: 0.34, des: 1.27 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1149, 0] }
+    },
+    {
+        id: 1063, name: '辛宪英', camp: 2, star: 4, cost: 20, army: 2, limit: 2, skill: 1150,
+        attrs: { atk: 57, def: 68, int: 83, spd: 32, des: 22 },
+        attrs_grow: { atk: 0.57, def: 0.68, int: 1.21, spd: 0.32, des: 1.47 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1045, 0] }
+    },
+    {
+        id: 1064, name: '夏侯渊', camp: 2, star: 4, cost: 30, army: 1, limit: 4, skill: 1151,
+        attrs: { atk: 88, def: 81, int: 68, spd: 55, des: 7 },
+        attrs_grow: { atk: 1.39, def: 1.28, int: 0.71, spd: 0.80, des: 0.50 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1146, 0] }
     }
 ]

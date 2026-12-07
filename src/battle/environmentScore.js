@@ -26,7 +26,7 @@ export function teamSpeedProfile(build) {
         army: hero.BisicArm,
         speed: hero.Attrs.spd,
         whiteCloak: hero.InfantryType === WHITE_CLOAK_INFANTRY.id,
-        firstRoundSpeed: hero.Attrs.spd + (team.fourCampLevels.swift === 10 ? 10 : 0) - (hero.InfantryType === 'heavy' ? 15 : 0)
+        firstRoundSpeed: hero.Attrs.spd + (!hero.LandGuard && team.fourCampLevels.swift === 10 ? 10 : 0) - (hero.InfantryType === 'heavy' ? 15 : 0)
     })).sort((a, b) => a.id - b.id || a.army - b.army || a.speed - b.speed || a.firstRoundSpeed - b.firstRoundSpeed || a.whiteCloak - b.whiteCloak);
 }
 

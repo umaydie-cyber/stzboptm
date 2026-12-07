@@ -1092,16 +1092,26 @@ export class BattleHero {
     }
 
     resolveBasicAttackGuard(target) {
-        if (this.Manger.Round >= 1 && this.Manger.Round <= 2 && target.Arms > 0) {
-            const team = target.BattleCamp === 'blue' ? this.Manger.BlueTeam.hero : this.Manger.RedTeam.hero;
+        const round = this.Manger.Round;
+        if (round < 1 || target.Arms <= 0) return target;
+        const team = target.BattleCamp === 'blue' ? this.Manger.BlueTeam.hero : this.Manger.RedTeam.hero;
+        if (round <= 2) {
             const guard = team.find(hero => hero !== target && hero.Arms > 0 && hero.Storage.yifudangguan);
             if (guard && !target.blocksCommandEffect(guard.Storage.yifudangguan.skill)) {
                 this.Manger.Record.pushRecord(guard, `的【一夫当关】援护${target.Name}，代其承受普通攻击`, 1);
                 return guard;
             }
         }
-        if (this.Manger.Round < 1 || this.Manger.Round > 2 || target.Posname !== '大营' || target.Arms <= 0) return target;
-        const team = target.BattleCamp === 'blue' ? this.Manger.BlueTeam.hero : this.Manger.RedTeam.hero;
+        const activeGuard = team.find(hero => {
+            const effect = hero.Storage.fenbugushenGuard;
+            return hero.Arms > 0 && effect?.ally === target && round < effect.endRound;
+        });
+        if (activeGuard) {
+            const { skill } = activeGuard.Storage.fenbugushenGuard;
+            this.Manger.Record.pushRecord(activeGuard, `的【${skill.name}】援护${target.Name}，代其承受普通攻击`, 1);
+            return activeGuard;
+        }
+        if (round > 2 || target.Posname !== '大营') return target;
         const guard = team.find(hero => hero !== target && hero.Arms > 0 && hero.Treasure?.id === 'dajiang');
         if (!guard) return target;
         this.Manger.Record.pushRecord(guard, `的【大将·护主】援护${target.Name}，代其承受普通攻击`, 1);
@@ -1430,6 +1440,13 @@ export class BattleHero {
             damageInfo = { ...damageInfo, ignoreEvasion: true };
             attacker.Storage.shiwuIgnoreNextDamage = false;
             attacker.Manger.Record.pushRecord(attacker, '的【势无虚动】使本次伤害无视规避', 1);
+        }
+        const kongchengChance = this.Storage.kongchengEvasionChance;
+        if (kongchengChance && !damageInfo.ignoreEvasion && this.Manger.Round >= 1 && this.Manger.Round <= 2) {
+            const evaded = getRandomBool(kongchengChance);
+            this.Manger.Record.pushRecord(this,
+                `的【空城】规避判定（${kongchengChance.toFixed(1)}%）：${evaded ? '进入规避状态，免疫本次伤害' : '未触发'}`, 1);
+            if (evaded) return;
         }
         if (!damageInfo.ignoreEvasion && this.tryQiqinDefense('伤害', attacker)) return;
         if (!commandSnapshot && this.Storage.panzhenEvasion?.round === this.Manger.Round) {

@@ -57,7 +57,7 @@ watch(evaluationWorkerCount, count => {
     }
 });
 const showBattleRecord = ref(false);
-const portraitCardIds = new Set([1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061]);
+const portraitCardIds = new Set([1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061, 1062, 1063, 1064]);
 const isPortraitCard = id => portraitCardIds.has(Number(id));
 const battleCardImage = (id, animated) =>
     `/stzboptm/assets/card/${id}.${isPortraitCard(id) ? 'png' : animated ? 'webp' : 'jpg'}`;
@@ -161,7 +161,8 @@ const createEarlyGameTeam = () => {
 		build.generalPlatformLevel = 0;
 		build.fourCampLevels = { swift: 3, iron: 3, strategy: 3, martial: 3 };
 		build.heros = build.heros.map(({ id }) => ({
-			...createHeroConfig(id, earlyGameHeroArms(EARLY_GAME_HERO_LEVEL), EARLY_GAME_HERO_LEVEL),
+			...createHeroConfig(id, earlyGameHeroArms(EARLY_GAME_HERO_LEVEL)),
+			level: EARLY_GAME_HERO_LEVEL,
 			equipskill: [0, 0]
 		}));
 	}

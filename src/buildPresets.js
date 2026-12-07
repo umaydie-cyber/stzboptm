@@ -49,6 +49,11 @@ export function validateBuild(build, { repairZhenjiConflict = false } = {}) {
     if (!repairZhenjiConflict && hasZhenjiCuifengConflict(build))
         throw new Error('同一队伍只能携带一个震极摧锋战法');
     const copy = JSON.parse(JSON.stringify(build));
+    if (copy.heros.every(hero => landGuardSkills.has(Number(hero.id)))) {
+        copy.generalPlatformLevel = 0;
+        copy.fourCampLevels = Object.fromEntries(camps.map(key => [key, 0]));
+        copy.zongheng = false;
+    }
     let hasSeriesSkill = false;
     for (const hero of copy.heros) {
         const guardSkills = landGuardSkills.get(Number(hero.id));
@@ -135,7 +140,7 @@ export function parseEnvironmentTeams(text, options) {
     });
 }
 
-export const serializeEnvironmentTeams = teams => JSON.stringify({ version: 1, teams });
+export const serializeEnvironmentTeams = (teams, builtInCount) => JSON.stringify({ version: 1, teams, builtInCount });
 
 export function parseHeroPool(text, { allowLegacy = false } = {}) {
     const data = JSON.parse(text.replace(/^\uFEFF/, ''));

@@ -16,6 +16,7 @@ const TROOP_BONUSES = {
 };
 const CAMP_NAMES = { 1: '蜀', 2: '魏', 3: '吴', 4: '汉', 5: '群', 6: '晋' };
 const TEAM_ATTRS = ['atk', 'def', 'int', 'spd'];
+const isLandGuardTeam = team => team.hero.length > 0 && team.hero.every(hero => hero.LandGuard);
 const FOUR_CAMPS = {
     swift: { name: '疾风营', attr: 'spd', label: '速度' },
     iron: { name: '铁壁营', attr: 'def', label: '防御' },
@@ -156,7 +157,7 @@ export class BattleManger {
     applyDongwuDaduDu(team){
         const allowed = new Set([1009, 1013, 1014, 1042, 1043]);
         const identities = team.hero.map(hero => hero.Id === 1042 ? 1013 : hero.Id);
-        team.dongwuDaduDu = team.hero.length === 3 &&
+        team.dongwuDaduDu = team.hero.length === 3 && !team.hero.some(hero => hero.LandGuard) &&
             identities.every(id => allowed.has(id)) && new Set(identities).size === 3;
         if (!team.dongwuDaduDu) return;
         for (const hero of team.hero) {
@@ -168,7 +169,8 @@ export class BattleManger {
     }
 
     applySimaFamilyTitle(team){
-        team.simaFamilyTitle = hasSimaFamilyTitle(team.hero.map(hero => hero.Name));
+        team.simaFamilyTitle = !team.hero.some(hero => hero.LandGuard) &&
+            hasSimaFamilyTitle(team.hero.map(hero => hero.Name));
         if (!team.simaFamilyTitle) return;
         for (const hero of team.hero) {
             for (const [key, value] of Object.entries(simaFamilyTitle.bonuses)) {
@@ -186,8 +188,11 @@ export class BattleManger {
     }
 
     applyFourCampBaseAttributes(team, levels, fallback = 10){
-        team.fourCampLevels = this.normalizeFourCampLevels(levels, fallback);
+        team.fourCampLevels = isLandGuardTeam(team)
+            ? this.normalizeFourCampLevels({}, 0)
+            : this.normalizeFourCampLevels(levels, fallback);
         team.hero.forEach(hero => {
+            if (hero.LandGuard) return;
             Object.entries(FOUR_CAMPS).forEach(([key, definition]) => {
                 hero.Attrs[definition.attr] = keepTwoDecimal(hero.Attrs[definition.attr] + team.fourCampLevels[key] * 2);
                 hero.OriginAttrs[definition.attr] = hero.Attrs[definition.attr];
@@ -197,24 +202,26 @@ export class BattleManger {
 
     applyFourCampSpecials(team){
         team.fourCampSpecials = {};
-        const randomHero = () => team.hero[Math.floor(Math.random() * team.hero.length)];
+        const heroes = team.hero.filter(hero => !hero.LandGuard);
+        if (!heroes.length) return;
+        const randomHero = () => heroes[Math.floor(Math.random() * heroes.length)];
         if (team.fourCampLevels.swift === 10) {
-            team.hero.forEach(hero => {
+            heroes.forEach(hero => {
                 hero.Storage.swiftCampFirstRoundSpeed = 10;
             });
             team.fourCampSpecials.swift = true;
         }
-        if (team.fourCampLevels.iron === 10 && team.hero.length) {
+        if (team.fourCampLevels.iron === 10) {
             const target = randomHero();
             target.Storage.ironCampFirstDamageImmunity = true;
             team.fourCampSpecials.iron = target;
         }
-        if (team.fourCampLevels.strategy === 10 && team.hero.length) {
+        if (team.fourCampLevels.strategy === 10) {
             const target = randomHero();
             target.Storage.strategyCampInsight = true;
             team.fourCampSpecials.strategy = target;
         }
-        if (team.fourCampLevels.martial === 10 && team.hero.length) {
+        if (team.fourCampLevels.martial === 10) {
             const target = randomHero();
             target.Storage.martialCampIgnoreFirstCounter = true;
             team.fourCampSpecials.martial = target;
@@ -234,6 +241,7 @@ export class BattleManger {
     applyTroopBonus(team){
         const groups = new Map();
         team.hero.forEach(hero => {
+            if (hero.LandGuard) return;
             if (!groups.has(hero.BisicArm)) groups.set(hero.BisicArm, []);
             groups.get(hero.BisicArm).push(hero);
         });
@@ -251,19 +259,25 @@ export class BattleManger {
     }
 
     applyCampBonus(team, generalPlatformLevel, zongheng = false){
+        if (isLandGuardTeam(team)) {
+            team.generalPlatformLevel = 0;
+            team.campBonus = null;
+            return;
+        }
+        const heroes = team.hero.filter(hero => !hero.LandGuard);
         const parsedLevel = Number(generalPlatformLevel);
         team.generalPlatformLevel = Number.isFinite(parsedLevel)
             ? Math.max(0, Math.min(10, Math.round(parsedLevel)))
             : 10;
         const disabledBySkill = team.hero.some(hero => hero.SkillsOrder?.includes(1078));
-        if (disabledBySkill && !team.hero.some(hero => hero.CommandImmune)) {
+        if (disabledBySkill && !heroes.some(hero => hero.CommandImmune)) {
             team.campBonus = { disabledBySkill: true };
             return;
         }
 
         const groups = new Map();
-        const unified = zongheng === true && team.hero.length === 3;
-        team.hero.forEach(hero => {
+        const unified = zongheng === true && heroes.length === 3;
+        heroes.forEach(hero => {
             const camp = unified ? null : hero.Camp;
             if (!groups.has(camp)) groups.set(camp, []);
             groups.get(camp).push(hero);
@@ -282,6 +296,7 @@ export class BattleManger {
     }
 
     getTroopBonusDescription(team){
+        if (isLandGuardTeam(team)) return '兵种加成：守军不适用';
         if (!team.troopBonus) return '兵种加成：未触发（需至少2名同兵种武将）';
         const { count, name, rate, attrs } = team.troopBonus;
         const detail = attrs.map(([, label]) => `${label}+${rate}%`).join('，');
@@ -289,6 +304,7 @@ export class BattleManger {
     }
 
     getCampBonusDescription(team){
+        if (isLandGuardTeam(team)) return '阵营加成：守军不适用';
         const prefix = `阵营加成（点将台${team.generalPlatformLevel}级）`;
         if (team.campBonus?.disabledBySkill) {
             const { affectedHeroes, rate } = team.campBonus;

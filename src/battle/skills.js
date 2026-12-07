@@ -224,6 +224,84 @@ export function skillSupportsArmy(skill, army) {
 
 export const __SKILLS__ = [
     {
+        id: 1151, name: '强弓连射',
+        desc: '基础发动率25%。对距离4内的1名敌军攻击2次，5级每次伤害率65.0%。随后以44.4%概率对同一目标追加最多2次攻击，每次伤害率50.6%。',
+        level: 'B', type: 2, target: 1, target_type: 'enemy', limit: 4, rate: 25, study: false, armies: [1],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const [target] = self.getTarget(range, this.target);
+            if (!target) return false;
+            const manager = self.Manger;
+            const skillLevel = this.battleLevel ?? 10;
+            const growth = (skillLevel - 1) / 9;
+            const baseRate = Math.round(45 * (1 + growth) * 10) / 10;
+            const followUpRate = Math.round(35 * (1 + growth) * 10) / 10;
+            const followUpChance = Math.round((40 + 10 * growth) * 10) / 10;
+            manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            for (let hit = 0; hit < 4 && !manager.Over && self.Arms > 0 && target.Arms > 0; hit++) {
+                if (hit === 2) {
+                    const followsUp = getRandomBool(followUpChance);
+                    manager.Record.pushRecord(self, `的【${this.name}】追加判定（${followUpChance}%）：${followsUp ? '成功' : '失败'}`, 1);
+                    if (!followsUp) break;
+                }
+                target.beHurt(self, { type: 1, rate: hit < 2 ? baseRate : followUpRate }, this);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1150, name: '预识',
+        desc: '自身成功发动主动战法后，恢复距离3内的1名我军武将兵力。80点谋略时5级恢复率108.5%，每额外200点谋略再提高一个基础恢复率。',
+        level: 'B', type: 1, target: 1, target_type: 'team', limit: 3, rate: '--', study: false, armies: [2],
+        callskill(self) {
+            const skillLevel = this.battleLevel ?? 10;
+            const baseRate = Math.round((75.1 + (skillLevel - 1) * 75.1 / 9) * 10) / 10;
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            self.addHook('战法成功发动后', this.name, skill => {
+                if (skill?.type !== 2 || self.Arms <= 0) return;
+                const [ally] = commandRecipients(self.getRecoveryTargets(this.limit, this.target), this);
+                if (!ally) return;
+                const rate = clacSkillAdditionRate(baseRate, baseRate / 200, self.Attrs.int, keepTwoDecimal);
+                const recovery = calcRecoverAtRate(self.Arms, rate);
+                ally.revocer(recovery, self, this.name);
+            }, this, self);
+        }
+    },
+    {
+        id: 1149, name: '空城',
+        desc: '战斗开始后的前2回合，每次受到伤害时先独立判定规避，成功则免疫该次伤害。5级规避概率53.3%。',
+        level: 'B', type: 1, target: 1, target_type: 'self', limit: 1, rate: '--', study: false,
+        callskill(self) {
+            const skillLevel = this.battleLevel ?? 10;
+            const chance = Math.round((40 + (skillLevel - 1) * 30 / 9) * 10) / 10;
+            self.Storage.kongchengEvasionChance = chance;
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），前2回合每次受到伤害时有${chance.toFixed(1)}%概率规避`);
+        }
+    },
+    {
+        id: 1148, name: '奋不顾身',
+        desc: '基础发动率30%。援护距离3内的1名友军，代其承受普通攻击，持续3回合。同时自身休整3回合，每回合恢复兵力，5级恢复率144.4%。',
+        level: 'C', type: 2, target: 1, target_type: 'friend', limit: 3, rate: 30, study: false, armies: [2],
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const [ally] = self.getTarget(range, this.target, 3);
+            if (!ally) return false;
+            const manager = self.Manger;
+            const endRound = manager.Round + 3;
+            const skillLevel = this.battleLevel ?? 10;
+            const rate = Math.round((100 + (skillLevel - 1) * 100 / 9) * 10) / 10;
+            const recovery = calcRecoverAtRate(self.Arms, rate);
+            self.Storage.fenbugushenGuard = { ally, endRound, skill: this };
+            manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），援护${ally.Name}并休整，恢复率${rate}%`);
+            const tag = self.addHook('回合开始时', '奋不顾身休整', () => {
+                self.revocer(recovery, self, this.name);
+                if (manager.Round >= endRound) self.clearHook('回合开始时', tag);
+            }, this, self);
+            return true;
+        }
+    },
+    {
         id: 1147, name: '靖边*5',
         desc: '有90.0%几率移除我军全体的有害效果；使友军全体下2次造成的攻击伤害提高64.0%（概率受士气影响）',
         level: 'S', type: 2, target: 3, target_type: 'team', limit: 5, rate: 50, study: true,
@@ -3688,14 +3766,18 @@ export const __SKILLS__ = [
     },
     {
         id: 1045, name: "落雷",
-        desc: "对敌军单体发动策略攻击（伤害率148.0%，受谋略属性影响），并使其陷入混乱状态，持续1回合",
+        desc: "对敌军单体发动策略攻击（10级伤害率148.0%，5级伤害率106.9%，受谋略属性影响），并使其陷入混乱状态，持续1回合",
         level: "A", type: 2, target: 1, target_type: "enemy", limit: 4, rate: 35, study: true,
         callskill: function (self, currentRate, forced = false, range = this.limit) {
             if (!forced && !getRandomBool(currentRate)) return false;
             const target = self.getTarget(range, 1)[0];
             if (!target) return false;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
-            target.beHurt(self, { type: 2, rate: clacSkillAdditionRate(148, 1.35, self.Attrs.int) }, this);
+            const skillLevel = this.battleLevel ?? 10;
+            const baseRate = Math.round((74 + (skillLevel - 1) * 74 / 9) * 10) / 10;
+            const rate = clacSkillAdditionRate(baseRate, 1.35, self.Attrs.int,
+                skillLevel === 10 ? Math.round : keepTwoDecimal);
+            target.beHurt(self, { type: 2, rate }, this);
             if (target.Arms > 0 && !target.isConfusion()) {
                 target.State.confusion = { rounds: 1, from: { hero: self, skill: this } };
                 target.StateFlag.confusion = false;
