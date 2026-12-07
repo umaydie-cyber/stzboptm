@@ -463,7 +463,12 @@ const toggleHeroFilter = (field, id) => {
         ? selection.value.filter(value => value !== id)
         : [...selection.value, id];
 };
-const showSkillList = ref(false);
+const skillSlot = ref(null);
+const equippedSkill = computed(() => {
+    if (!skillSlot.value) return null;
+    const { camp, heroIndex, slotIndex } = skillSlot.value;
+    return SKILLS[team.value[camp].heros[heroIndex].equipskill[slotIndex]];
+});
 const skillSelectionMessage = ref('');
 const skillSearch = ref('');
 const skillArmy = ref(null);
@@ -608,34 +613,26 @@ const clickHeroPortrait = index => {
     suppressPortraitClick = false;
 };
 
-var s_camp;
-var s_hindex;
-var s_sindex;
-
-const selectSkill = (camp, hindex, sindex) => {
-    if (sindex == 0) return;
-    if (HEROS[team.value[camp].heros[hindex].id].landGuard) return;
-    s_camp = camp;
-    s_hindex = hindex;
-    s_sindex = sindex;
-    const hero = team.value[camp].heros[hindex];
+const selectSkill = (camp, heroIndex, skillIndex) => {
+    const hero = team.value[camp].heros[heroIndex];
+    if (skillIndex === 0 || HEROS[hero.id].landGuard) return;
+    skillSlot.value = { camp, heroIndex, slotIndex: skillIndex - 1 };
     skillArmy.value = effectiveArmy(HEROS[hero.id], hero);
     skillSearch.value = '';
     skillSelectionMessage.value = '';
-    showSkillList.value = true;
-}
+};
 
-const saveSkill = (id) => {
-    if (!canEquipZhenjiCuifengSkill(team.value[s_camp], s_hindex, s_sindex - 1, id)) {
+const saveSkill = id => {
+    const { camp, heroIndex, slotIndex } = skillSlot.value;
+    const lineup = team.value[camp];
+    if (!canEquipZhenjiCuifengSkill(lineup, heroIndex, slotIndex, id)) {
         skillSelectionMessage.value = '同一队伍只能携带一个震极摧锋战法';
         return;
     }
-    team.value[s_camp].heros[s_hindex].equipskill[s_sindex - 1] = id;
-    skillSelectionMessage.value = '';
-    showSkillList.value = false;
+    lineup.heros[heroIndex].equipskill[slotIndex] = id;
+    skillSlot.value = null;
     emit('saved');
-    console.log('team save',team.value);
-}
+};
 
 const selectHero = (camp, hindex) => {
     editingHeroPool.value = false;
@@ -979,7 +976,12 @@ const resetHeroPoints = () => {
                     </div>
                     <div class="skills">
                         <div class="skill" v-for="(skill, skillIndex) in [HEROS[hero.id].skill, ...hero.equipskill]"
-                            @click="selectSkill(camp, index, skillIndex)">
+                            :role="skillIndex > 0 && !HEROS[hero.id].landGuard ? 'button' : undefined"
+                            :tabindex="skillIndex > 0 && !HEROS[hero.id].landGuard ? 0 : undefined"
+                            :aria-label="skillIndex > 0 && !HEROS[hero.id].landGuard ? `${HEROS[hero.id].name}战法槽${skillIndex} · ${SKILLS[skill]?.name || '空槽'}` : undefined"
+                            @click="selectSkill(camp, index, skillIndex)"
+                            @keydown.enter="selectSkill(camp, index, skillIndex)"
+                            @keydown.space.prevent="selectSkill(camp, index, skillIndex)">
                             <div class="skill-icon" :class="SKILLS[skill].level" v-if="skill">
                                 <div class="skill-type" :class="skilltypeclass[SKILLS[skill].type - 1]"></div>
                             </div>
@@ -1296,10 +1298,14 @@ const resetHeroPoints = () => {
             </div>
         </div>
     </div>
-    <div class="skilllist-warp" v-if="showSkillList">
+    <div class="skilllist-warp" v-if="skillSlot">
         <div class="skilllist-header">
             <div class="title">学习战法</div>
-            <div class="close" @click="showSkillList = false"></div>
+            <div class="close" @click="skillSlot = null"></div>
+        </div>
+        <div v-if="equippedSkill" class="equipped-skill-actions">
+            <span>当前战法 · {{ equippedSkill.name }}</span>
+            <button type="button" @click="saveSkill(0)">移除战法</button>
         </div>
         <label class="skill-search">
             战法名称
@@ -2501,6 +2507,27 @@ const resetHeroPoints = () => {
             &:active {
                 transform: scale(.55)
             }
+        }
+    }
+
+    &>.equipped-skill-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        align-self: stretch;
+        margin: 0 7.5%;
+        padding: 6px 0;
+        color: #ead49b;
+        font-size: clamp(14px, 1.1vw, 18px);
+
+        button {
+            min-height: 38px;
+            padding: 6px 12px;
+            border: 1px solid #966d60;
+            background: #482c29;
+            color: #fff1e7;
+            font: inherit;
+            cursor: pointer;
         }
     }
 
