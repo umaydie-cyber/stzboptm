@@ -58,6 +58,7 @@ export class BattleHero {
             AFTER_BASEATK: {}, //普通攻击后执行堆
             ON_ACTION: {}, //行动时
             BEFORE_ACTION: {}, //行动前
+            BEFORE_ROUND_RESOLUTION: {},
             ROUND_START: {}, //回合开始时
             ROUND_END: {}, //回合结束时
             BEFORE_ROUND_SORT: {}, //回合速度排序前
@@ -717,6 +718,15 @@ export class BattleHero {
             `的【定军山】使【${skill.name}】基础发动率提升至${baseRate + bonus}%，士气修正后为${this.getRealSkillRate(baseRate + bonus)}%`, 1);
     }
 
+    getTianzizhaolingTarget(kind) {
+        const aim = this.Storage.tianzizhaolingAim;
+        if (!aim || aim.round !== this.Manger.Round) return null;
+        delete this.Storage.tianzizhaolingAim;
+        if (aim.target.Arms <= 0 || !getRandomBool(aim.chance)) return null;
+        this.Manger.Record.pushActionRecord(this, aim.target, '因【天子诏令】将' + kind + '集中于', '，无视距离', 1);
+        return aim.target;
+    }
+
     resolveDingjunshanAim(target, kind) {
         const aim = this.Storage.dingjunshanAim;
         if (!aim || !target) return target;
@@ -1050,8 +1060,7 @@ export class BattleHero {
             }
         }
         const target = forcedTarget || this.getAttackTarget();
-        if (target) {
-            this.basicAttack(target);
+        if (this.basicAttack(target) !== false) {
             this.State.attackNum++;
 
             //连击判断
@@ -1065,7 +1074,8 @@ export class BattleHero {
 
     //普通攻击
     basicAttack(target) {
-        target = this.resolveDingjunshanAim(target, '首次普通攻击');
+        target = this.getTianzizhaolingTarget('首次普通攻击') || this.resolveDingjunshanAim(target, '首次普通攻击');
+        if (!target) return false;
         target = this.resolveBasicAttackGuard(target);
         const scatter = this.BowTraits.includes('scatter') && !this.Storage.bowScatterUsed;
         const scatterTargets = scatter ? this.getAdjacentEnemyTargets(target) : [];
@@ -1417,9 +1427,11 @@ export class BattleHero {
     beHurt(attacker, damageInfo, skill = null, num = null, record = false) {
         if(this.Manger.Over == true)return;
         const commandSnapshot = num != null && damageInfo.commandSnapshot;
-        if (!damageInfo.dingjunshanRedirected && skill?.type === 2 && [1, 2].includes(damageInfo.type)) {
-            const chosen = attacker.resolveDingjunshanAim?.(this, '主动战法首次伤害') || this;
-            if (chosen !== this) return chosen.beHurt(attacker, { ...damageInfo, dingjunshanRedirected: true }, skill, num, record);
+        if (!damageInfo.activeTargetRedirected && !damageInfo.dianweiRedirected && skill?.type === 2 &&
+            !damageInfo.isCounterattack && !damageInfo.isSplitAttack) {
+            const chosen = attacker.getTianzizhaolingTarget('主动战法首次伤害') ||
+                ([1, 2].includes(damageInfo.type) ? attacker.resolveDingjunshanAim(this, '主动战法首次伤害') : this);
+            if (chosen !== this) return chosen.beHurt(attacker, { ...damageInfo, activeTargetRedirected: true }, skill, num, record);
         }
         if (this.blocksCommandEffect(skill)) return;
         if (damageInfo.type === 1 && this.Manger.Round >= 1 && this.Manger.Round <= 3 &&
@@ -1692,6 +1704,9 @@ export class BattleHero {
                 }
             }
         }
+        if (this.Storage.tianzizhaolingDamageTaken) {
+            damage = Math.round(damage * (1 + this.Storage.tianzizhaolingDamageTaken / 100));
+        }
         damage = this.absorbYuxiDamage(damage);
         // 同心分担以本次结算后的实际伤害为基数，不再经过各分担者的增减伤计算。
         const sharedAllies = !commandSnapshot && this.Storage.maliangSharedRound === this.Manger.Round
@@ -1794,7 +1809,7 @@ export class BattleHero {
 
         const recordStart = this.Manger.Record.Records.length;
         if(record){
-            record(realDamage);
+            record(realDamage, this);
         }else{
             this.Manger.Record.pushRecord(this, `损失 ${realDamage} 兵力(${this.Arms})`, 1)
         }
@@ -2028,8 +2043,8 @@ export class BattleHero {
                         troopBaseDamage: effect.troopBaseDamage, chijieSnapshotRound: effect.chijieSnapshotRound }) },
                 effect.skill,
                 kind === '疲兵沮意燃烧' ? null : effect.damage,
-                (realDamage) => this.Manger.Record.pushRecord(this,
-                    `受到【${effect.skill?.name || kind}】的${effect.kind ?? kind}效果，损失 ${realDamage} 兵力(${this.Arms})`, 1)
+                (realDamage, target) => this.Manger.Record.pushRecord(target,
+                    `受到【${effect.skill?.name || kind}】的${effect.kind ?? kind}效果，损失 ${realDamage} 兵力(${target.Arms})`, 1)
             );
             if (this.Arms > 0 && !this.Manger.Over && this.State.continuousDamage[kind] === effect) {
                 effect.onTick?.();
@@ -2420,6 +2435,9 @@ export class BattleHero {
                 break;
             case "行动时":
                 obj = this.HOOKS.ON_ACTION;
+                break;
+            case '回合结算前':
+                obj = this.HOOKS.BEFORE_ROUND_RESOLUTION;
                 break;
             case "回合开始时":
                 obj = this.HOOKS.ROUND_START;

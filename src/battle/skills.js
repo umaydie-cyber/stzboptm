@@ -222,7 +222,57 @@ export function skillSupportsArmy(skill, army) {
     return !skill?.armies || skill.armies.includes(army);
 }
 
+const tianzizhaoling = {
+    id: 1177, name: '天子诏令',
+    desc: '正式回合开始时随机标记距离5内的一名敌军。该敌军每层受到的伤害增加8%（1级）至16%（10级）。本回合每名我军首次造成主动战法伤害或发动普攻时，有50%至100%几率无视距离改为攻击标记目标。标记目标若在回合中实际受伤至少3次，回合末再加一层，并降低全部属性6至12点。增伤和降属性均受谋略影响，可叠加至战斗结束。',
+    level: 'S', type: 1, target: 1, target_type: 'enemy', limit: 5, rate: '--', study: false, armies: [3],
+    callskill(self) {
+        const manager = self.Manger;
+        const record = manager.Record;
+        const levelScale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+        record.pushRecord(self, '发动【天子诏令】');
+        self.addHook('回合结算前', this.name, () => {
+            if (self.Arms <= 0) return;
+            const enemies = self.getTarget(this.limit, Infinity).filter(hero => hero.BattleCamp !== self.BattleCamp);
+            if (!enemies.length) return;
+            const target = enemies[getRandomInt(0, enemies.length - 1)];
+            if (target.blocksCommandEffect(this)) return;
+
+            const round = manager.Round;
+            const strategyScale = Math.max(0, 1 + (self.Attrs.int - 80) * 0.005);
+            const vulnerability = keepTwoDecimal(8 * levelScale * strategyScale);
+            const reduction = keepTwoDecimal(6 * levelScale * strategyScale);
+            const addLayer = () => {
+                const total = keepTwoDecimal((target.Storage.tianzizhaolingDamageTaken || 0) + vulnerability);
+                target.Storage.tianzizhaolingDamageTaken = total;
+                record.pushActionRecord(self, target, '的【天子诏令】使',
+                    '受到伤害提高' + vulnerability + '%（累计' + total + '%）', 1);
+            };
+            addLayer();
+
+            for (const ally of commandRecipients(self.getTarget(Infinity, Infinity, 2), this)) {
+                ally.Storage.tianzizhaolingAim = { target, round, chance: keepTwoDecimal(50 * levelScale) };
+            }
+
+            let hits = 0;
+            const countTag = target.addHook('实际受伤后', this.name, () => { hits++; }, this, self, 'other');
+            const endTag = target.addHook('回合结束时', this.name, () => {
+                target.clearHook('实际受伤后', countTag);
+                target.clearHook('回合结束时', endTag);
+                if (hits < 3) return;
+                addLayer();
+                for (const attribute of Object.keys(target.Attrs)) {
+                    target.Attrs[attribute] = keepTwoDecimal(target.Attrs[attribute] - reduction);
+                }
+                record.pushActionRecord(self, target, '的【天子诏令】使',
+                    '本回合受伤' + hits + '次，全属性下降' + reduction + '点', 1);
+            }, this, self, 'other');
+        }, this, self);
+    }
+};
+
 export const __SKILLS__ = [
+    tianzizhaoling,
     {
         id: 1173, name: '固陵杀将',
         desc: '基础发动率30%。先使自身攻击伤害提高1回合，再攻击距离4内的1名敌军。5级基础攻击增伤30.3%（受攻击属性影响），本次攻击伤害率93.9%。',
