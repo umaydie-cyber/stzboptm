@@ -760,5 +760,17 @@ export const __HEROS__ = [
         attrs: { atk: 80, def: 82, int: 97, spd: 88, des: 4 },
         attrs_grow: { atk: 1.05, def: 1.08, int: 1.53, spd: 1.14, des: 0.25 },
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1185, 0] }
+    },
+    {
+        id: 1090, name: '凌统', camp: 3, star: 4, cost: 25, army: 1, limit: 2, skill: 1190,
+        attrs: { atk: 82, def: 85, int: 41, spd: 49, des: 10 },
+        attrs_grow: { atk: 1.09, def: 1.13, int: 0.34, spd: 0.59, des: 0.65 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1045, 0] }
+    },
+    {
+        id: 1091, name: '陈到', camp: 1, star: 4, cost: 25, army: 2, limit: 2, skill: 1191,
+        attrs: { atk: 87, def: 80, int: 65, spd: 42, des: 20 },
+        attrs_grow: { atk: 1.14, def: 1.06, int: 0.54, spd: 0.46, des: 1.29 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1189, 0] }
     }
 ]

@@ -1145,14 +1145,13 @@ export class BattleHero {
                 return guard;
             }
         }
-        const activeGuard = team.find(hero => {
-            const effect = hero.Storage.fenbugushenGuard;
-            return hero.Arms > 0 && effect?.ally === target && round < effect.endRound;
-        });
-        if (activeGuard) {
-            const { skill } = activeGuard.Storage.fenbugushenGuard;
-            this.Manger.Record.pushRecord(activeGuard, `的【${skill.name}】援护${target.Name}，代其承受普通攻击`, 1);
-            return activeGuard;
+        for (const hero of team) {
+            if (hero.Arms <= 0) continue;
+            const effect = [hero.Storage.fenbugushenGuard, hero.Storage.baierQinbingGuard]
+                .find(guard => guard?.ally === target && round < guard.endRound);
+            if (!effect) continue;
+            this.Manger.Record.pushRecord(hero, `的【${effect.skill.name}】援护${target.Name}，代其承受普通攻击`, 1);
+            return hero;
         }
         if (round > 2 || target.Posname !== '大营') return target;
         const guard = team.find(hero => hero !== target && hero.Arms > 0 && hero.Treasure?.id === 'dajiang');
@@ -1465,7 +1464,8 @@ export class BattleHero {
             attacker.Storage.martialCampIgnoreFirstCounter = false;
             attacker.Manger.Record.pushRecord(attacker, '的【尚武营】使首次攻击无视兵种相克', 1);
         }
-        if (attacker.Storage.jixianIgnoreEvasion) damageInfo = { ...damageInfo, ignoreEvasion: true };
+        const guoshiActive = this.Manger.Round >= 1 && this.Manger.Round <= attacker.Storage.guoshiIgnoreEvasionUntil;
+        if (attacker.Storage.jixianIgnoreEvasion || guoshiActive) damageInfo = { ...damageInfo, ignoreEvasion: true };
         if (['xushibishou', 'xuanyi', 'kunwu', 'minghong'].includes(attacker.Treasure?.id) && attacker.Treasure.forge === 'shipo' &&
             this.Manger.Round >= 1 && this.Manger.Round <= attacker.Treasure.forgeValue &&
             skill?.id === attacker.Skill && [2, 3].includes(skill.type)) {
@@ -1587,6 +1587,10 @@ export class BattleHero {
             passiveHitModifiers.push({ name: '断首何怒', value: -this.Storage.duanshouReduction });
         }
         if (this.Storage.bubuWeiying) passiveHitModifiers.push(this.Storage.bubuWeiying);
+        const baier = this.Storage.baierQinbingGuard;
+        if (baier && this.Manger.Round < baier.endRound && [1, 2, 3, 4].includes(damageInfo.type)) {
+            passiveHitModifiers.push({ name: baier.skill.name, value: -baier.reduction });
+        }
         const duanshou = (damageInfo.type === 1 || damageInfo.type === 2) && attacker.Storage.duanshouNextAttack;
         if (duanshou) passiveHitModifiers.push({ name: '断首何怒', value: -duanshou.value, hero: duanshou.source });
         const physicalDamage = damageInfo.type === 1 || damageInfo.type === 3;

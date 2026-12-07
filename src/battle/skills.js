@@ -274,6 +274,66 @@ const tianzizhaoling = {
 export const __SKILLS__ = [
     tianzizhaoling,
     {
+        id: 1191, name: '白毦亲兵',
+        desc: '5级基础发动率34.4%。援护距离2内的我军大营，替其承受普通攻击，并使自身受到的所有伤害降低36.1%，持续2回合。',
+        level: 'C', type: 2, target: 1, target_type: 'self', limit: 2, rate: 40, study: false, armies: [2],
+        rateAtLevel: level => Math.round((30 + (level - 1) * 10 / 9) * 10) / 10,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const skillLevel = this.battleLevel ?? 10;
+            const reduction = Math.round(25 * (1 + (skillLevel - 1) / 9) * 10) / 10;
+            const manager = self.Manger;
+            const ally = self.getTarget(range, Infinity, 3).find(hero => hero.Posname === '大营');
+            const endRound = manager.Round + 2;
+            self.Storage.baierQinbingGuard = { ally, endRound, skill: this, reduction };
+            const remove = () => { delete self.Storage.baierQinbingGuard; };
+            const tag = self.addHook('回合开始时', this.name, () => {
+                if (manager.Round < endRound) return;
+                remove();
+                self.clearHook('回合开始时', tag);
+            }, this, self, 'buff', true, remove);
+            manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            if (ally) manager.Record.pushRecord(self, `援护${ally.Name}，持续2回合`, 1);
+            manager.Record.pushRecord(self, `受到的所有伤害降低${reduction}%，持续2回合`, 1);
+            return true;
+        }
+    },
+    {
+        id: 1190, name: '国士',
+        desc: '前4回合自身造成的伤害无视规避，每回合独立判定洞察（5级基础概率77.8%，受士气影响）。成功时本回合免疫混乱、犹豫、怯战、暴走和挑衅。',
+        level: 'B', type: 1, target: 1, target_type: 'self', limit: 3, rate: '--', study: false, armies: [1],
+        callskill(self) {
+            if (self.blocksCommandEffect(this)) return;
+            const skillLevel = this.battleLevel ?? 10;
+            const chance = Math.round((60 + (skillLevel - 1) * 40 / 9) * 10) / 10;
+            const lastRound = 4;
+            self.Storage.guoshiIgnoreEvasionUntil = lastRound;
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），前4回合造成的伤害无视规避`);
+            self.addHook('速度排序前', this.name, () => {
+                const round = self.Manger.Round;
+                if (round < 1 || round > lastRound || self.Arms <= 0) return;
+                const rate = self.getRealSkillRate(chance);
+                const success = getRandomBool(rate);
+                if (success) self.grantInsight(this, round);
+                self.Manger.Record.pushRecord(self, `的【${this.name}】洞察判定（${rate}%）：${success ? '获得本回合洞察' : '未触发'}`, 1);
+            }, this, self);
+        }
+    },
+    {
+        id: 1189, name: '青囊秘要',
+        desc: '每回合自身行动时恢复一次兵力，按初始兵力结算。5级恢复率108.3%，10级150.0%。',
+        level: 'B', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false,
+        callskill(self) {
+            const skillLevel = this.battleLevel ?? 10;
+            const rate = Math.round(75 * (1 + (skillLevel - 1) / 9) * 10) / 10;
+            const recovery = calcRecoverAtRate(self.OriginAttrs.arms, rate);
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），每回合恢复率${rate.toFixed(1)}%`);
+            self.addHook('行动时', this.name, () => {
+                self.revocer(recovery, self, this.name);
+            }, this, self);
+        }
+    },
+    {
         id: 1188, name: '沙场破阵',
         desc: '基础发动率120%。普通攻击后对原目标发动一次策略攻击，5级基础伤害率85.9%，以80点谋略为基准，每额外200点谋略增加一个基础值。另有28.9%基础概率使目标暴走1回合（5级）。',
         level: 'A', type: 3, target: 1, target_type: 'enemy', limit: 0, rate: 120, study: false, armies: [3],
