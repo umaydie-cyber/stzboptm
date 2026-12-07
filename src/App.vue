@@ -116,11 +116,11 @@ const runBuildEvaluation = async (payload, workerCount) => {
         environmentScoring.value = false;
     }
 };
-const defaultHeroArms = hero => earlyGameMode.value
-    ? HEROS[hero.id].landGuard?.arms ?? earlyGameHeroArms(hero.level) : DEFAULT_HERO_ARMS;
-const configuredArms = camp => team.value[camp].heros.reduce((sum, hero) => sum + (Number(hero.arms) || defaultHeroArms(hero)), 0);
+const defaultHeroArms = (hero, camp) => earlyGameMode.value
+    ? HEROS[hero.id].landGuard?.arms ?? earlyGameHeroArms(hero.level, camp) : DEFAULT_HERO_ARMS;
+const configuredArms = camp => team.value[camp].heros.reduce((sum, hero) => sum + (Number(hero.arms) || defaultHeroArms(hero, camp)), 0);
 const previewScale = camp => Math.max(
-    team.value[camp].heros.reduce((sum, hero) => sum + defaultHeroArms(hero), 0),
+    team.value[camp].heros.reduce((sum, hero) => sum + defaultHeroArms(hero, camp), 0),
     configuredArms(camp)
 );
 const format = value => Number(value || 0).toFixed(1);
@@ -137,7 +137,7 @@ const heroRows = (stats, camp) => {
 };
 
 const TEAM_STORAGE_KEY = 'stzboptm.currentTeams.v1';
-const EARLY_GAME_TEAM_STORAGE_KEY = 'stzboptm.earlyGameTeams.v1';
+const EARLY_GAME_TEAM_STORAGE_KEY = 'stzboptm.earlyGameTeams.v2';
 const loadTeams = key => {
 	try {
 		const saved = JSON.parse(localStorage.getItem(key));
@@ -157,11 +157,11 @@ const team = computed(() => earlyGameMode.value ? earlyGameTeam.value : normalTe
 
 const createEarlyGameTeam = () => {
 	const teams = structuredClone(defaultTeams);
-	for (const build of Object.values(teams)) {
+	for (const [camp, build] of Object.entries(teams)) {
 		build.generalPlatformLevel = 0;
 		build.fourCampLevels = { swift: 3, iron: 3, strategy: 3, martial: 3 };
 		build.heros = build.heros.map(({ id }) => ({
-			...createHeroConfig(id, earlyGameHeroArms(EARLY_GAME_HERO_LEVEL)),
+			...createHeroConfig(id, earlyGameHeroArms(EARLY_GAME_HERO_LEVEL, camp)),
 			level: EARLY_GAME_HERO_LEVEL,
 			equipskill: [0, 0]
 		}));
@@ -169,9 +169,21 @@ const createEarlyGameTeam = () => {
 	return teams;
 };
 
+const migrateEarlyGameTeam = () => {
+	const teams = loadTeams('stzboptm.earlyGameTeams.v1');
+	if (!teams) return null;
+	for (const hero of teams.blue.heros) {
+		// 旧版只保存兵力数值，按是否恰好等于旧默认值判断。
+		if (!HEROS[hero.id].landGuard && Number(hero.arms) === hero.level * 10) {
+			hero.arms = earlyGameHeroArms(hero.level, 'blue');
+		}
+	}
+	return teams;
+};
+
 const changeEarlyGameMode = enabled => {
 	if (enabled && !earlyGameTeam.value) {
-		earlyGameTeam.value = loadTeams(EARLY_GAME_TEAM_STORAGE_KEY) ?? createEarlyGameTeam();
+		earlyGameTeam.value = loadTeams(EARLY_GAME_TEAM_STORAGE_KEY) ?? migrateEarlyGameTeam() ?? createEarlyGameTeam();
 	}
 	earlyGameMode.value = enabled;
 	showEnvironmentReport.value = false;
@@ -440,7 +452,7 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 							Lv<span>.{{ item.level }}</span>
 						</div>
 						<div class="juexing"></div>
-						<div class="arms">{{ item.arms ?? defaultHeroArms(item) }}</div>
+						<div class="arms">{{ item.arms ?? defaultHeroArms(item, camp) }}</div>
 						<div class="stars"><div class="star" :class="{ up: item.up >= i }" v-for="i in HEROS[item.id].star" :key="i"></div></div>
 						<div class="range">
 							<div class="army"><img :src="`https://cbg-stzb.res.netease.com/mvvm/rc6f73b651ed47551555446b20/images/bz/${HEROS[item.id].army}.png`"></div>

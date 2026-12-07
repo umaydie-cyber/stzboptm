@@ -4,7 +4,7 @@ export const DEFAULT_HERO_ARMS = 10000;
 export const DEFAULT_HERO_LEVEL = 40;
 export const EARLY_GAME_HERO_LEVEL = 10;
 
-export const earlyGameHeroArms = level => level * 10;
+export const earlyGameHeroArms = (level, camp) => level * (camp === 'red' ? 10 : 100);
 
 export function heroAttributePoints(level) {
     return Math.floor(level / 10) * 10 + 50;

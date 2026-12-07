@@ -487,7 +487,7 @@ const canBrowseLandGuards = computed(() =>
 const useEarlyGameDefaults = computed(() => props.earlyGameMode && !editingHeroPool.value);
 const defaultHeroLevel = computed(() => useEarlyGameDefaults.value ? EARLY_GAME_HERO_LEVEL : DEFAULT_HERO_LEVEL);
 const defaultHeroArms = hero => HEROS[hero.id].landGuard?.arms ??
-    (useEarlyGameDefaults.value ? earlyGameHeroArms(hero.level) : DEFAULT_HERO_ARMS);
+    (useEarlyGameDefaults.value ? earlyGameHeroArms(hero.level, heroConfigCamp.value) : DEFAULT_HERO_ARMS);
 const poolEvaluationEnabled = ref(true);
 const heroSearch = ref('');
 const heroSort = ref('default');
@@ -854,8 +854,8 @@ const changeConfig = (type,act) => {
             HeroConfig.value.level--;
         }
         if (useEarlyGameDefaults.value && !configuredGuard.value &&
-            Number(HeroConfig.value.arms) === earlyGameHeroArms(previousLevel)) {
-            HeroConfig.value.arms = earlyGameHeroArms(HeroConfig.value.level);
+            Number(HeroConfig.value.arms) === earlyGameHeroArms(previousLevel, heroConfigCamp.value)) {
+            HeroConfig.value.arms = defaultHeroArms(HeroConfig.value);
         }
     }else if(type == "up"){
         if(act == 1 && HeroConfig.value.up < 5){
