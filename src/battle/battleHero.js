@@ -786,6 +786,7 @@ export class BattleHero {
                     const dingjunshanBonus = this.getDingjunshanRateBonus(skill);
                     let currentRate = this.getRealSkillRate(skill.rate + lingwuBonus + tianfengBonus + dingjunshanBonus) + (this.RATE_VAL[skill.id] ? this.RATE_VAL[skill.id].value : 0);
                     currentRate += this.getTreasureMainRateBonus(skill);
+                    if (skill.id === this.Skill) currentRate += this.Storage.xingbingZhiji?.rateBonus ?? 0;
                     console.log(this.canAddReadySkill(skill));
                     if (this.canAddReadySkill(skill)) {
                         this.callHook("尝试发动战法前", skill);
@@ -865,6 +866,8 @@ export class BattleHero {
                     ? this.Storage.shanjunHuxiaoRate : 0;
                 const dingjunshanBonus = this.getDingjunshanRateBonus(skill);
                 const moraleRate = this.getRealSkillRate(skill.rate + huxiaoBase + dingjunshanBonus);
+                const formationBonus = skill.id === this.Skill ? this.Storage.xingbingZhiji?.rateBonus ?? 0 : 0;
+                const currentRate = moraleRate + mainBonus + treasureRate + formationBonus;
                 if (huxiaoBase) {
                     const normalRate = this.getRealSkillRate(skill.rate);
                     this.Manger.Record.pushRecord(this, `的【${skill.name}】发动率为${moraleRate + mainBonus + treasureRate}%（基础${skill.rate}%，山君·虎啸+${huxiaoBase}%受士气修正后增加${moraleRate - normalRate}%，士气总修正${moraleRate - skill.rate - huxiaoBase >= 0 ? '+' : ''}${moraleRate - skill.rate - huxiaoBase}%${treasureRate ? `，山君·奔袭+${treasureRate}%` : ''}）`, 1);
@@ -876,7 +879,10 @@ export class BattleHero {
                     this.Manger.Record.pushRecord(this, `的【${skill.name}】发动率为${this.getRealSkillRate(skill.rate) + mainBonus}%（基础${skill.rate}%，士气修正${moraleBonus >= 0 ? '+' : ''}${moraleBonus}%，${name}+${mainBonus}%）`, 1);
                 }
                 if (dingjunshanBonus && (target.Arms != 0 || skill.randomTargets)) this.consumeDingjunshanRate(skill, skill.rate + huxiaoBase);
-                if ((target.Arms != 0 || skill.randomTargets) && getRandomBool(moraleRate + mainBonus + treasureRate)) {
+                if (formationBonus && (target.Arms != 0 || skill.randomTargets)) {
+                    this.Manger.Record.pushRecord(this, `的【${skill.name}】发动率为${currentRate}%（形兵之极+${formationBonus}个百分点）`, 1);
+                }
+                if ((target.Arms != 0 || skill.randomTargets) && getRandomBool(currentRate)) {
                     const stacks = this.Storage.shiwuStacks || 0;
                     if (stacks) {
                         this.Storage.shiwuPursuitBonus = stacks * 40;
@@ -1561,6 +1567,18 @@ export class BattleHero {
         const qizheng = !commandSnapshot && [2, 4].includes(damageInfo.type) ? this.Storage.fulongQizheng : null;
         const hitModifiers = [];
         const passiveHitModifiers = commandSnapshot ? [] : hitModifiers;
+        let firstDamageBonus;
+        if (this.Manger.Round >= 1 && this.Manger.Round <= 4 && [1, 2, 3, 4].includes(damageInfo.type)) {
+            const front = this.Storage.xingbingZhiji;
+            if (front?.damageReduction) {
+                passiveHitModifiers.push({ name: front.name, value: -front.damageReduction, hero: front.hero });
+            }
+            const middle = attacker.Storage.xingbingZhiji;
+            if (middle?.firstDamageBonus && middle.usedRound !== this.Manger.Round) {
+                firstDamageBonus = middle;
+                passiveHitModifiers.push({ name: middle.name, value: middle.firstDamageBonus, hero: middle.hero });
+            }
+        }
         if (qizheng) {
             hitModifiers.push({ name: '伏龙军·奇正', value: FULONG_CAVALRY.strategyDamageBonus, hero: qizheng.source });
         }
@@ -1739,6 +1757,7 @@ export class BattleHero {
             this.Arms -= damage;
         }
 
+        if (realDamage > 0 && firstDamageBonus) firstDamageBonus.usedRound = this.Manger.Round;
         if (realDamage > 0 && wenfaSource) this.State.wenfaSource = null;
         if (realDamage > 0 && qizheng && this.Storage.fulongQizheng === qizheng) delete this.Storage.fulongQizheng;
         if (realDamage > 0 && duanshou && attacker.Storage.duanshouNextAttack === duanshou) {

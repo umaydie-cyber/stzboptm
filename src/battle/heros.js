@@ -742,5 +742,23 @@ export const __HEROS__ = [
         attrs: { atk: 95, def: 78, int: 64, spd: 89, des: 3 },
         attrs_grow: { atk: 1.58, def: 1.30, int: 0.77, spd: 1.20, des: 0.22 },
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1166, 0] }
+    },
+    {
+        id: 1087, name: '刘备', camp: 4, star: 4, cost: 20, army: 2, limit: 3, skill: 1186,
+        attrs: { atk: 75, def: 81, int: 72, spd: 56, des: 15 },
+        attrs_grow: { atk: 0.73, def: 0.79, int: 0.62, spd: 0.39, des: 0.97 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1024, 0] }
+    },
+    {
+        id: 1088, name: '小乔', camp: 3, star: 4, cost: 20, army: 1, limit: 2, skill: 1187,
+        attrs: { atk: 77, def: 53, int: 81, spd: 61, des: 10 },
+        attrs_grow: { atk: 0.86, def: 0.59, int: 1.00, spd: 0.68, des: 0.60 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1058, 0] }
+    },
+    {
+        id: 1089, name: '徐庶', camp: 1, star: 4, cost: 30, army: 3, limit: 1, skill: 1188,
+        attrs: { atk: 80, def: 82, int: 97, spd: 88, des: 4 },
+        attrs_grow: { atk: 1.05, def: 1.08, int: 1.53, spd: 1.14, des: 0.25 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1185, 0] }
     }
 ]

@@ -209,7 +209,7 @@ const HENEI_DERIVED = [
     { id: 1055, name: '迷阵', rate: 35, base: 155, firstLevelBase: 77.5, grow: 1.5, targets: 1, effect: 'rage', desc: '对距离4内的1名敌军发动策略攻击（5级基础伤害率111.9%，10级155.0%，受谋略影响），并使其暴走1回合。' },
     { id: 1056, name: '溃堤', rate: 45, base: 79.8, grow: 0.785, targets: 2, effect: 'attackDown', desc: '对敌军群体发动策略攻击（伤害率79.8%，受谋略属性影响），并使其攻击属性降低10.0（受谋略属性影响），持续2回合' },
     { id: 1057, name: '夹攻', rate: 45, base: 89.6, grow: 0.945, targets: 2, desc: '对敌军群体发动策略攻击（伤害率89.6%，受谋略属性影响）' },
-    { id: 1058, name: '伐谋', rate: 40, base: 209, grow: 2.175, targets: 1, effect: 'attackIntelDown', desc: '对敌军单体发动策略攻击（伤害率209.0%，受谋略属性影响），并使其攻击、谋略属性降低45.0（受谋略属性影响），持续2回合' },
+    { id: 1058, name: '伐谋', rate: 40, base: 209, firstLevelBase: 104.5, grow: 2.175, targets: 1, effect: 'attackIntelDown', desc: '对距离3内的1名敌军发动策略攻击（5级基础伤害率150.9%，10级209.0%），并使其攻击和谋略降低2回合（5级基础降幅32.5点，10级45.0点），均受谋略影响。' },
     { id: 1059, name: '雀伏', rate: 45, base: 165, grow: 1.75, targets: 1, desc: '对敌军单体发动策略攻击（伤害率165.0%，受谋略属性影响）' },
     { id: 1060, name: '火辎', rate: 50, base: 75, grow: 0.75, targets: 2, effect: 'burn', ready: true, desc: '1回合准备，对敌军群体发动策略攻击（伤害率75.0%，受谋略属性影响），并施加燃烧（伤害率75.0%，受谋略属性影响），持续1回合' },
     { id: 1061, name: '毒泉', rate: 50, base: 85, grow: 0.875, targets: 2, effect: 'panic', ready: true, desc: '1回合准备，使敌军群体陷入恐慌，每回合损失兵力（伤害率85.0%，受谋略属性影响），持续2回合' },
@@ -273,6 +273,133 @@ const tianzizhaoling = {
 
 export const __SKILLS__ = [
     tianzizhaoling,
+    {
+        id: 1188, name: '沙场破阵',
+        desc: '基础发动率120%。普通攻击后对原目标发动一次策略攻击，5级基础伤害率85.9%，以80点谋略为基准，每额外200点谋略增加一个基础值。另有28.9%基础概率使目标暴走1回合（5级）。',
+        level: 'A', type: 3, target: 1, target_type: 'enemy', limit: 0, rate: 120, study: false, armies: [3],
+        causesStrategyDamage: true,
+        callskill(self, target) {
+            const manager = self.Manger;
+            if (manager.Over || self.Arms <= 0 || !target || target.Arms <= 0) return;
+            const skillLevel = this.battleLevel ?? 10;
+            const multiplier = 1 + (skillLevel - 1) / 9;
+            const base = Math.round(59.5 * multiplier * 10) / 10;
+            const rate = clacSkillAdditionRate(base, base / 200, self.Attrs.int, keepTwoDecimal);
+            manager.Record.pushRecord(self, `的攻击发动【${this.name}】（${skillLevel}级），策略伤害率${rate}%`);
+            target.beHurt(self, { type: 2, rate }, this);
+            if (manager.Over || self.Arms <= 0 || target.Arms <= 0 || target.isRage()) return;
+            const chance = Math.round(20 * multiplier * 10) / 10;
+            if (!getRandomBool(self.getRealSkillRate(chance))) return;
+            const rage = { rounds: 1, from: { hero: self, skill: this } };
+            target.State.rage = rage;
+            if (target.State.rage !== rage) return;
+            target.StateFlag.rage = false;
+            manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入暴走，持续1回合', 1);
+        }
+    },
+    {
+        id: 1187, name: '幻花乱影',
+        desc: '基础发动率40%。准备1回合并损失自身兵力，使距离5内随机1至2名敌军的攻击、防御、谋略和速度下降，同时令其陷入暴走，均持续3回合。5级基础降幅18.8点，受谋略影响。',
+        level: 'B', type: 2, target: [1, 2], target_type: 'enemy', limit: 5, rate: 40, study: false, ready: true, armies: [1],
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const manager = self.Manger;
+            const skillLevel = this.battleLevel ?? 10;
+            const base = 13 * (1 + (skillLevel - 1) / 9);
+            const execute = () => {
+                const targets = self.getTarget(range, getRandomInt(...this.target));
+                if (!targets.length || self.Arms <= 0 || manager.Over) return;
+                const reduction = clacSkillAdditionRate(base, base / 200, self.Attrs.int, value => Math.round(value * 10) / 10);
+                // 以战报中2478兵力、形兵增伤约29%时损失199兵为参考拟合自损伤害率。
+                self.beHurt(self, { type: 1, rate: 45, activeTargetRedirected: true }, this);
+                if (self.Arms <= 0 || manager.Over) return;
+                for (const target of targets) {
+                    if (target.Arms <= 0) continue;
+                    reduceAttributesTemporarily(target, self, this, {
+                        atk: reduction, def: reduction, int: reduction, spd: reduction
+                    }, 3);
+                    manager.Record.pushActionRecord(self, target, `的【${this.name}】使`,
+                        `攻击、防御、谋略和速度各降低${reduction}点，持续3回合`, 1);
+                    if (target.isRage()) continue;
+                    const rage = { rounds: 3, from: { hero: self, skill: this } };
+                    target.State.rage = rage;
+                    if (target.State.rage !== rage) continue;
+                    target.StateFlag.rage = false;
+                    manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入暴走，持续3回合', 1);
+                }
+            };
+            if (!forced) return self.addReadySkill(this, 1, execute);
+            manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            execute();
+            return true;
+        }
+    },
+    {
+        id: 1186, name: '义勇军',
+        desc: '基础发动率35%。恢复距离2内2名我军的兵力，并使其防御提高1回合。5级基础恢复率83.1%，基础防御加成16.6点。以80点谋略为基准，每额外200点谋略，两项效果各增加一个基础值。',
+        level: 'B', type: 2, target: 2, target_type: 'team', limit: 2, rate: 35, study: false, armies: [2],
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const allies = self.getRecoveryTargets(range, this.target);
+            if (!allies.length) return false;
+            const skillLevel = this.battleLevel ?? 10;
+            const multiplier = 1 + (skillLevel - 1) / 9;
+            const scaled = firstLevelBase => {
+                const base = Math.round(firstLevelBase * multiplier * 10) / 10;
+                return clacSkillAdditionRate(base, base / 200, self.Attrs.int, keepTwoDecimal);
+            };
+            const recoveryRate = scaled(57.5);
+            const defense = scaled(11.5);
+            const recovery = calcRecoverAtRate(self.Arms, recoveryRate);
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），恢复率${recoveryRate}%`);
+            for (const ally of allies) {
+                ally.revocer(recovery, self, this.name);
+                if (ally.Arms <= 0 || ally.Storage.yiyongjunDefense) continue;
+                ally.Attrs.def = keepTwoDecimal(ally.Attrs.def + defense);
+                ally.Storage.yiyongjunDefense = true;
+                const remove = () => {
+                    ally.Attrs.def = keepTwoDecimal(ally.Attrs.def - defense);
+                    delete ally.Storage.yiyongjunDefense;
+                };
+                const tag = ally.addHook('回合开始时', this.name, () => {
+                    remove();
+                    ally.clearHook('回合开始时', tag);
+                }, this, self, 'buff', true, remove);
+                record.pushActionRecord(self, ally, `的【${this.name}】使`, `防御提高${defense}点，持续1回合`, 1);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1185, name: '形兵之极',
+        desc: '我军出战3人且兵系各不相同时，大营主动或追击主战法的发动率提高7.2个百分点。战斗前4回合，前锋受到的所有伤害降低36.1%，中军每回合首次造成的伤害提高28.9%（5级）。',
+        level: 'B', type: 1, target: 3, target_type: 'team', limit: 2, rate: '--', study: false,
+        callskill(self) {
+            const team = self.BattleCamp === 'blue' ? self.Manger.BlueTeam.hero : self.Manger.RedTeam.hero;
+            if (team.length !== 3 || new Set(team.map(hero => hero.BisicArm)).size !== 3) return;
+            const skillLevel = this.battleLevel ?? 10;
+            const multiplier = 1 + (skillLevel - 1) / 9;
+            const atLevel = base => Math.round(base * multiplier * 10) / 10;
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
+                if (ally.Storage.xingbingZhiji) continue;
+                const effect = { name: this.name, hero: self };
+                if (ally.Posname === '大营' && [2, 3].includes(ally.Skills[ally.Skill]?.type)) {
+                    effect.rateBonus = atLevel(5);
+                    record.pushRecord(ally, `的主动或追击主战法发动率提高${effect.rateBonus}个百分点`, 1);
+                } else if (ally.Posname === '中军') {
+                    effect.firstDamageBonus = atLevel(20);
+                    record.pushRecord(ally, `前4回合每回合首次伤害提高${effect.firstDamageBonus}%`, 1);
+                } else if (ally.Posname === '前锋') {
+                    effect.damageReduction = atLevel(25);
+                    record.pushRecord(ally, `前4回合受到的所有伤害降低${effect.damageReduction}%`, 1);
+                } else continue;
+                ally.Storage.xingbingZhiji = effect;
+            }
+        }
+    },
     {
         id: 1184, name: '万箭齐发',
         desc: '弓兵可用。以35%基础概率立即攻击距离5内至多2名敌军，1至10级伤害率为75%至150%。目标造成的策略伤害降低1回合，基础降幅随等级从25%增至50%，并受发动者攻击属性影响。',
@@ -4935,10 +5062,15 @@ export const __SKILLS__ = [
                             self.Manger.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入暴走，持续1回合', 1);
                         }
                     } else if (config.effect === 'attackDown' || config.effect === 'attackIntelDown') {
-                        const base = config.effect === 'attackDown' ? 10 : 45;
-                        const reduction = clacSkillAdditionRate(base, base / 150, self.Attrs.int);
+                        const base = config.effect === 'attackDown' ? 10 : 22.5 + (skillLevel - 1) * 22.5 / 9;
+                        const round = config.effect === 'attackIntelDown' && skillLevel < 10 ? keepTwoDecimal : Math.round;
+                        const reduction = clacSkillAdditionRate(base, base / 150, self.Attrs.int, round);
                         reduceAttributesTemporarily(target, self, this,
                             config.effect === 'attackDown' ? { atk: reduction } : { atk: reduction, int: reduction }, 2);
+                        if (config.effect === 'attackIntelDown') {
+                            self.Manger.Record.pushActionRecord(self, target, `的【${this.name}】使`,
+                                `攻击和谋略各降低${reduction}点，持续2回合`, 1);
+                        }
                     } else if (config.effect === 'burn') {
                         target.applyContinuousDamage('燃烧', self, this, damageRate, 1);
                     } else if (config.effect === 'panic') {
