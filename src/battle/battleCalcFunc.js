@@ -249,7 +249,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         if (weizhen?.expiresRound > target.Manger.Round) special(weizhen.skill.name, weizhen.value, weizhen.source);
         if (!target.CommandImmune && target.Storage.yifudangguan && target.Posname === '前锋' &&
             target.Manger.Round >= 1 && target.Manger.Round <= 2) {
-            special('一夫当关', -(19 + target.Attrs.def * 0.38), target);
+            special('一夫当关', -(19 + target.Attrs.def * 0.38) * target.Storage.yifudangguan.damageReductionScale, target);
         }
         if (attacker.Storage.jishiDamageRound === attacker.Manger.Round) special('击势', 50, attacker);
         add(attacker, "attackDamageAdd", 1);

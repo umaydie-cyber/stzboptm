@@ -1909,7 +1909,7 @@ export class BattleHero {
 
     // 同类持续伤害保留较强的一份；动摇按来源战法类型分别比较。
     applyContinuousDamage(kind, source, skill, rate, rounds, onPursuit = false, shouldTick = null,
-        { atAction = false, commandSnapshot = false, onFinalTick = null, hitModifiers } = {}) {
+        { atAction = false, commandSnapshot = false, onTick = null, onFinalTick = null, hitModifiers } = {}) {
         if (this.blocksCommandEffect(skill)) return false;
         this.tryChengyuDebuff('special', source);
         if (this.tryQiqinDefense('控制', source)) return false;
@@ -1934,7 +1934,7 @@ export class BattleHero {
         }
         const appliedRound = atAction && hasPendingAction ? round - 1 : round;
         this.State.continuousDamage[key] = {
-            damage, source, skill, rate, kind, type, onPursuit, shouldTick, onFinalTick, atAction,
+            damage, source, skill, rate, kind, type, onPursuit, shouldTick, onTick, onFinalTick, atAction,
             snapshot: commandSnapshot ? damageInfo : undefined,
             damageModifiers: damageInfo.damageModifiers,
             chijieSnapshotRound: damageInfo.chijieSnapshotRound,
@@ -2027,8 +2027,10 @@ export class BattleHero {
                 (realDamage) => this.Manger.Record.pushRecord(this,
                     `受到【${effect.skill?.name || kind}】的${effect.kind ?? kind}效果，损失 ${realDamage} 兵力(${this.Arms})`, 1)
             );
-            if (effect.onFinalTick && effect.expiresRound === this.Manger.Round && this.Arms > 0 &&
-                !this.Manger.Over && this.State.continuousDamage[kind] === effect) effect.onFinalTick();
+            if (this.Arms > 0 && !this.Manger.Over && this.State.continuousDamage[kind] === effect) {
+                effect.onTick?.();
+                if (effect.expiresRound === this.Manger.Round) effect.onFinalTick?.();
+            }
             if (kind === '疲兵沮意燃烧') {
                 this.Storage.xpLuxunBurnBonus ||= {};
                 this.Storage.xpLuxunBurnBonus[effect.source.Id] = bonus + 80;

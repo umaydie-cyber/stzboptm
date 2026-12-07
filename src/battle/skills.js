@@ -224,6 +224,144 @@ export function skillSupportsArmy(skill, army) {
 
 export const __SKILLS__ = [
     {
+        id: 1170, name: '土垒督战',
+        desc: '战斗中，使距离3内我军全体骑兵攻城属性提高，5级固定提高11.0点。',
+        level: 'B', type: 1, target: 3, target_type: 'team', limit: 3, rate: '--', study: false, armies: [3],
+        callskill(self) {
+            const skillLevel = this.battleLevel ?? 10;
+            const siegeBonus = Math.round((7.6 + (skillLevel - 1) * 7.6 / 9) * 10) / 10;
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            const cavalry = self.getTarget(this.limit, Infinity, 2).filter(ally => ally.BisicArm === 3);
+            for (const ally of commandRecipients(cavalry, this)) {
+                ally.Attrs.des = keepTwoDecimal(ally.Attrs.des + siegeBonus);
+                record.pushActionRecord(self, ally, `的【${this.name}】使`, `攻城提高${siegeBonus.toFixed(1)}`, 1);
+            }
+        }
+    },
+    {
+        id: 1169, name: '锦马慑敌',
+        desc: '基础发动率30%。使距离2内的1名敌军动摇2回合，5级每回合动摇伤害率101.1%。每次结算时独立以50%基础概率使目标本次行动陷入混乱。',
+        level: 'A', type: 2, target: 1, target_type: 'enemy', limit: 2, rate: 30, study: false, armies: [3],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const [target] = self.getTarget(range, this.target);
+            if (!target) return false;
+            const skillLevel = this.battleLevel ?? 10;
+            const rate = Math.round((70 + (skillLevel - 1) * 70 / 9) * 10) / 10;
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），动摇伤害率${rate}%`);
+            const onTick = () => {
+                const chance = self.getRealSkillRate(50);
+                const triggered = getRandomBool(chance);
+                record.pushRecord(target, `的【${this.name}】混乱判定（${chance}%）：${triggered ? '成功' : '失败'}`, 1);
+                if (!triggered || target.State.confusion.rounds > 0) return;
+                const confusion = { rounds: 1, from: { hero: self, skill: this } };
+                target.State.confusion = confusion;
+                if (target.State.confusion !== confusion) return;
+                target.StateFlag.confusion = true;
+                record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入混乱，持续本次行动', 1);
+            };
+            target.applyContinuousDamage('动摇', self, this, rate, 2, false, null, { atAction: true, onTick });
+            return true;
+        }
+    },
+    {
+        id: 1168, name: '鬼谋',
+        desc: '基础发动率35%。使距离5内的1名敌军围困，持续3回合。期间目标行动前独立判定混乱、暴走、怯战和犹豫，5级每项基础概率28.9%，触发后持续本次行动。',
+        level: 'A', type: 2, target: 1, target_type: 'enemy', limit: 5, rate: 35, study: false, armies: [3],
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const [target] = self.getTarget(range, this.target);
+            if (!target) return false;
+            const manager = self.Manger;
+            const skillLevel = this.battleLevel ?? 10;
+            const baseChance = Math.round((20 + (skillLevel - 1) * 20 / 9) * 10) / 10;
+            const expiresRound = manager.Round + 3 + Number(target.LastActionRound === manager.Round);
+            manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            if (!target.tryQiqinDefense('控制', self) && applyNoRecover(target, expiresRound, self, this)) {
+                manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入围困，持续3回合', 1);
+            }
+            const tag = target.addHook('行动前', this.name, () => {
+                if (manager.Round >= expiresRound) {
+                    target.clearHook('行动前', tag);
+                    return;
+                }
+                const chance = self.getRealSkillRate(baseChance);
+                for (const [state, label] of [['confusion', '混乱'], ['rage', '暴走'], ['attackLimit', '怯战'], ['activeLimit', '犹豫']]) {
+                    if (!getRandomBool(chance) || target.State[state].rounds > 0) continue;
+                    const control = { rounds: 1, from: { hero: self, skill: this } };
+                    target.State[state] = control;
+                    if (target.State[state] !== control) continue;
+                    // 行动已开始，即使混乱跳过主动战法和普攻，各项控制也只占本次行动。
+                    target.StateFlag[state] = true;
+                    manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, `陷入${label}1回合（判定概率${chance}%）`, 1);
+                }
+            }, this, self, 'debuff');
+            return true;
+        }
+    },
+    {
+        id: 1167, name: '十面埋伏',
+        desc: '基础发动率40%。准备1回合，对距离5内的敌军全体发动策略攻击（5级基础伤害率93.9%，受谋略影响），并随机使其中1至2名存活敌军造成的所有伤害大幅降低，持续1回合。',
+        level: 'S', type: 2, target: 3, target_type: 'enemy', limit: 5, rate: 40, study: false, ready: true,
+        causesStrategyDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const skillLevel = this.battleLevel ?? 10;
+            const manager = self.Manger;
+            const baseRate = Math.round((65 + (skillLevel - 1) * 65 / 9) * 10) / 10;
+            const execute = () => {
+                const rate = clacSkillAdditionRate(baseRate, 1.375, self.Attrs.int, keepTwoDecimal);
+                const targets = self.getTarget(range, this.target);
+                for (const enemy of targets) {
+                    if (manager.Over || self.Arms <= 0) return;
+                    enemy.beHurt(self, { type: 2, rate }, this);
+                }
+                if (manager.Over || self.Arms <= 0) return;
+                // 原描述未给出降伤数值，按现有的大幅降伤效果取90%。
+                const reduction = 90;
+                const survivors = targets.filter(enemy => enemy.Arms > 0);
+                const count = Math.min(getRandomInt(1, 2), survivors.length);
+                for (let i = 0; i < count; i++) {
+                    const [enemy] = survivors.splice(getRandomInt(0, survivors.length - 1), 1);
+                    enemy.addState('attackDamageSub', reduction, 1, this, self);
+                    enemy.addState('inteDamageSub', reduction, 1, this, self);
+                }
+            };
+            if (!forced) return self.addReadySkill(this, 1, execute);
+            manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            execute();
+            return true;
+        }
+    },
+    {
+        id: 1166, name: '斩铁',
+        desc: '基础发动率25%。攻击距离3内的1名敌军，5级伤害率122.8%，并使目标混乱1回合。',
+        level: 'B', type: 2, target: 1, target_type: 'enemy', limit: 3, rate: 25, study: false, armies: [2, 3],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const [target] = self.getTarget(range, this.target);
+            if (!target) return false;
+            const skillLevel = this.battleLevel ?? 10;
+            const rate = Math.round((85 + (skillLevel - 1) * 85 / 9) * 10) / 10;
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            target.beHurt(self, { type: 1, rate }, this);
+            if (target.Arms > 0 && !target.isConfusion()) {
+                const confusion = { rounds: 1, from: { hero: self, skill: this } };
+                target.State.confusion = confusion;
+                if (target.State.confusion === confusion) {
+                    target.StateFlag.confusion = false;
+                    record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入混乱，持续1回合', 1);
+                }
+            }
+            return true;
+        }
+    },
+    {
         id: 1165, name: '陷阵营',
         desc: '战斗中自身全程洞察，免疫混乱、犹豫、怯战、暴走和挑衅。5级攻城属性提高28.9。',
         level: 'B', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false, armies: [3],
@@ -1758,12 +1896,14 @@ export const __SKILLS__ = [
     },
     {
         id: 1089, name: "一夫当关",
-        desc: "战斗开始后前2回合，援护友军全体，使自身受到攻击时的伤害降低50.0%（受防御属性影响），仅对自身处于前锋位置时生效",
+        desc: "战斗开始后前2回合，援护友军全体并降低自身受到的攻击伤害（5级基础减伤36.1%，10级50.0%，受防御影响），仅在前锋位置生效",
         level: "A", type: 1, target: 1, target_type: "self", limit: 3, rate: "--", study: true,
         callskill: function (self) {
-            if (self.blocksCommandEffect(this)) return;
+            if (self.Posname !== '前锋' || self.blocksCommandEffect(this)) return;
+            const skillLevel = this.battleLevel ?? 10;
+            const baseReduction = Math.round((25 + (skillLevel - 1) * 25 / 9) * 10) / 10;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
-            self.Storage.yifudangguan = { skill: this };
+            self.Storage.yifudangguan = { skill: this, damageReductionScale: baseReduction / 50 };
         }
     },
     {
