@@ -224,6 +224,25 @@ export function skillSupportsArmy(skill, army) {
 
 export const __SKILLS__ = [
     {
+        id: 1140, name: '匠心不竭',
+        desc: '敌军全体从第1、3、5回合起分别受到恐慌、燃烧、妖术影响，每回合开始时损失兵力，直至战斗结束。三种伤害率分别为34%、41%、44%，受谋略影响。伤害在指挥阶段确定，结算时仍受被动战法增减伤影响，并无视规避。',
+        level: 'A', type: 1, target: 3, target_type: 'enemy', limit: 6, rate: '--', study: false, armies: [2],
+        callskill(self) {
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
+            const waves = [
+                { kind: '恐慌', startRound: 1, baseRate: 34, growth: 0.10 },
+                { kind: '燃烧', startRound: 3, baseRate: 41, growth: 0.125 },
+                { kind: '妖术', startRound: 5, baseRate: 44, growth: 0.15 }
+            ];
+            for (const enemy of effectTargets(self, this.limit, this.target, 1, this)) {
+                for (const { kind, startRound, baseRate, growth } of waves) {
+                    const rate = keepTwoDecimal(baseRate + (self.Attrs.int - 80) * growth);
+                    enemy.scheduleCommandDamage(kind, self, this, rate, startRound);
+                }
+            }
+        }
+    },
+    {
         id: 1139, name: '定军山',
         desc: '使有效距离内敌军群体（2个目标）各自首个成功发动的主动或追击战法造成的伤害大幅降低。第4回合自身行动时，使我军攻击属性最高的单体下1次攻击类主动或追击战法基础发动率提高100.0%，并使其主动战法的首次伤害或首次普通攻击有40.0%几率选中敌军大营；黄忠发动时该几率提高至50.0%。',
         level: 'S', type: 1, target: 2, target_type: 'enemy', limit: 5, rate: '--', study: true,

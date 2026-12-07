@@ -570,5 +570,10 @@ export const __HEROS__ = [
         id: 1057, name: '田丰', camp: 5, star: 5, cost: 30, army: 3, limit: 2, skill: 1138,
         attrs: { atk: 59, def: 87, int: 95, spd: 92, des: 4 },
         attrs_grow: { atk: 0.68, def: 1.55, int: 2.23, spd: 1.52, des: 0.31 }
+    },
+    {
+        id: 1058, name: '黄月英', camp: 1, star: 5, cost: 25, army: 2, limit: 2, skill: 1140,
+        attrs: { atk: 33, def: 70, int: 94, spd: 29, des: 16 },
+        attrs_grow: { atk: 0.53, def: 1.13, int: 1.90, spd: 0.47, des: 1.81 }
     }
 ]

@@ -1382,6 +1382,7 @@ export class BattleHero {
     */
     beHurt(attacker, damageInfo, skill = null, num = null, record = false) {
         if(this.Manger.Over == true)return;
+        const commandSnapshot = num != null && damageInfo.commandSnapshot;
         if (!damageInfo.dingjunshanRedirected && skill?.type === 2 && [1, 2].includes(damageInfo.type)) {
             const chosen = attacker.resolveDingjunshanAim?.(this, '主动战法首次伤害') || this;
             if (chosen !== this) return chosen.beHurt(attacker, { ...damageInfo, dingjunshanRedirected: true }, skill, num, record);
@@ -1402,7 +1403,7 @@ export class BattleHero {
             this.Manger.Record.pushRecord(this, '的【铁壁营】免疫了首次受到的伤害', 1);
             return;
         }
-        if (attacker.Storage.martialCampIgnoreFirstCounter && [1, 2, 3, 4].includes(damageInfo.type)) {
+        if (!commandSnapshot && attacker.Storage.martialCampIgnoreFirstCounter && [1, 2, 3, 4].includes(damageInfo.type)) {
             damageInfo = { ...damageInfo, ignoreTroopCounter: true };
             attacker.Storage.martialCampIgnoreFirstCounter = false;
             attacker.Manger.Record.pushRecord(attacker, '的【尚武营】使首次攻击无视兵种相克', 1);
@@ -1423,13 +1424,13 @@ export class BattleHero {
                 attacker.Manger.Record.pushRecord(attacker, `的【奋髯·奋武】增伤累计${bonus}%，本次普攻无视规避`, 1);
             }
         }
-        if (attacker.Storage.shiwuIgnoreNextDamage) {
+        if (!commandSnapshot && attacker.Storage.shiwuIgnoreNextDamage) {
             damageInfo = { ...damageInfo, ignoreEvasion: true };
             attacker.Storage.shiwuIgnoreNextDamage = false;
             attacker.Manger.Record.pushRecord(attacker, '的【势无虚动】使本次伤害无视规避', 1);
         }
         if (!damageInfo.ignoreEvasion && this.tryQiqinDefense('伤害', attacker)) return;
-        if (this.Storage.panzhenEvasion?.round === this.Manger.Round) {
+        if (!commandSnapshot && this.Storage.panzhenEvasion?.round === this.Manger.Round) {
             this.Storage.panzhenEvasion = null;
             if (!damageInfo.ignoreEvasion && getRandomBool(100)) {
                 this.Manger.Record.pushRecord(this, '的【磐阵善守】规避了本次伤害', 1);
@@ -1473,7 +1474,7 @@ export class BattleHero {
         const jianzu = this.Storage.jianzuBudai;
         const reductionRate = jianzu ? this.getRealSkillRate(50) : 0;
         const reduceThisHit = jianzu && getRandomBool(reductionRate);
-        const jishiCharges = this.Storage.xinghanJishiCharges || [];
+        const jishiCharges = commandSnapshot ? [] : this.Storage.xinghanJishiCharges || [];
         const jishiReduction = jishiCharges.reduce((sum, charge) => sum + charge.value, 0);
         const jishiReductions = Object.entries(jishiCharges.reduce((groups, charge) => {
             const name = { canghai: '沧海', qianjun: '千钧', dalu: '大橹' }[charge.source?.Treasure?.id] || '星汉';
@@ -1487,7 +1488,7 @@ export class BattleHero {
         const weishiReduction = ['xinghan', 'canghai', 'qianjun', 'dalu'].includes(this.Treasure?.id) && this.Treasure.forge === 'weishi' &&
             attacker.Cost < this.Cost ? this.Treasure.forgeValue : 0;
         const xinghanDynamicReduction = jishiReduction + buquReduction + weishiReduction;
-        const taieFirstReduction = this.Treasure?.id === 'taie' && this.Manger.Round >= 1 &&
+        const taieFirstReduction = !commandSnapshot && this.Treasure?.id === 'taie' && this.Manger.Round >= 1 &&
             this.Storage.taieFirstDamageRound !== this.Manger.Round ? 20 : 0;
         const panzhen = this.Storage.panzhenProtection;
         const panzhenKind = damageInfo.type === 1 ? 'attackUsed' : damageInfo.type === 2 ? 'strategyUsed' : null;
@@ -1499,19 +1500,20 @@ export class BattleHero {
         const wenfaSource = damageInfo.type === 2 ? this.State.wenfaSource : null;
         const danqi = attacker.Storage.danqiDamageReduction;
         const danqiReduction = danqi?.round === this.Manger.Round ? danqi : null;
-        const qizheng = [2, 4].includes(damageInfo.type) ? this.Storage.fulongQizheng : null;
+        const qizheng = !commandSnapshot && [2, 4].includes(damageInfo.type) ? this.Storage.fulongQizheng : null;
         const hitModifiers = [];
+        const passiveHitModifiers = commandSnapshot ? [] : hitModifiers;
         if (qizheng) {
             hitModifiers.push({ name: '伏龙军·奇正', value: FULONG_CAVALRY.strategyDamageBonus, hero: qizheng.source });
         }
         if (this.CommandImmune) hitModifiers.push({ name: '象兵·野性', value: -10 });
         if (this.Storage.duanshouReduction) {
-            hitModifiers.push({ name: '断首何怒', value: -this.Storage.duanshouReduction });
+            passiveHitModifiers.push({ name: '断首何怒', value: -this.Storage.duanshouReduction });
         }
         const duanshou = (damageInfo.type === 1 || damageInfo.type === 2) && attacker.Storage.duanshouNextAttack;
-        if (duanshou) hitModifiers.push({ name: '断首何怒', value: -duanshou.value, hero: duanshou.source });
+        if (duanshou) passiveHitModifiers.push({ name: '断首何怒', value: -duanshou.value, hero: duanshou.source });
         const physicalDamage = damageInfo.type === 1 || damageInfo.type === 3;
-        const whiteCloakHit = this.InfantryType === WHITE_CLOAK_INFANTRY.id && this.Manger.Round >= 1 &&
+        const whiteCloakHit = !commandSnapshot && this.InfantryType === WHITE_CLOAK_INFANTRY.id && this.Manger.Round >= 1 &&
             [1, 2, 3, 4].includes(damageInfo.type);
         const firstWhiteCloakHit = whiteCloakHit && !this.Storage.whiteCloakFirstHitTaken;
         if (whiteCloakHit && this.Manger.Round <= WHITE_CLOAK_INFANTRY.firstActionRounds) {
@@ -1520,10 +1522,10 @@ export class BattleHero {
         if (firstWhiteCloakHit) hitModifiers.push(WHITE_CLOAK_INFANTRY.ambushReduction);
         const baizhan = this.Storage.baizhanWuqie;
         if (baizhan?.stacks && [1, 2, 3, 4].includes(damageInfo.type)) {
-            hitModifiers.push({ name: baizhan.name, value: -baizhan.stacks * baizhan.reductionPerStack });
+            passiveHitModifiers.push({ name: baizhan.name, value: -baizhan.stacks * baizhan.reductionPerStack });
         }
         const bingwu = this.Storage.bingwuReduction;
-        if (bingwu && [1, 2, 3, 4].includes(damageInfo.type)) hitModifiers.push(bingwu);
+        if (bingwu && [1, 2, 3, 4].includes(damageInfo.type)) passiveHitModifiers.push(bingwu);
         const resolvedInfo = { ...damageInfo, ...(reduceThisHit ? { jianzuReduction: true } : {}),
             treasureJishiReductions: jishiReductions, xinghanBuquReduction: buquReduction,
             xinghanWeishiReduction: weishiReduction, taieFirstReduction, panzhenReduction, jixianReduction,
@@ -1550,7 +1552,12 @@ export class BattleHero {
         let realDamage = 0;
         let damage;
         let wenfaAppliedToSnapshot = false;
-        if (num != null) {
+        if (commandSnapshot) {
+            if (reduceThisHit) passiveHitModifiers.push({ name: '健卒不殆', value: -50 });
+            const result = this.resolveCommandDamageSnapshot(attacker, damageInfo, passiveHitModifiers);
+            damage = result.damage;
+            resolvedInfo.damageModifiers = result.damageModifiers;
+        } else if (num != null) {
             damage = num;
             if ((reduceThisHit || applyQiqinToSnapshot || applyTaoyuanToSnapshot || xinghanDynamicReduction || taieFirstReduction || panzhenReduction || jixianReduction) && [1, 2, 3, 4].includes(damageInfo.type)) {
                 // 指挥和持续伤害可能预先算好数值；只折减非兵力基础部分。
@@ -1599,7 +1606,7 @@ export class BattleHero {
 
         // 命中时才生效的增减伤使用快照的兵力基础伤害和增减伤区。
         const snapshotWenfa = num != null && !wenfaAppliedToSnapshot ? wenfaSource : null;
-        if (num != null && (shengbingBonus || snapshotWenfa || danqiReduction || hitModifiers.length) && [1, 2, 3, 4].includes(damageInfo.type)) {
+        if (!commandSnapshot && num != null && (shengbingBonus || snapshotWenfa || danqiReduction || hitModifiers.length) && [1, 2, 3, 4].includes(damageInfo.type)) {
             const modifiers = resolvedInfo.damageModifiers;
             const floor = modifiers.entries.find(entry => entry.name === '增减伤下限')?.value || 0;
             const before = 100 + modifiers.total;
@@ -1624,7 +1631,7 @@ export class BattleHero {
         if (attacker.Storage.cijianRepeat?.skill === skill ||
             (weiyuRepeat && weiyuRepeat.skill === attacker.getDamageSourceSkill(skill))) damage = Math.floor(damage * 0.5);
         const biruiIndex = this.Storage.xpLuxunBirui?.findIndex(layer => layer.source?.BattleCamp === this.BattleCamp) ?? -1;
-        if (biruiIndex >= 0 && damage > 0) {
+        if (!commandSnapshot && biruiIndex >= 0 && damage > 0) {
             const [layer] = this.Storage.xpLuxunBirui.splice(biruiIndex, 1);
             damage = Math.max(0, Math.round(damage * (1 - layer.reduction / 100)));
             this.Manger.Record.pushRecord(this, `的【疲兵沮意】避锐使本次伤害降低${layer.reduction}%（剩余${this.Storage.xpLuxunBirui.length}层）`, 1);
@@ -1638,7 +1645,7 @@ export class BattleHero {
         }
         damage = this.absorbYuxiDamage(damage);
         // 同心分担以本次结算后的实际伤害为基数，不再经过各分担者的增减伤计算。
-        const sharedAllies = this.Storage.maliangSharedRound === this.Manger.Round
+        const sharedAllies = !commandSnapshot && this.Storage.maliangSharedRound === this.Manger.Round
             ? (this.BattleCamp === 'blue' ? this.Manger.BlueTeam.hero : this.Manger.RedTeam.hero)
                 .filter(hero => hero !== this && hero.Arms > 0 && hero.Storage.maliangSharedRound === this.Manger.Round)
             : [];
@@ -1676,7 +1683,7 @@ export class BattleHero {
             if (ally.Posname === '大营' && ally.Arms <= 0) this.Manger.Over = true;
             ally.callHook('实际受伤后', loss, null, attacker);
         }
-        if (realDamage > 0 && attacker.InfantryTraits?.includes('strategy') &&
+        if (!commandSnapshot && realDamage > 0 && attacker.InfantryTraits?.includes('strategy') &&
             [2, 4].includes(damageInfo.type) && attacker.Manger.Round >= 3 &&
             attacker.Storage.wentaoUsedRound !== attacker.Manger.Round) {
             attacker.Storage.wentaoUsedRound = attacker.Manger.Round;
@@ -1879,7 +1886,64 @@ export class BattleHero {
         return true;
     }
 
+    scheduleCommandDamage(kind, source, skill, rate, startRound) {
+        // 保存施放时的兵力、谋略和非被动增减伤。被动效果在实际受伤时合入。
+        const info = { type: 4, kind, rate, commandSnapshot: true, ignoreEvasion: true };
+        const damage = clacInte2Damage(source, this, info, skill);
+        (this.Storage.scheduledCommandDamage ||= []).push({ source, skill, info, damage, startRound });
+    }
+
+    resolveCommandDamageSnapshot(attacker, info, passiveHitModifiers) {
+        const { total, entries: frozenEntries } = info.damageModifiers;
+        const entries = frozenEntries.filter(entry => entry.name !== '增减伤下限');
+        const passiveEntries = passiveHitModifiers.map(({ name, value, hero }) =>
+            ({ name, value, hero: hero?.Name ?? this.Name }));
+        for (const [hero, key, sign] of [
+            [attacker, 'inteDamageAdd', 1], [attacker, 'inteDamageSub', -1],
+            [this, 'beInteDamageAdd', 1], [this, 'beInteDamageSub', -1]
+        ]) {
+            const state = hero.getState(key, 4, true);
+            if (state) passiveEntries.push({ name: state.from.name, value: sign * state.value, hero: state.hero.Name });
+        }
+        for (const [hero, sign] of [[attacker, 1], [this, -1]]) {
+            for (const { stacks, perStack, source } of hero.Storage.rusuTongchou || []) {
+                passiveEntries.push({ name: '同仇敌忾', value: sign * stacks * perStack, hero: source.Name });
+            }
+        }
+        // 从下限前的快照值开始，加入被动效果后再应用下限。
+        const oldFloor = frozenEntries.find(entry => entry.name === '增减伤下限')?.value ?? 0;
+        const percent = 100 + total - oldFloor + passiveEntries.reduce((sum, entry) => sum + entry.value, 0);
+        const adjusted = Math.max(10, percent);
+        entries.push(...passiveEntries);
+        if (adjusted > percent) entries.push({ name: '增减伤下限', value: adjusted - percent, hero: '' });
+        return {
+            damage: Math.round(info.troopBaseDamage + info.strategyDamageBeforeModifiers * adjusted / 100),
+            damageModifiers: { total: keepTwoDecimal(adjusted - 100), entries }
+        };
+    }
+
+    activateScheduledCommandDamage() {
+        const pending = this.Storage.scheduledCommandDamage;
+        for (const effect of pending) {
+            if (effect.startRound !== this.Manger.Round) continue;
+            const { source, skill, info, damage } = effect;
+            const kind = info.kind;
+            const key = `指挥·${kind}`;
+            if (this.State.continuousDamage[key]?.damage > damage) continue;
+            this.State.continuousDamage[key] = {
+                source, skill, kind, rate: info.rate, damage, snapshot: info,
+                onPursuit: false, appliedRound: this.Manger.Round - 1, expiresRound: Infinity
+            };
+            this.Manger.Record.pushRecord(this, `受到【${skill.name}】的${kind}效果，持续至战斗结束`, 1);
+            this.callHook('被施加持续伤害时', skill, source, damage, info, kind);
+        }
+        this.Storage.scheduledCommandDamage = pending.filter(effect => effect.startRound > this.Manger.Round);
+    }
+
     triggerContinuousDamage(onPursuit = false, actionStart = false) {
+        if (!onPursuit && !actionStart && this.Arms > 0 && this.Storage.scheduledCommandDamage?.length) {
+            this.activateScheduledCommandDamage();
+        }
         for (const [kind, effect] of Object.entries(this.State.continuousDamage)) {
             if (effect.expiresRound < this.Manger.Round) {
                 delete this.State.continuousDamage[kind];
@@ -1891,13 +1955,13 @@ export class BattleHero {
             const bonus = kind === '疲兵沮意燃烧' ? (this.Storage.xpLuxunBurnBonus?.[effect.source.Id] || 0) : 0;
             this.beHurtByNum(
                 effect.source,
-                { type: 4, rate: effect.rate + bonus, kind: effect.kind,
+                effect.snapshot ?? { type: 4, rate: effect.rate + bonus, kind: effect.kind,
                     ...(kind === '疲兵沮意燃烧' ? {} : { damageModifiers: effect.damageModifiers,
                         troopBaseDamage: effect.troopBaseDamage, chijieSnapshotRound: effect.chijieSnapshotRound }) },
                 effect.skill,
                 kind === '疲兵沮意燃烧' ? null : effect.damage,
                 (realDamage) => this.Manger.Record.pushRecord(this,
-                    `受到【${effect.skill?.name || kind}】的${kind}效果，损失 ${realDamage} 兵力(${this.Arms})`, 1)
+                    `受到【${effect.skill?.name || kind}】的${effect.kind ?? kind}效果，损失 ${realDamage} 兵力(${this.Arms})`, 1)
             );
             if (kind === '疲兵沮意燃烧') {
                 this.Storage.xpLuxunBurnBonus ||= {};

@@ -95,13 +95,15 @@ export const clacInte2Damage = (attacker, target, damageInfo, skill) => {
     armsDamage = armsDamage * (1 / 3);
     damageInfo.troopBaseDamage = armsDamage;
     //策略基础伤害
-    let basicDamage = attacker.Attrs.int * 0.25 * damageAddition * inteEffect;
+    const basicDamage = attacker.Attrs.int * 0.25 * damageAddition * inteEffect;
     //主要伤害
-    let mainDamage = (((300 * attacker.Arms) / (3500 + attacker.Arms)) * (DamageRate / 100) * damageAddition) * inteEffect;
+    const mainDamage = (300 * attacker.Arms / (3500 + attacker.Arms)) * (DamageRate / 100) * damageAddition * inteEffect;
+    if (damageInfo.commandSnapshot) damageInfo.strategyDamageBeforeModifiers = (basicDamage + mainDamage) / damageAddition;
 
-    console.log(attacker.Name, "兵力基础伤害:", armsDamage, "兵力:", attacker.Arms, "策略基础伤害:", basicDamage, "主要伤害:", mainDamage, "总伤害:", Math.round(armsDamage + basicDamage + mainDamage));
+    const damage = Math.round(armsDamage + basicDamage + mainDamage);
+    console.log(attacker.Name, "兵力基础伤害:", armsDamage, "兵力:", attacker.Arms, "策略基础伤害:", basicDamage, "主要伤害:", mainDamage, "总伤害:", damage);
 
-    return Math.round(armsDamage + basicDamage + mainDamage);
+    return damage;
 }
 
 // 计算受属性影响的战法的倍率
@@ -154,13 +156,14 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     };
     const addStateEntries = (hero, name, sign) => {
         for (const state of Object.values(hero.State?.[name] || {})) {
-            if (!state || !Number.isFinite(state.value)) continue;
+            if (!state || !Number.isFinite(state.value) || (damageInfo.commandSnapshot && state.from?.type === 4)) continue;
             entries.push({ name: state.from?.name || stateLabels[name] || name,
                 hero: state.hero?.Name || hero.Name, value: sign * state.value });
         }
     };
     const add = (hero, name, sign) => {
-        value += sign * hero.getDamageStateValue(name);
+        const passive = damageInfo.commandSnapshot ? hero.getState(name, 4) : 0;
+        value += sign * (hero.getDamageStateValue(name) - passive);
         addStateEntries(hero, name, sign);
     };
     const special = (name, amount, hero = attacker) => {
@@ -180,7 +183,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     if (target.Storage.huoshaoLianyingBonus && (type === 4 ||
         (type === 2 && (damageInfo.kind === '火攻' || /火攻|火辎|火势风威/.test(skill?.name || '')))))
         special('火烧连营', target.Storage.huoshaoLianyingBonus, target);
-    if ([1, 2, 3, 4].includes(type)) {
+    if (!damageInfo.commandSnapshot && [1, 2, 3, 4].includes(type)) {
         for (const effect of attacker.Storage.rusuTongchou || [])
             special('同仇敌忾', effect.stacks * effect.perStack, effect.source);
         for (const effect of target.Storage.rusuTongchou || [])
