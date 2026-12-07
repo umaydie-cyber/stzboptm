@@ -224,6 +224,77 @@ export function skillSupportsArmy(skill, army) {
 
 export const __SKILLS__ = [
     {
+        id: 1139, name: '定军山',
+        desc: '使有效距离内敌军群体（2个目标）各自首个成功发动的主动或追击战法造成的伤害大幅降低。第4回合自身行动时，使我军攻击属性最高的单体下1次攻击类主动或追击战法基础发动率提高100.0%，并使其主动战法的首次伤害或首次普通攻击有40.0%几率选中敌军大营；黄忠发动时该几率提高至50.0%。',
+        level: 'S', type: 1, target: 2, target_type: 'enemy', limit: 5, rate: '--', study: true,
+        callskill(self) {
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const enemy of effectTargets(self, this.limit, this.target, 1, this)) {
+                const effect = { source: self, skill: this, pending: true, selectedSkill: null };
+                enemy.Storage.dingjunshanFirstSkill = effect;
+                const tag = enemy.addHook('战法成功发动后', '定军山首次战法结束', skill => {
+                    if (!effect.pending || ![2, 3].includes(skill?.type) ||
+                        enemy.IN_READY_SKILL.some(entry => entry?.from === skill)) return;
+                    effect.pending = false;
+                    enemy.clearHook('战法成功发动后', tag);
+                    manager.Record.pushRecord(enemy, `的【${skill.name}】消耗了【定军山】首次战法减伤`, 1);
+                }, this, self, 'debuff', true, () => { effect.pending = false; });
+                manager.Record.pushRecord(enemy, '受到【定军山】：首次主动或追击战法伤害大幅降低', 1);
+            }
+            self.addHook('行动时', '定军山第四回合增益', () => {
+                if (manager.Round !== 4 || self.Storage.dingjunshanGranted) return;
+                self.Storage.dingjunshanGranted = true;
+                const allies = effectTargets(self, this.limit, Infinity, 2, this);
+                const ally = allies.sort((a, b) => b.Attrs.atk - a.Attrs.atk)[0];
+                if (!ally) return;
+                ally.Storage.dingjunshanRate = { source: self, skill: this, value: 100 };
+                ally.Storage.dingjunshanAim = { source: self, skill: this, chance: self.Name === '黄忠' ? 50 : 40 };
+                manager.Record.pushRecord(ally,
+                    `获得【定军山】：下1次攻击类主动或追击战法基础发动率+100%，首次主动战法伤害或普通攻击有${ally.Storage.dingjunshanAim.chance}%几率选中敌军大营`, 1);
+            }, this, self);
+        }
+    },
+    {
+        id: 1138, name: '尽言直谏',
+        desc: '自身每回合行动时，随机令友军全体的2个主动战法在下次行动阶段发动率提高10.0%，造成的伤害提高30.0%；若持续期间任一受益战法发动，下次行动可选择3个主动战法。发动率加成与基础发动率相加后受士气影响。',
+        level: 'S', type: 1, target: 2, target_type: 'friend', limit: 3, rate: '--', study: false,
+        callskill(self) {
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
+            const sourceSkill = this;
+            self.addHook('行动时', '尽言直谏选择战法', () => {
+                const choices = [];
+                for (const ally of effectTargets(self, sourceSkill.limit, Infinity, 3, sourceSkill)) {
+                    for (const id of ally.SkillsOrder) {
+                        const skill = ally.Skills[id];
+                        if (skill?.type === 2) choices.push({ ally, skill });
+                    }
+                }
+                const count = self.Storage.tianfengNextPick ? 3 : 2;
+                self.Storage.tianfengNextPick = false;
+                for (let i = 0; i < count && choices.length; i++) {
+                    const index = getRandomInt(0, choices.length - 1);
+                    const { ally, skill } = choices.splice(index, 1)[0];
+                    (ally.Storage.tianfengPending ||= []).push({ source: self, skillId: skill.id });
+                    self.Manger.Record.pushRecord(ally, `的【${skill.name}】获得【尽言直谏】：下次行动基础发动率+10%，造成的伤害+30%`, 1);
+                }
+            }, sourceSkill, self);
+            for (const ally of effectTargets(self, this.limit, Infinity, 3, this)) {
+                ally.addHook('行动时', '尽言直谏加成生效', () => {
+                    ally.Storage.tianfengActive = (ally.Storage.tianfengPending || []).map(entry => ({ ...entry, round: ally.Manger.Round }));
+                    ally.Storage.tianfengPending = [];
+                }, this, self);
+                ally.addHook('战法成功发动后', '尽言直谏发动反馈', skill => {
+                    if (skill?.type !== 2 || ally.IN_READY_SKILL.some(entry => entry?.from === skill)) return;
+                    for (const bonus of ally.Storage.tianfengActive || []) {
+                        if (bonus.round !== ally.Manger.Round || bonus.skillId !== skill.id) continue;
+                        bonus.source.Storage.tianfengNextPick = true;
+                    }
+                }, this, self);
+            }
+        }
+    },
+    {
         id: 1136, name: '定极×5',
         desc: '战斗开始前3回合，我军全体每回合各有92%几率进入分兵状态，普通攻击后对附近敌军造成伤害（伤害率50%）。',
         level: 'S', type: 1, target: 3, target_type: 'team', limit: 2, rate: '--', study: true,

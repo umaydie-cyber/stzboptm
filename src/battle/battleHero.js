@@ -24,6 +24,14 @@ function pickRandomTargets(candidates, count) {
     return candidates;
 }
 
+function isAttackClassSkill(skill) {
+    if (![2, 3].includes(skill?.type)) return false;
+    if (skill.causesAttackDamage) return true;
+    if (skill.causesStrategyDamage) return false;
+    const description = (skill.desc || '').replaceAll('策略攻击', '策略伤害');
+    return /(?:发动|造成).{0,12}攻击|攻击伤害|猛攻/.test(description);
+}
+
 export class BattleHero {
     /*
         args: 
@@ -681,6 +689,36 @@ export class BattleHero {
         }
     }
 
+    getTianfengBonus(skill) {
+        return this.Storage.tianfengActive?.find(bonus =>
+            bonus.round === this.Manger.Round && bonus.skillId === skill?.id);
+    }
+
+    getDingjunshanRateBonus(skill) {
+        return this.Storage.dingjunshanRate && isAttackClassSkill(skill)
+            ? this.Storage.dingjunshanRate.value : 0;
+    }
+
+    consumeDingjunshanRate(skill, baseRate = skill.rate) {
+        const bonus = this.getDingjunshanRateBonus(skill);
+        if (!bonus) return;
+        delete this.Storage.dingjunshanRate;
+        this.Manger.Record.pushRecord(this,
+            `的【定军山】使【${skill.name}】基础发动率提升至${baseRate + bonus}%，士气修正后为${this.getRealSkillRate(baseRate + bonus)}%`, 1);
+    }
+
+    resolveDingjunshanAim(target, kind) {
+        const aim = this.Storage.dingjunshanAim;
+        if (!aim || !target) return target;
+        delete this.Storage.dingjunshanAim;
+        const enemies = this.BattleCamp === 'blue' ? this.Manger.RedTeam.hero : this.Manger.BlueTeam.hero;
+        const camp = enemies[0];
+        const hit = camp?.Arms > 0 && getRandomBool(aim.chance);
+        this.Manger.Record.pushRecord(this,
+            `的【定军山】${kind}选中敌军大营判定（${aim.chance}%）：${hit ? '成功' : '失败'}`, 1);
+        return hit ? camp : target;
+    }
+
     callSubSkill(parent, skill, range) {
         // 保留子战法的战报来源，只在这次结算中记录其所属战法。
         const previous = this.Storage.activeSubSkill;
@@ -720,7 +758,9 @@ export class BattleHero {
                     console.log(this.RATE_VAL);
                     const lingwuBonus = this.Storage.lingwukongxuanRateRound === this.Manger.Round &&
                         /伤害率|造成.*伤害|发动.*攻击/.test(skill.desc || '') ? 10 : 0;
-                    let currentRate = this.getRealSkillRate(skill.rate + lingwuBonus) + (this.RATE_VAL[skill.id] ? this.RATE_VAL[skill.id].value : 0);
+                    const tianfengBonus = this.getTianfengBonus(skill) ? 10 : 0;
+                    const dingjunshanBonus = this.getDingjunshanRateBonus(skill);
+                    let currentRate = this.getRealSkillRate(skill.rate + lingwuBonus + tianfengBonus + dingjunshanBonus) + (this.RATE_VAL[skill.id] ? this.RATE_VAL[skill.id].value : 0);
                     currentRate += this.getTreasureMainRateBonus(skill);
                     console.log(this.canAddReadySkill(skill));
                     if (this.canAddReadySkill(skill)) {
@@ -750,6 +790,8 @@ export class BattleHero {
                         const rateDetail = rateTreasureName && treasureBonus
                             ? `（基础${skill.rate}%，士气修正${moraleBonus >= 0 ? '+' : ''}${moraleBonus}%，${rateTreasureName}+${treasureBonus}%）` : '';
                         if (lingwuBonus) this.Manger.Record.pushRecord(this, `的【令无空悬】使【${skill.name}】基础发动率提升至${skill.rate + lingwuBonus}%，士气修正后为${this.getRealSkillRate(skill.rate + lingwuBonus)}%`, 1);
+                        if (tianfengBonus) this.Manger.Record.pushRecord(this, `的【尽言直谏】使【${skill.name}】基础发动率提升至${skill.rate + lingwuBonus + tianfengBonus}%，士气修正后为${this.getRealSkillRate(skill.rate + lingwuBonus + tianfengBonus)}%`, 1);
+                        if (dingjunshanBonus) this.consumeDingjunshanRate(skill, skill.rate + lingwuBonus + tianfengBonus);
                         this.Manger.Record.pushRecord(this, `的【${skill.name}】发动率为${currentRate}%${rateDetail}`)
                         this.Storage.weiyuBuff?.strategyDamageSkills?.delete(skill);
                         const firstMainCast = this.Treasure?.id === 'tianwen' && e === this.Skill && !this.Storage.tianwenFirstMainUsed
@@ -797,7 +839,8 @@ export class BattleHero {
                 const mainBonus = this.getTreasureMainRateBonus(skill);
                 const huxiaoBase = this.Treasure?.id === 'shanjun' && this.Storage.shanjunHuxiaoRound === this.Manger.Round
                     ? this.Storage.shanjunHuxiaoRate : 0;
-                const moraleRate = this.getRealSkillRate(skill.rate + huxiaoBase);
+                const dingjunshanBonus = this.getDingjunshanRateBonus(skill);
+                const moraleRate = this.getRealSkillRate(skill.rate + huxiaoBase + dingjunshanBonus);
                 if (huxiaoBase) {
                     const normalRate = this.getRealSkillRate(skill.rate);
                     this.Manger.Record.pushRecord(this, `的【${skill.name}】发动率为${moraleRate + mainBonus + treasureRate}%（基础${skill.rate}%，山君·虎啸+${huxiaoBase}%受士气修正后增加${moraleRate - normalRate}%，士气总修正${moraleRate - skill.rate - huxiaoBase >= 0 ? '+' : ''}${moraleRate - skill.rate - huxiaoBase}%${treasureRate ? `，山君·奔袭+${treasureRate}%` : ''}）`, 1);
@@ -808,6 +851,7 @@ export class BattleHero {
                     const name = { youpiao: '游飘·筹算', xushibishou: '徐氏匕首·筹算', chengying: '承影·筹算', jingyangwanren: '旌阳万仞·筹算', xuanyi: '悬翳·筹算', kunwu: '锟铻·筹算', minghong: '铭鸿·筹算', tianwen: '天问·机敏', qianjun: '千钧·机敏', dalu: '大橹·机敏', taie: '泰阿·机敏', dajiang: '大将·机敏', renfeng: '仁风·机敏', bolang: '博浪·机敏', bieming: '别鸣·机敏' }[this.Treasure.id];
                     this.Manger.Record.pushRecord(this, `的【${skill.name}】发动率为${this.getRealSkillRate(skill.rate) + mainBonus}%（基础${skill.rate}%，士气修正${moraleBonus >= 0 ? '+' : ''}${moraleBonus}%，${name}+${mainBonus}%）`, 1);
                 }
+                if (dingjunshanBonus && (target.Arms != 0 || skill.randomTargets)) this.consumeDingjunshanRate(skill, skill.rate + huxiaoBase);
                 if ((target.Arms != 0 || skill.randomTargets) && getRandomBool(moraleRate + mainBonus + treasureRate)) {
                     const stacks = this.Storage.shiwuStacks || 0;
                     if (stacks) {
@@ -997,6 +1041,7 @@ export class BattleHero {
 
     //普通攻击
     basicAttack(target) {
+        target = this.resolveDingjunshanAim(target, '首次普通攻击');
         target = this.resolveBasicAttackGuard(target);
         const scatter = this.BowTraits.includes('scatter') && !this.Storage.bowScatterUsed;
         const scatterTargets = scatter ? this.getAdjacentEnemyTargets(target) : [];
@@ -1337,6 +1382,10 @@ export class BattleHero {
     */
     beHurt(attacker, damageInfo, skill = null, num = null, record = false) {
         if(this.Manger.Over == true)return;
+        if (!damageInfo.dingjunshanRedirected && skill?.type === 2 && [1, 2].includes(damageInfo.type)) {
+            const chosen = attacker.resolveDingjunshanAim?.(this, '主动战法首次伤害') || this;
+            if (chosen !== this) return chosen.beHurt(attacker, { ...damageInfo, dingjunshanRedirected: true }, skill, num, record);
+        }
         if (this.blocksCommandEffect(skill)) return;
         if (damageInfo.type === 1 && this.Manger.Round >= 1 && this.Manger.Round <= 3 &&
             attacker.BattleCamp !== this.BattleCamp && !damageInfo.dianweiRedirected) {

@@ -167,6 +167,11 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         value += amount;
         entries.push({ name, hero: hero.Name, value: amount });
     };
+    const dingjunshan = attacker.Storage.dingjunshanFirstSkill;
+    if (dingjunshan?.pending && [2, 3].includes(skill?.type)) {
+        dingjunshan.selectedSkill ||= skill;
+        if (dingjunshan.selectedSkill === skill) special('定军山', -9999, dingjunshan.source);
+    }
     const simayan = target.Storage.simayanReduction;
     if (simayan && target.Manger.Round >= 1 && target.Manger.Round <= 8 && [1, 2, 3, 4].includes(type))
         special('谋议宏图', -simayan.value * (9 - target.Manger.Round) / 8, simayan.source);
@@ -285,6 +290,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     if (skill && skill.type == 2){
         if (damageInfo.shengbingBonus && [1, 2, 4].includes(type)) special('胜兵求战', damageInfo.shengbingBonus);
         if ([1, 2].includes(type) && attacker.Storage.lingwukongxuanStacks) special('令无空悬', attacker.Storage.lingwukongxuanStacks * 30, attacker);
+        if (attacker.getTianfengBonus?.(skill)) special('尽言直谏', 30, attacker);
         add(attacker, "activeDamageAdd", 1);
         add(attacker, "activeDamageSub", -1);
         add(target, "beActiveDamageAdd", 1);
