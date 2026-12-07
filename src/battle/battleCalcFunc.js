@@ -570,6 +570,8 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     const qiqin = attacker.Storage.qiqinAllDamageSub;
     if (!damageInfo.ignoreQiqin && qiqin?.round === attacker.Manger.Round) special('七擒七纵', -qiqin.value, qiqin.source);
     if (damageInfo.jianzuReduction) special('健卒不殆', -50, target);
+    const heyi = attacker.Storage.heyiBasicAttackReduction;
+    if (type === 1 && damageInfo.isBasicAttack && heyi && heyi.round === attacker.Manger.Round) special('鹤翼', -20, heyi.source);
     if (type === 1 && damageInfo.isBasicAttack && !damageInfo.isSplitAttack && attacker.Storage.henge) special('横轭', 50);
     for (const effect of attacker.Storage.biruiZhiqiReductions || []) {
         if (effect.stacks > 0) special('避锐治气', -effect.stacks * 10, effect.source);

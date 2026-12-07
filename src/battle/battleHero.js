@@ -279,6 +279,11 @@ export class BattleHero {
                     this.Manger.Record.pushRecord(this, '的【单骑救主】免疫怯战', 1);
                     return true;
                 }
+                if (this.Manger.Round <= this.Storage.qingxiaInsightUntil && value?.rounds > 0 &&
+                    ['confusion', 'activeLimit', 'attackLimit', 'rage', 'taunt'].includes(name)) {
+                    this.Manger.Record.pushRecord(this, '的【轻侠妄为】洞察免疫控制', 1);
+                    return true;
+                }
                 if (['confusion', 'rage', 'attackLimit', 'activeLimit', 'taunt'].includes(name) && value?.rounds > 0 &&
                     this.tryChengyuDebuff('defense', value.from?.hero)) return true;
                 if (['confusion', 'rage', 'attackLimit', 'taunt'].includes(name) && value?.rounds > 0 &&
@@ -626,7 +631,8 @@ export class BattleHero {
         const battleLevel = this.LandGuard?.skillLevel;
         const withBattleSettings = (skill, range) => {
             if (!skill || (!range && !battleLevel)) return skill;
-            return { ...skill, limit: skill.limit + range, ...(battleLevel && { battleLevel }) };
+            const rate = battleLevel && skill.rateAtLevel ? skill.rateAtLevel(battleLevel) : skill.rate;
+            return { ...skill, rate, limit: skill.limit + range, ...(battleLevel && { battleLevel }) };
         };
         const cavalryRange = this.CavalryType === 'archer' ? 1 : 0;
         const mainRange = cavalryRange + (this.Treasure?.id === 'tengshe' && mainSkill?.type === 2 ? 1 : 0);

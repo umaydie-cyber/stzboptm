@@ -611,5 +611,23 @@ export const __HEROS__ = [
         attrs: { atk: 88, def: 81, int: 68, spd: 55, des: 7 },
         attrs_grow: { atk: 1.39, def: 1.28, int: 0.71, spd: 0.80, des: 0.50 },
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1146, 0] }
+    },
+    {
+        id: 1065, name: '甘宁', camp: 3, star: 4, cost: 30, army: 1, limit: 3, skill: 1152,
+        attrs: { atk: 96, def: 75, int: 71, spd: 47, des: 11 },
+        attrs_grow: { atk: 1.26, def: 0.98, int: 0.74, spd: 0.62, des: 0.78 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1146, 0] }
+    },
+    {
+        id: 1066, name: '大乔', camp: 3, star: 4, cost: 20, army: 1, limit: 3, skill: 1153,
+        attrs: { atk: 57, def: 75, int: 82, spd: 54, des: 11 },
+        attrs_grow: { atk: 0.64, def: 0.84, int: 1.01, spd: 0.60, des: 0.66 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1053, 0] }
+    },
+    {
+        id: 1067, name: '刘表', camp: 4, star: 4, cost: 25, army: 1, limit: 4, skill: 1154,
+        attrs: { atk: 75, def: 70, int: 80, spd: 56, des: 9 },
+        attrs_grow: { atk: 0.81, def: 0.76, int: 0.87, spd: 0.61, des: 0.47 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1155, 0] }
     }
 ]
