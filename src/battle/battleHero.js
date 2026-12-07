@@ -1538,6 +1538,13 @@ export class BattleHero {
         const duanshou = (damageInfo.type === 1 || damageInfo.type === 2) && attacker.Storage.duanshouNextAttack;
         if (duanshou) passiveHitModifiers.push({ name: '断首何怒', value: -duanshou.value, hero: duanshou.source });
         const physicalDamage = damageInfo.type === 1 || damageInfo.type === 3;
+        const zhanshang = this.Storage.zhanshangWuwei;
+        if (zhanshang && physicalDamage) {
+            const reduced = getRandomBool(30);
+            if (reduced) passiveHitModifiers.push({ name: zhanshang.skill.name, value: -zhanshang.reduction });
+            this.Manger.Record.pushRecord(this,
+                `的【${zhanshang.skill.name}】减伤判定（30%）：${reduced ? `成功，本次伤害降低${zhanshang.reduction}%` : '未触发'}`, 1);
+        }
         const whiteCloakHit = !commandSnapshot && this.InfantryType === WHITE_CLOAK_INFANTRY.id && this.Manger.Round >= 1 &&
             [1, 2, 3, 4].includes(damageInfo.type);
         const firstWhiteCloakHit = whiteCloakHit && !this.Storage.whiteCloakFirstHitTaken;
@@ -1803,7 +1810,8 @@ export class BattleHero {
         // 反击是普通攻击类型伤害，但不再次触发受击事件或反击链。
         if (!damageInfo.isCounterattack) this.callHook('受伤时', attacker, resolvedInfo, skill, realDamage);
         if (realDamage > 0) this.callHook('实际受伤后', realDamage, resolvedInfo, attacker);
-        if (this.Storage.jianzuBudai && damageInfo.isBasicAttack && !damageInfo.isSplitAttack && !damageInfo.isCounterattack &&
+        const counterSkill = zhanshang?.skill ?? jianzu;
+        if (counterSkill && damageInfo.isBasicAttack && !damageInfo.isSplitAttack && !damageInfo.isCounterattack &&
             !(['fenran', 'shaofu', 'qi', 'qulu', 'zhengjiaoqiang'].includes(attacker.Treasure?.id) && attacker.Treasure.forge === 'qiangji' &&
                 this.Manger.Round >= 1 && this.Manger.Round <= attacker.Treasure.forgeValue) &&
             this.Arms > 0 && attacker.Arms > 0 && !this.Manger.Over &&
@@ -1811,10 +1819,10 @@ export class BattleHero {
             attacker.BattleCamp !== this.BattleCamp) {
             const line = [...this.Manger.BlueTeam.hero, ...[...this.Manger.RedTeam.hero].reverse()].filter(hero => hero.Arms > 0);
             if (Math.abs(line.indexOf(this) - line.indexOf(attacker)) <= this.Limit) {
-                this.Manger.Record.pushActionRecord(this, attacker, '对', '发动【健卒不殆】反击');
-                attacker.beHurt(this, { type: 1, rate: 40, isCounterattack: true }, this.Storage.jianzuBudai);
+                this.Manger.Record.pushActionRecord(this, attacker, '对', `发动【${counterSkill.name}】反击`);
+                attacker.beHurt(this, { type: 1, rate: zhanshang?.counterRate ?? 40, isCounterattack: true }, counterSkill);
             } else {
-                this.Manger.Record.pushRecord(this, '的【健卒不殆】因攻击距离不足未能反击', 1);
+                this.Manger.Record.pushRecord(this, `的【${counterSkill.name}】因攻击距离不足未能反击`, 1);
             }
         }
     }
@@ -1887,12 +1895,14 @@ export class BattleHero {
     }
 
     // 同名持续伤害仅保留较强的一份；重新施加强效果时刷新持续时间。
-    applyContinuousDamage(kind, source, skill, rate, rounds, onPursuit = false, shouldTick = null) {
+    applyContinuousDamage(kind, source, skill, rate, rounds, onPursuit = false, shouldTick = null, onFinalTick = null) {
         if (this.blocksCommandEffect(skill)) return false;
         this.tryChengyuDebuff('special', source);
         if (this.tryQiqinDefense('控制', source)) return false;
-        const damageInfo = { type: 4, rate, kind, skipChijieStack: kind === '疲兵沮意燃烧' };
-        let damage = clacInte2Damage(source, this, damageInfo, skill);
+        const type = kind === '动摇' ? 3 : 4;
+        const damageInfo = { type, rate, kind, skipChijieStack: kind === '疲兵沮意燃烧' };
+        const calculateDamage = type === 3 ? clacAttackDamage : clacInte2Damage;
+        let damage = calculateDamage(source, this, damageInfo, skill);
         const weiyuRepeat = source.Storage.weiyuRepeat;
         if (weiyuRepeat && weiyuRepeat.skill === source.getDamageSourceSkill(skill)) {
             damage = Math.floor(damage * 0.5);
@@ -1904,7 +1914,7 @@ export class BattleHero {
             return false;
         }
         this.State.continuousDamage[kind] = {
-            damage, source, skill, rate, kind, onPursuit, shouldTick,
+            damage, source, skill, rate, kind, type, onPursuit, shouldTick, onFinalTick,
             damageModifiers: damageInfo.damageModifiers,
             chijieSnapshotRound: damageInfo.chijieSnapshotRound,
             troopBaseDamage: damageInfo.troopBaseDamage,
@@ -1985,7 +1995,7 @@ export class BattleHero {
             const bonus = kind === '疲兵沮意燃烧' ? (this.Storage.xpLuxunBurnBonus?.[effect.source.Id] || 0) : 0;
             this.beHurtByNum(
                 effect.source,
-                effect.snapshot ?? { type: 4, rate: effect.rate + bonus, kind: effect.kind,
+                effect.snapshot ?? { type: effect.type ?? 4, rate: effect.rate + bonus, kind: effect.kind,
                     ...(kind === '疲兵沮意燃烧' ? {} : { damageModifiers: effect.damageModifiers,
                         troopBaseDamage: effect.troopBaseDamage, chijieSnapshotRound: effect.chijieSnapshotRound }) },
                 effect.skill,
@@ -1993,6 +2003,8 @@ export class BattleHero {
                 (realDamage) => this.Manger.Record.pushRecord(this,
                     `受到【${effect.skill?.name || kind}】的${effect.kind ?? kind}效果，损失 ${realDamage} 兵力(${this.Arms})`, 1)
             );
+            if (effect.onFinalTick && effect.expiresRound === this.Manger.Round && this.Arms > 0 &&
+                !this.Manger.Over && this.State.continuousDamage[kind] === effect) effect.onFinalTick();
             if (kind === '疲兵沮意燃烧') {
                 this.Storage.xpLuxunBurnBonus ||= {};
                 this.Storage.xpLuxunBurnBonus[effect.source.Id] = bonus + 80;

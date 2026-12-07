@@ -112,11 +112,13 @@ watch(presetKey, key => {
 const earlyGameGuardLineups = [
     [1061, 1060, 1059],
     [1064, 1063, 1062],
-    [1067, 1066, 1065]
+    [1067, 1066, 1065],
+    [1070, 1069, 1068]
 ];
+const rosterName = heros => heros.map(({ id }) => HEROS[id]?.name || '未知武将').join(' · ');
 const defaultEarlyGameEnvironment = () => earlyGameGuardLineups.map((lineup, index) => ({
     id: `land-5-team-${index + 1}`,
-    name: `五级地守军 ${index + 1}`,
+    name: rosterName(lineup.map(id => HEROS[id])),
     weight: 50,
     build: {
         morale: 110,
@@ -138,7 +140,13 @@ const loadEnvironment = (key, fallback) => {
         if (!stored) return fallback;
         teams = parseEnvironmentTeams(stored, { repairZhenjiConflict: true })
             .map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
-        if (key === EARLY_GAME_ENVIRONMENT_STORAGE_KEY) builtInCount = JSON.parse(stored).builtInCount ?? 1;
+        if (key === EARLY_GAME_ENVIRONMENT_STORAGE_KEY) {
+            builtInCount = JSON.parse(stored).builtInCount ?? 1;
+            for (const [index, team] of fallback.entries()) {
+                const saved = teams.find(entry => entry.id === team.id && entry.name === `五级地守军 ${index + 1}`);
+                if (saved) saved.name = rosterName(saved.build.heros);
+            }
+        }
     } catch (error) {
         environmentReadErrors[key] = `读取环境队伍失败：${error.message}`;
         return fallback;
@@ -965,7 +973,10 @@ const resetHeroPoints = () => {
                 <p v-if="environmentMessage" class="environment-message" role="status">{{ environmentMessage }}</p>
                 <div v-if="environmentTeams.length" class="environment-list">
                     <div v-for="entry in environmentTeams" :key="entry.id" class="environment-row">
-                        <div class="build-identity"><strong>{{ entry.name }}</strong><span>{{ entry.build.heros.map(hero => HEROS[hero.id]?.name || '未知武将').join(' · ') }}</span></div>
+                        <div class="build-identity">
+                            <strong>{{ entry.name }}</strong>
+                            <span v-if="entry.name !== rosterName(entry.build.heros)">{{ rosterName(entry.build.heros) }}</span>
+                        </div>
                         <label class="row-weight">权重 <input type="number" min="1" max="100" step="1" :value="entry.weight" :aria-label="`${entry.name}权重`" @change="setEnvironmentWeight(entry, $event)"></label>
                         <button type="button" class="row-load" @click="loadEnvironmentTeam(entry)">载入{{ camp === 'blue' ? '攻方' : '守方' }}</button>
                         <details class="row-actions" name="library-row-actions"><summary :aria-label="`${entry.name}的更多操作`">更多</summary>
@@ -1022,7 +1033,7 @@ const resetHeroPoints = () => {
                         @click="clickHeroPortrait(index)" @dragstart.prevent
                         @pointerdown="startHeroDrag($event, index)" @pointermove="moveHeroDrag"
                         @pointerup="finishHeroDrag" @pointercancel="clearHeroDrag" @lostpointercapture="clearHeroDrag">
-                        <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061, 1062, 1063, 1064, 1065, 1066, 1067].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`"
+                        <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061, 1062, 1063, 1064, 1065, 1066, 1067, 1068, 1069, 1070].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`"
                             :class="{ 'liu-xiu-art': hero.id === 1021 }"
                             @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                         <TroopBadge class="card-troop" :hero="HEROS[hero.id]" :config="hero" />
@@ -1140,7 +1151,7 @@ const resetHeroPoints = () => {
         </div>
         <div class="herolist-box">
             <div class="card" v-for="hero in visibleHeroes" :key="hero.id" @click="ConfigHeroInfo(hero.id)">
-                <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061, 1062, 1063, 1064, 1065, 1066, 1067].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
+                <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061, 1062, 1063, 1064, 1065, 1066, 1067, 1068, 1069, 1070].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                 <img src="/assets/ui/card.png" class="card-border">
                 <div class="camp">
                     <img :src="`/stzboptm/assets/ui/camp${hero.camp}.png`">
@@ -1175,7 +1186,7 @@ const resetHeroPoints = () => {
         </div>
         <div class="heroinfo-box">
             <div class="card" v-for="hero in [HEROS[HeroConfig.id]]">
-                <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061, 1062, 1063, 1064, 1065, 1066, 1067].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
+                <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061, 1062, 1063, 1064, 1065, 1066, 1067, 1068, 1069, 1070].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                 <img src="/assets/ui/card.png" class="card-border">
                 <div class="camp">
                     <img :src="`/stzboptm/assets/ui/camp${hero.camp}.png`">

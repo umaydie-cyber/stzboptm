@@ -224,6 +224,117 @@ export function skillSupportsArmy(skill, army) {
 
 export const __SKILLS__ = [
     {
+        id: 1160, name: '铁骑突击',
+        desc: '基础发动率35%。准备1回合，攻击距离4内随机1至2名敌军并施加2回合动摇。5级首次伤害率93.9%，每回合动摇伤害率36.1%。第二次动摇结算后，每名目标独立以50%基础概率额外产生逃兵（5级伤害率101.1%）。',
+        level: 'B', type: 2, target: [1, 2], target_type: 'enemy', limit: 4, rate: 35, study: false, ready: true, armies: [3],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const manager = self.Manger;
+            const skillLevel = this.battleLevel ?? 10;
+            const multiplier = 1 + (skillLevel - 1) / 9;
+            const atLevel = base => Math.round(base * multiplier * 10) / 10;
+            const attackRate = atLevel(65);
+            const shakenRate = atLevel(25);
+            const extraRate = atLevel(70);
+            const execute = () => {
+                for (const enemy of self.getTarget(range, getRandomInt(...this.target))) {
+                    if (manager.Over || self.Arms <= 0) break;
+                    enemy.beHurt(self, { type: 1, rate: attackRate }, this);
+                    if (manager.Over || enemy.Arms <= 0) continue;
+                    enemy.applyContinuousDamage('动摇', self, this, shakenRate, 2, false, null, () => {
+                        const chance = self.getRealSkillRate(50);
+                        const triggered = getRandomBool(chance);
+                        manager.Record.pushRecord(enemy,
+                            `的【${this.name}】追加逃兵判定（${chance}%）：${triggered ? '成功' : '失败'}`, 1);
+                        if (triggered) enemy.beHurt(self, { type: 3, rate: extraRate, kind: '动摇' }, this, null,
+                            damage => manager.Record.pushRecord(enemy,
+                                `因【${this.name}】额外产生 ${damage} 逃兵（剩余兵力${enemy.Arms}）`, 1));
+                    });
+                }
+            };
+            if (!forced) return self.addReadySkill(this, 1, execute);
+            manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            execute();
+            return true;
+        }
+    },
+    {
+        id: 1159, name: '水泽伏击',
+        desc: '普攻后以30%基础概率伏击原目标，有机会对该目标再伏击一次。5级每次伤害率86.7%，追加基础概率38.9%，发动和追加概率均受士气影响。',
+        level: 'B', type: 3, target: 1, target_type: 'enemy', limit: 0, rate: 30, study: false, armies: [1],
+        causesAttackDamage: true,
+        callskill(self, target) {
+            const manager = self.Manger;
+            if (manager.Over || self.Arms <= 0 || !target || target.Arms <= 0) return;
+            const skillLevel = this.battleLevel ?? 10;
+            const growth = (skillLevel - 1) / 9;
+            const rate = Math.round((60 + 60 * growth) * 10) / 10;
+            const followUpChance = Math.round((30 + 20 * growth) * 10) / 10;
+            manager.Record.pushRecord(self, `的攻击发动【${this.name}】（${skillLevel}级），伤害率${rate}%`);
+            target.beHurt(self, { type: 1, rate }, this);
+            if (manager.Over || self.Arms <= 0 || target.Arms <= 0) return;
+            const actualChance = self.getRealSkillRate(followUpChance);
+            const followsUp = getRandomBool(actualChance);
+            manager.Record.pushRecord(self,
+                `的【${this.name}】追加判定：基础${followUpChance}%，士气修正后${actualChance}%：${followsUp ? '成功' : '失败'}`, 1);
+            if (followsUp) target.beHurt(self, { type: 1, rate }, this);
+        }
+    },
+    {
+        id: 1158, name: '战伤无畏',
+        desc: '受到普通攻击时可以反击，5级反击伤害率50.6%。每次受到攻击伤害时，有30%概率降低本次伤害，5级减伤36.1%。',
+        level: 'B', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false, armies: [2],
+        callskill(self) {
+            const skillLevel = this.battleLevel ?? 10;
+            const multiplier = 1 + (skillLevel - 1) / 9;
+            const counterRate = Math.round(35 * multiplier * 10) / 10;
+            const reduction = Math.round(25 * multiplier * 10) / 10;
+            self.Storage.zhanshangWuwei = { skill: this, counterRate, reduction };
+            self.Manger.Record.pushRecord(self,
+                `发动【${this.name}】（${skillLevel}级），反击伤害率${counterRate}%，受攻击时有30%概率减伤${reduction}%`);
+        }
+    },
+    {
+        id: 1157, name: '冲锋',
+        desc: '基础发动率30%。使自身攻击伤害提高1回合，随后攻击距离3内的1名敌军。5级攻击伤害提高21.7%，本次攻击伤害率130.0%。',
+        level: 'C', type: 2, target: 1, target_type: 'enemy', limit: 3, rate: 30, study: false, armies: [2, 3],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const [target] = self.getTarget(range, this.target);
+            if (!target) return false;
+            const skillLevel = this.battleLevel ?? 10;
+            const multiplier = 1 + (skillLevel - 1) / 9;
+            const damageBonus = Math.round(15 * multiplier * 10) / 10;
+            const attackRate = Math.round(90 * multiplier * 10) / 10;
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            // 从本次攻击起生效，在自身下一次行动前清除。
+            self.addState('attackDamageAdd', damageBonus, 0, this, self);
+            target.beHurt(self, { type: 1, rate: attackRate }, this);
+            return true;
+        }
+    },
+    {
+        id: 1156, name: '擅兵不寡',
+        desc: '每回合恢复自身兵力，并有30%概率追加一次恢复。5级基础恢复率130.0%，追加恢复率216.7%，均按初始兵力结算。',
+        level: 'A', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false,
+        callskill(self) {
+            const skillLevel = this.battleLevel ?? 10;
+            const multiplier = 1 + (skillLevel - 1) / 9;
+            const rate = Math.round(90 * multiplier * 10) / 10;
+            const extraRate = Math.round(150 * multiplier * 10) / 10;
+            const recovery = calcRecoverAtRate(self.OriginAttrs.arms, rate);
+            const extraRecovery = calcRecoverAtRate(self.OriginAttrs.arms, extraRate);
+            self.Manger.Record.pushRecord(self,
+                `发动【${this.name}】（${skillLevel}级），恢复率${rate.toFixed(1)}%，额外恢复率${extraRate.toFixed(1)}%（30%概率）`);
+            self.addHook('行动时', this.name, () => {
+                self.revocer(recovery, self, this.name);
+                if (getRandomBool(30)) self.revocer(extraRecovery, self, this.name);
+            }, this, self);
+        }
+    },
+    {
         id: 1155, name: '鹤翼',
         desc: '第1、3、5、7回合，距离3内的我军弓兵行动时获得分兵，持续1回合。5级分兵基础伤害率35.4%，受施法者谋略影响。期间普攻伤害降低20%，含分兵。',
         level: 'B', type: 1, target: 3, target_type: 'team', limit: 3, rate: '--', study: false, armies: [1],
