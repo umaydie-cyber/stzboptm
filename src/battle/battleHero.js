@@ -1579,6 +1579,14 @@ export class BattleHero {
             this.Manger.Record.pushRecord(this,
                 `的【${zhanshang.skill.name}】减伤判定（30%）：${reduced ? `成功，本次伤害降低${zhanshang.reduction}%` : '未触发'}`, 1);
         }
+        const gujun = this.Storage.gujunBeizhan;
+        if (gujun && [1, 2, 3, 4].includes(damageInfo.type)) {
+            const chance = this.getRealSkillRate(gujun.chance);
+            const reduced = getRandomBool(chance);
+            if (reduced) passiveHitModifiers.push({ name: gujun.name, value: -gujun.reduction });
+            this.Manger.Record.pushRecord(this,
+                `的【${gujun.name}】减伤判定（${chance}%）：${reduced ? `成功，本次伤害降低${gujun.reduction}%` : '未触发'}`, 1);
+        }
         const whiteCloakHit = !commandSnapshot && this.InfantryType === WHITE_CLOAK_INFANTRY.id && this.Manger.Round >= 1 &&
             [1, 2, 3, 4].includes(damageInfo.type);
         const firstWhiteCloakHit = whiteCloakHit && !this.Storage.whiteCloakFirstHitTaken;
