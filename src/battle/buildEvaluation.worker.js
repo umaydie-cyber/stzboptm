@@ -20,13 +20,18 @@ function simulateWithStatistics(config, count) {
     return summarizeBattles(battles);
 }
 
-self.onmessage = ({ data: { index, config, battlesPerOpponent, ownCamp, collectStatistics } }) => {
+self.onmessage = ({ data: { index, config, battlesPerOpponent, ownCamp, collectStatistics, collectHeroDeaths } }) => {
     try {
         if (collectStatistics) {
             self.postMessage({ index, advanced: battlesPerOpponent, row: simulateWithStatistics(config, battlesPerOpponent) });
             return;
         }
         const totals = { ownWounded: 0, ownDead: 0, enemyWounded: 0, enemyDead: 0 };
+        if (collectHeroDeaths) {
+            totals.heroDeaths = config[ownCamp].heros.map(() => 0);
+            totals.battlesWithHeroDeaths = 0;
+            totals.defeats = 0;
+        }
         let reported = 0;
         let lastUpdate = performance.now();
         for (let completed = 0; completed < battlesPerOpponent;) {
@@ -43,7 +48,12 @@ self.onmessage = ({ data: { index, config, battlesPerOpponent, ownCamp, collectS
         self.postMessage({
             index,
             advanced: battlesPerOpponent - reported,
-            row: matchupScore(totals, battlesPerOpponent)
+            row: collectHeroDeaths ? {
+                ownDead: totals.ownDead / battlesPerOpponent,
+                heroDeathRates: totals.heroDeaths.map(count => count / battlesPerOpponent),
+                anyHeroDeathRate: totals.battlesWithHeroDeaths / battlesPerOpponent,
+                defeatRate: totals.defeats / battlesPerOpponent
+            } : matchupScore(totals, battlesPerOpponent)
         });
     } catch (error) {
         self.postMessage({ error: error.message });

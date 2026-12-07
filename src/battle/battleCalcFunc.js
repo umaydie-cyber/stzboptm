@@ -239,6 +239,8 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     }
     if (skill?.type === 3 && target.InfantryType === 'guard') special('禁卫·追击防护', -20, target);
     if (type == 1 || type == 3) {
+        const jingbian = attacker.Storage.jingbianAttackBonus;
+        if (jingbian?.remaining > 0) special(jingbian.skill.name, jingbian.value, jingbian.source);
         const quanjunBonus = attacker.Storage.quanjunAttackBonus;
         if (type === 1 && quanjunBonus) special(quanjunBonus.skill.name, quanjunBonus.value, quanjunBonus.source);
         if (attacker.Storage.chengjianStacks) special('乘间击隙', attacker.Storage.chengjianStacks * 15, attacker);

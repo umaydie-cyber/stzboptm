@@ -73,6 +73,16 @@ export function simulateMatchupBatch(config, totals, count, ownCamp = 'blue') {
             totals.ownDead += own.total - own.arms - own.hurtArms;
             totals.enemyWounded += enemy.hurtArms;
             totals.enemyDead += enemy.total - enemy.arms - enemy.hurtArms;
+            if (totals.heroDeaths) {
+                let anyHeroDied = false;
+                own.hero.forEach((hero, index) => {
+                    if (hero.Arms > 0) return;
+                    totals.heroDeaths[index]++;
+                    anyHeroDied = true;
+                    if (hero.Posname === '大营') totals.defeats++;
+                });
+                if (anyHeroDied) totals.battlesWithHeroDeaths++;
+            }
         }
     } finally {
         console.log = originalLog;

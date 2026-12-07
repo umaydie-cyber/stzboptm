@@ -1,5 +1,5 @@
 <script setup>
-import { ref, toRefs, computed, shallowRef } from 'vue'
+import { ref, toRefs, computed, shallowRef, watch } from 'vue'
 import { __HEROS__ } from '../battle/heros';
 import { __SKILLS__, skillSupportsArmy, canEquipZhenjiCuifengSkill, hasZhenjiCuifengConflict } from '../battle/skills';
 import { filterSkillGroups } from '../skillSearch';
@@ -8,13 +8,13 @@ import { BOW_TRAITS } from '../battle/bowTraits';
 import { INFANTRY_TRAITS } from '../battle/infantryTraits';
 import { CAVALRY_TRAITS } from '../battle/cavalryTraits';
 import { keepTwoDecimal } from "../uilts"
-import { PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
+import { PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
 import { sameRosterAndSpeed } from '../battle/environmentScore';
 import { hasSimaFamilyTitle, simaFamilyTitle } from '../battle/teamTitles';
 import { MAX_EVALUATION_WORKERS } from '../battle/buildEvaluation';
 import BuildOptimization from './BuildOptimization.vue';
 import TroopBadge from './TroopBadge.vue';
-import { createHeroConfig, heroAttributePoints, HERO_ATTRIBUTES, HERO_POOL_STORAGE_KEY } from '../heroPool';
+import { createHeroConfig, createLandGuardConfig, heroAttributePoints, HERO_ATTRIBUTES, HERO_POOL_STORAGE_KEY, DEFAULT_HERO_ARMS, EARLY_GAME_HERO_ARMS } from '../heroPool';
 import { BATTLE_METRICS, DEFAULT_EVALUATION_METRIC } from '../battle/statistics';
 import { treasureSpecs, treasureImageUrl, TREASURE_BASE_POINTS, TREASURE_MAX_POINTS, TREASURE_UPGRADE_POINTS, TREASURE_SECOND_UNLOCK_POINTS } from '../battle/treasures';
 
@@ -36,7 +36,7 @@ __HEROS__.forEach(e => {
     HEROS[e.id] = e;
 });
 
-const props = defineProps(['show', 'team', 'workerCount']);
+const props = defineProps(['show', 'team', 'workerCount', 'earlyGameMode']);
 const emit = defineEmits(['update:show', 'update:team', 'update:workerCount', 'saved', 'score-environment']);
 
 const { show, team } = toRefs(props);
@@ -52,7 +52,6 @@ const presetMessage = ref('');
 const presetEvaluation = ref({});
 const importInput = ref(null);
 const presets = ref([]);
-const environmentTeams = ref([]);
 const environmentName = ref('');
 const environmentWeight = ref(50);
 const environmentSource = ref('current');
@@ -93,12 +92,37 @@ try {
 } catch (error) {
     presetMessage.value = `读取本地构筑失败：${error.message}`;
 }
-try {
-    const stored = localStorage.getItem(ENVIRONMENT_STORAGE_KEY);
-    if (stored) environmentTeams.value = parseEnvironmentTeams(stored, { repairZhenjiConflict: true }).map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
-} catch (error) {
-    environmentMessage.value = `读取环境队伍失败：${error.message}`;
-}
+const defaultEarlyGameEnvironment = () => [{
+    id: 'land-5-team-1',
+    name: '五级地守军 1',
+    weight: 50,
+    build: {
+        morale: 110,
+        generalPlatformLevel: 0,
+        fourCampLevels: { swift: 3, iron: 3, strategy: 3, martial: 3 },
+        heros: [1061, 1060, 1059].map(id => createLandGuardConfig(HEROS[id]))
+    }
+}];
+const environmentReadErrors = {};
+const loadEnvironment = (key, fallback) => {
+    try {
+        const stored = localStorage.getItem(key);
+        if (stored) return parseEnvironmentTeams(stored, { repairZhenjiConflict: true })
+            .map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
+    } catch (error) {
+        environmentReadErrors[key] = `读取环境队伍失败：${error.message}`;
+    }
+    return fallback;
+};
+const environments = ref({
+    [ENVIRONMENT_STORAGE_KEY]: loadEnvironment(ENVIRONMENT_STORAGE_KEY, []),
+    [EARLY_GAME_ENVIRONMENT_STORAGE_KEY]: loadEnvironment(EARLY_GAME_ENVIRONMENT_STORAGE_KEY, defaultEarlyGameEnvironment())
+});
+const environmentKey = computed(() => props.earlyGameMode ? EARLY_GAME_ENVIRONMENT_STORAGE_KEY : ENVIRONMENT_STORAGE_KEY);
+const environmentTeams = computed(() => environments.value[environmentKey.value]);
+watch(environmentKey, key => {
+    environmentMessage.value = environmentReadErrors[key] ?? '';
+}, { immediate: true });
 const persistPresets = () => {
     try {
         localStorage.setItem(PRESET_STORAGE_KEY, serializeBuildPresets(presets.value));
@@ -176,12 +200,12 @@ const importBuilds = async event => {
         else presets.value = previous;
     } catch (error) { presetMessage.value = `导入失败：${error.message}`; }
 };
-const persistEnvironment = () => {
+const persistEnvironment = (key = environmentKey.value) => {
     try {
-        localStorage.setItem(ENVIRONMENT_STORAGE_KEY, serializeEnvironmentTeams(environmentTeams.value));
+        localStorage.setItem(key, serializeEnvironmentTeams(environments.value[key]));
         return true;
     } catch (error) {
-        environmentMessage.value = `保存环境队伍失败：${error.message}`;
+        if (environmentKey.value === key) environmentMessage.value = `保存环境队伍失败：${error.message}`;
         return false;
     }
 };
@@ -197,19 +221,22 @@ const importEnvironmentTeams = async event => {
     event.target.value = '';
     if (!file) return;
     if (file.size > 2_000_000) { environmentMessage.value = 'JSON 文件不能超过 2 MB'; return; }
+    const key = environmentKey.value;
     try {
         const imported = parseEnvironmentTeams(await file.text());
-        const known = new Set(environmentTeams.value.map(item => item.id));
+        const previous = environments.value[key];
+        const known = new Set(previous.map(item => item.id));
         const added = imported.map(item => {
             const id = !item.id || known.has(item.id) ? crypto.randomUUID() : item.id;
             known.add(id);
             return { ...item, id };
         });
-        const previous = environmentTeams.value;
-        environmentTeams.value = [...previous, ...added];
-        if (persistEnvironment()) environmentMessage.value = `已导入 ${added.length} 支环境队伍`;
-        else environmentTeams.value = previous;
-    } catch (error) { environmentMessage.value = `导入失败：${error.message}`; }
+        environments.value[key] = [...previous, ...added];
+        if (!persistEnvironment(key)) environments.value[key] = previous;
+        else if (environmentKey.value === key) environmentMessage.value = `已导入 ${added.length} 支环境队伍`;
+    } catch (error) {
+        if (environmentKey.value === key) environmentMessage.value = `导入失败：${error.message}`;
+    }
 };
 const addEnvironmentTeam = () => {
     const name = environmentName.value.trim();
@@ -341,7 +368,7 @@ const scoreEnvironment = (preset, evaluation = null) => {
             return;
         }
         const allOpponents = environmentSnapshot();
-        const opponents = evaluation === 'treasure' || evaluation === 'army'
+        const opponents = evaluation === 'opening' || evaluation === 'treasure' || evaluation === 'army'
             ? allOpponents
             : allOpponents.filter(entry => !sameRosterAndSpeed(build, entry.build));
         const excluded = allOpponents.length - opponents.length;
@@ -395,6 +422,12 @@ const testt = ref({
 })
 const showHeroList = ref(false);
 const editingHeroPool = ref(false);
+const showLandGuards = ref(false);
+const heroConfigCamp = ref(null);
+const canBrowseLandGuards = computed(() =>
+    editingHeroPool.value || (props.earlyGameMode && heroConfigCamp.value === 'red'));
+const defaultHeroArms = computed(() => props.earlyGameMode && !editingHeroPool.value
+    ? EARLY_GAME_HERO_ARMS : DEFAULT_HERO_ARMS);
 const poolEvaluationEnabled = ref(true);
 const heroSearch = ref('');
 const heroSort = ref('default');
@@ -407,6 +440,7 @@ const heroCampOptions = [{ id: 1, name: '蜀' }, { id: 2, name: '魏' }, { id: 3
 const visibleHeroes = computed(() => {
     const query = heroSearch.value.trim();
     const heroes = __HEROS__.filter(hero =>
+        Boolean(hero.landGuard) === (canBrowseLandGuards.value && showLandGuards.value) &&
         (!query || hero.name.includes(query)) &&
         (!selectedHeroArmies.value.length || selectedHeroArmies.value.includes(hero.army)) &&
         (!selectedHeroCamps.value.length || selectedHeroCamps.value.includes(hero.camp)));
@@ -580,6 +614,7 @@ var s_sindex;
 
 const selectSkill = (camp, hindex, sindex) => {
     if (sindex == 0) return;
+    if (HEROS[team.value[camp].heros[hindex].id].landGuard) return;
     s_camp = camp;
     s_hindex = hindex;
     s_sindex = sindex;
@@ -604,25 +639,27 @@ const saveSkill = (id) => {
 
 const selectHero = (camp, hindex) => {
     editingHeroPool.value = false;
+    showLandGuards.value = false;
     showHeroList.value = true;
-    c_camp = camp;
+    heroConfigCamp.value = camp;
     c_hindex = hindex;
 }
 
 const openHeroPool = () => {
     editingHeroPool.value = true;
+    showLandGuards.value = false;
     showHeroList.value = true;
 };
 
 const editHero = (selectedCamp, index) => {
     editingHeroPool.value = false;
-    c_camp = selectedCamp;
+    heroConfigCamp.value = selectedCamp;
     c_hindex = index;
     const current = team.value[selectedCamp].heros[index];
     const army = effectiveArmy(HEROS[current.id], current);
     HeroConfig.value = {
         ...current,
-        arms: current.arms ?? 10000,
+        arms: current.arms ?? defaultHeroArms.value,
         infantryType: army === 2 ? (current.infantryType || 'basic') : 'basic',
         infantryTraits: army === 2 ? [...(current.infantryTraits || [])] : [],
         cavalryType: army === 3 ? (current.cavalryType || 'basic') : 'basic',
@@ -636,6 +673,17 @@ const editHero = (selectedCamp, index) => {
 defineExpose({ editHero, openHeroPool });
 
 const HeroConfig = ref({})
+const configuredHero = computed(() => HEROS[HeroConfig.value.id]);
+const configuredGuard = computed(() => configuredHero.value?.landGuard);
+const guardAttributes = computed(() => {
+    if (!configuredGuard.value) return [];
+    const { attrs, attrs_grow } = configuredHero.value;
+    return Object.entries({ ...HERO_ATTRIBUTES, des: '攻城' }).map(([key, label]) => ({
+        label,
+        value: (attrs[key] + attrs_grow[key] * (HeroConfig.value.level - 1) +
+            configuredGuard.value.attributeBonus + (Number(HeroConfig.value.extraAttrsAlloc[key]) || 0)).toFixed(2)
+    }));
+});
 const availableArmyTypes = computed(() => armyTypesForHero(HEROS[HeroConfig.value.id]));
 const heroArmy = computed(() => effectiveArmy(HEROS[HeroConfig.value.id], HeroConfig.value));
 const selectedArmyType = computed(() => availableArmyTypes.value.find(type => type.army === heroArmy.value &&
@@ -658,12 +706,13 @@ const toggleBowTrait = id => {
     if (traits.includes(id)) HeroConfig.value.bowTraits = traits.filter(value => value !== id);
     else if (traits.length < 2) HeroConfig.value.bowTraits = [...traits, id];
 };
-var c_camp;
 var c_hindex;
 
 const ConfigHeroInfo = id => {
+    const hero = HEROS[id];
     const entry = editingHeroPool.value ? heroPool.value[id] : undefined;
-    HeroConfig.value = entry?.config ? JSON.parse(JSON.stringify(entry.config)) : createHeroConfig(id);
+    if (hero.landGuard) HeroConfig.value = createLandGuardConfig(hero);
+    else HeroConfig.value = entry?.config ? JSON.parse(JSON.stringify(entry.config)) : createHeroConfig(id, defaultHeroArms.value);
     poolEvaluationEnabled.value = entry?.enabled !== false;
     showHeroInfo.value = true;
 };
@@ -685,8 +734,13 @@ const saveConfig = () =>{
         return;
     }
     const config = { ...HeroConfig.value };
+    if (editingHeroPool.value && configuredGuard.value) return;
+    if (configuredGuard.value) {
+        const level = Math.floor(Number(config.level)) || configuredGuard.value.heroLevel;
+        config.level = Math.max(1, Math.min(50, level));
+    }
     const arms = Number(config.arms);
-    config.arms = Number.isFinite(arms) ? Math.max(1, Math.floor(arms)) : 10000;
+    config.arms = Number.isFinite(arms) ? Math.max(1, Math.floor(arms)) : configuredGuard.value?.arms ?? defaultHeroArms.value;
 
     if (editingHeroPool.value) {
         try {
@@ -699,10 +753,10 @@ const saveConfig = () =>{
         return;
     }
 
-    const current = team.value[c_camp].heros[c_hindex];
+    const current = team.value[heroConfigCamp.value].heros[c_hindex];
     const equipskill = (config.equipskill ?? current.equipskill).map(id =>
         id && !skillSupportsArmy(SKILLS[id], heroArmy.value) ? 0 : id);
-    const heros = [...team.value[c_camp].heros];
+    const heros = [...team.value[heroConfigCamp.value].heros];
     heros[c_hindex] = { ...current, ...config, equipskill };
     if (hasZhenjiCuifengConflict({ heros })) {
         window.alert('同一队伍只能携带一个震极摧锋战法');
@@ -816,6 +870,7 @@ const resetHeroPoints = () => {
                         <details class="row-actions" name="library-row-actions"><summary :aria-label="`${preset.name}的更多操作`">更多</summary>
                             <div class="row-actions-panel">
                                 <div class="row-actions-group"><strong>测评</strong>
+                                    <button v-if="earlyGameMode" type="button" @click="scoreEnvironment(preset, 'opening')">开荒测评</button>
                                     <label>类型 <select :value="presetEvaluation[preset.id] ?? ''" :aria-label="`${preset.name}测评类型`" @change="presetEvaluation[preset.id] = $event.target.value">
                                         <option value="">环境评分</option>
                                         <option value="skill">战法测评</option>
@@ -915,7 +970,7 @@ const resetHeroPoints = () => {
                         @click="clickHeroPortrait(index)" @dragstart.prevent
                         @pointerdown="startHeroDrag($event, index)" @pointermove="moveHeroDrag"
                         @pointerup="finishHeroDrag" @pointercancel="clearHeroDrag" @lostpointercapture="clearHeroDrag">
-                        <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`"
+                        <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`"
                             :class="{ 'liu-xiu-art': hero.id === 1021 }"
                             @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                         <TroopBadge class="card-troop" :hero="HEROS[hero.id]" :config="hero" />
@@ -929,7 +984,7 @@ const resetHeroPoints = () => {
                                 <div class="skill-type" :class="skilltypeclass[SKILLS[skill].type - 1]"></div>
                             </div>
                             <div class="skill-name" v-if="skill">
-                                {{ SKILLS[skill].name }}
+                                {{ SKILLS[skill].name }}<small v-if="HEROS[hero.id].landGuard"> Lv.{{ HEROS[hero.id].landGuard.skillLevel }}</small>
                             </div>
 
                             <div class="skill-icon" v-if="!skill">
@@ -989,7 +1044,13 @@ const resetHeroPoints = () => {
             <div class="close" @click="showHeroList = false"></div>
         </div>
         <div class="hero-list-controls">
-            <div v-if="editingHeroPool" class="hero-pool-actions">
+            <div v-if="canBrowseLandGuards" class="hero-filter-options" role="group" aria-label="武将分类">
+                <button type="button" :class="{ selected: !showLandGuards }" :aria-pressed="!showLandGuards"
+                    @click="showLandGuards = false">常规武将</button>
+                <button type="button" :class="{ selected: showLandGuards }" :aria-pressed="showLandGuards"
+                    @click="showLandGuards = true">开荒守军</button>
+            </div>
+            <div v-if="editingHeroPool && !showLandGuards" class="hero-pool-actions">
                 <button type="button" @click="heroPoolImportInput?.click()">导入 JSON</button>
                 <button type="button" @click="exportHeroPool">导出 JSON</button>
                 <input ref="heroPoolImportInput" type="file" accept=".json,application/json" hidden @change="importHeroPool">
@@ -1022,7 +1083,7 @@ const resetHeroPoints = () => {
         </div>
         <div class="herolist-box">
             <div class="card" v-for="hero in visibleHeroes" :key="hero.id" @click="ConfigHeroInfo(hero.id)">
-                <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
+                <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                 <img src="/assets/ui/card.png" class="card-border">
                 <div class="camp">
                     <img :src="`/stzboptm/assets/ui/camp${hero.camp}.png`">
@@ -1031,9 +1092,10 @@ const resetHeroPoints = () => {
                     {{ hero.name }}
                 </div>
                 <div class="level">
-                    Lv<span>.{{ (editingHeroPool && heroPool[hero.id]?.config?.level) || 40 }}</span>
+                    Lv<span>.{{ hero.landGuard?.heroLevel ?? (editingHeroPool ? heroPool[hero.id]?.config?.level ?? 40 : 40) }}</span>
                 </div>
-                <div v-if="editingHeroPool && heroPool[hero.id]?.enabled === false" class="pool-disabled">测评禁用</div>
+                <div v-if="hero.landGuard" class="pool-disabled">{{ hero.landGuard.landLevel }}级地守军</div>
+                <div v-else-if="editingHeroPool && heroPool[hero.id]?.enabled === false" class="pool-disabled">测评禁用</div>
                 <div class="juexing"></div>
                 <div class="stars">
                     <div class="star up" v-for="s in hero.star"></div>
@@ -1056,7 +1118,7 @@ const resetHeroPoints = () => {
         </div>
         <div class="heroinfo-box">
             <div class="card" v-for="hero in [HEROS[HeroConfig.id]]">
-                <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
+                <img :src="[1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                 <img src="/assets/ui/card.png" class="card-border">
                 <div class="camp">
                     <img :src="`/stzboptm/assets/ui/camp${hero.camp}.png`">
@@ -1080,7 +1142,31 @@ const resetHeroPoints = () => {
                     <div>{{ hero.cost / 10 }}</div>
                 </div>
             </div>
-            <div class="heroinfo">
+            <section v-if="configuredGuard" class="heroinfo land-guard-details">
+                <h3>{{ configuredGuard.landLevel }}级地守军</h3>
+                <p>全属性 +{{ configuredGuard.attributeBonus }} · 战法 {{ configuredGuard.skillLevel }} 级</p>
+                <template v-for="(id, index) in [configuredHero.skill, ...configuredGuard.equipskill].filter(Boolean)" :key="id">
+                    <p>{{ index === 0 ? '主战法' : '携带战法' }} · {{ SKILLS[id].name }} · Lv.{{ configuredGuard.skillLevel }}</p>
+                    <p>{{ SKILLS[id].desc }}</p>
+                </template>
+                <dl class="land-guard-attributes">
+                    <template v-for="attribute in guardAttributes" :key="attribute.label">
+                        <dt>{{ attribute.label }}</dt>
+                        <dd>{{ attribute.value }}</dd>
+                    </template>
+                </dl>
+                <p v-if="editingHeroPool">武将 {{ HeroConfig.level }} 级 · 兵力 {{ HeroConfig.arms }}</p>
+                <template v-else>
+                    <label>武将等级
+                        <input type="number" v-model.number="HeroConfig.level" min="1" max="50" aria-label="守军武将等级">
+                    </label>
+                    <label>兵力
+                        <input type="number" v-model.number="HeroConfig.arms" min="1" aria-label="初始兵力">
+                    </label>
+                    <button class="stbtn" type="button" @click="saveConfig">保存上阵</button>
+                </template>
+            </section>
+            <div v-else class="heroinfo">
                 <div class="star-box">
                     <div class="sub-btn" @click="changeConfig('up',2)"></div>
                     <div class="stars">
@@ -1261,6 +1347,33 @@ const resetHeroPoints = () => {
     margin: 8px 0;
     color: #ead49b;
     font-size: clamp(14px, 1vw, 18px);
+}
+
+.land-guard-details {
+    box-sizing: border-box;
+    color: #f0e3c4;
+    padding: clamp(12px, 3vw, 36px);
+    font-size: clamp(14px, 1.3vw, 20px);
+
+    h3 { margin: 0 0 10px; }
+    p { margin: 6px 0; }
+
+    .land-guard-attributes {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 4px 18px;
+        margin: 12px 0;
+    }
+
+    dd { margin: 0; }
+    label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin: 4px 12px 4px 0;
+    }
+    input { width: 5em; }
+    button { margin: 8px 0; }
 }
 
 .team-config-warp {

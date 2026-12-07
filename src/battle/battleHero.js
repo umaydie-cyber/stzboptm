@@ -384,6 +384,7 @@ export class BattleHero {
 
         this.Id = id;
         this.Name = hero.name;
+        this.LandGuard = hero.landGuard;
         this.Cost = hero.cost;
         this.Up = config.up;
         this.Animation = config?.animation == true;
@@ -414,7 +415,7 @@ export class BattleHero {
             this.Attrs[key] = hero.attrs[key];
             let attr = hero.attrs_grow[key];
 
-            this.Attrs[key] = keepTwoDecimal(this.Attrs[key] + (level - 1) * attr);
+            this.Attrs[key] = keepTwoDecimal(this.Attrs[key] + (level - 1) * attr + (this.LandGuard?.attributeBonus ?? 0));
         }
 
         // 额外属性分配
@@ -621,18 +622,19 @@ export class BattleHero {
         this.Skills = {};
         this.SkillsOrder = [];
         const mainSkill = SKILLS[this.Skill];
-        // 每位装备者独立持有加距后的主战法，避免改动共享的战法定义。
+        // 加距和守军战法等级只应用于当前武将。
+        const battleLevel = this.LandGuard?.skillLevel;
+        const withBattleSettings = (skill, range) => {
+            if (!skill || (!range && !battleLevel)) return skill;
+            return { ...skill, limit: skill.limit + range, ...(battleLevel && { battleLevel }) };
+        };
         const cavalryRange = this.CavalryType === 'archer' ? 1 : 0;
         const mainRange = cavalryRange + (this.Treasure?.id === 'tengshe' && mainSkill?.type === 2 ? 1 : 0);
-        this.Skills[this.Skill] = mainSkill && mainRange
-            ? { ...mainSkill, limit: mainSkill.limit + mainRange } : mainSkill;
+        this.Skills[this.Skill] = withBattleSettings(mainSkill, mainRange);
         this.SkillsOrder.push(this.Skill);
-        if (config.equipskill != undefined && config.equipskill.length != 0) {
-            config.equipskill.forEach(e => {
-                this.Skills[e] = SKILLS[e] && cavalryRange
-                    ? { ...SKILLS[e], limit: SKILLS[e].limit + cavalryRange } : SKILLS[e];
-                this.SkillsOrder.push(e);
-            })
+        for (const id of this.LandGuard?.equipskill ?? config.equipskill ?? []) {
+            this.Skills[id] = withBattleSettings(SKILLS[id], cavalryRange);
+            this.SkillsOrder.push(id);
         }
         if (this.InfantryTraits.includes('sharp')) {
             const count = this.SkillsOrder.filter(id => this.Skills[id] && this.Skills[id].type !== 2).length;
@@ -1670,6 +1672,11 @@ export class BattleHero {
         const quanjunBonus = damageInfo.type === 1 && attacker.Storage.quanjunAttackBonus;
         if (realDamage > 0 && quanjunBonus && --quanjunBonus.remaining === 0) {
             delete attacker.Storage.quanjunAttackBonus;
+        }
+        const jingbian = [1, 3].includes(damageInfo.type) && attacker.Storage.jingbianAttackBonus;
+        if (realDamage > 0 && jingbian && --jingbian.remaining === 0) {
+            delete attacker.Storage.jingbianAttackBonus;
+            this.Manger.Record.pushRecord(attacker, `的【${jingbian.skill.name}】攻击增伤次数已用尽`, 1);
         }
         this.Manger.addStat(attacker, skill, realDamage, 0);
         for (const ally of sharedAllies) {

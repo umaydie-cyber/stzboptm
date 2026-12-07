@@ -88,9 +88,9 @@ function evaluationSlots(build, evaluation, heroPool) {
 
 export const MAX_EVALUATION_WORKERS = 16;
 export const ENVIRONMENT_BATTLES = 500;
-export const EVALUATION_LABELS = { skill: '战法测评', hero: '武将测评', treasure: '宝物测评', army: '兵种测评' };
+export const EVALUATION_LABELS = { opening: '开荒测评', skill: '战法测评', hero: '武将测评', treasure: '宝物测评', army: '兵种测评' };
 
-function prepareMatchups(builds, opponents, battlesPerOpponent, ownCamp, completeBuild) {
+function prepareMatchups(builds, opponents, battlesPerOpponent, ownCamp, completeBuild, collectHeroDeaths = false) {
     const opponentCount = opponents.length;
     const jobCount = builds.length * opponentCount;
     const total = jobCount * battlesPerOpponent;
@@ -107,7 +107,7 @@ function prepareMatchups(builds, opponents, battlesPerOpponent, ownCamp, complet
             const candidate = builds[Math.floor(index / opponentCount)];
             const opponent = opponents[index % opponentCount].build;
             const config = ownCamp === 'red' ? { blue: opponent, red: candidate } : { blue: candidate, red: opponent };
-            return { index, config, battlesPerOpponent, ownCamp };
+            return { index, config, battlesPerOpponent, ownCamp, collectHeroDeaths };
         },
         record(index, row) {
             const buildIndex = Math.floor(index / opponentCount);
@@ -131,6 +131,31 @@ export function prepareEnvironmentComparison(builds, opponents, ownCamp) {
     return { ...plan, report: () => scores };
 }
 
+function prepareOpeningEvaluation(build, opponents, battlesPerOpponent) {
+    let report;
+    const completeBuild = (_index, results) => {
+        const rows = results.map(({ opponentIndex, ...result }) => {
+            const { id, name } = opponents[opponentIndex];
+            return { id, name, ...result };
+        });
+        const totalWeight = rows.reduce((sum, row) => sum + row.weight, 0);
+        const average = read => rows.reduce((sum, row) => sum + read(row) * row.weight, 0) / totalWeight;
+        report = {
+            battlesPerOpponent,
+            heroes: build.heros.map(hero => hero.id),
+            rows,
+            overall: {
+                ownDead: average(row => row.ownDead),
+                heroDeathRates: build.heros.map((_, index) => average(row => row.heroDeathRates[index])),
+                anyHeroDeathRate: average(row => row.anyHeroDeathRate),
+                defeatRate: average(row => row.defeatRate)
+            }
+        };
+    };
+    const plan = prepareMatchups([build], opponents, battlesPerOpponent, 'blue', completeBuild, true);
+    return { ...plan, report: () => report };
+}
+
 export function prepareBuildEvaluation({
     name, build, opponents, excluded, evaluation, battlesPerOpponent,
     heroPool = {}, metric = DEFAULT_EVALUATION_METRIC, ownCamp = 'blue'
@@ -138,6 +163,7 @@ export function prepareBuildEvaluation({
     if (!Number.isSafeInteger(battlesPerOpponent) || battlesPerOpponent < 1) {
         throw new Error('测评场数必须是正整数');
     }
+    if (evaluation === 'opening') return prepareOpeningEvaluation(build, opponents, battlesPerOpponent);
     if (!Object.hasOwn(BATTLE_METRICS, metric)) throw new Error('评测指标无效');
     if (!opponents.length) throw new Error('请先添加至少一支环境队伍');
 

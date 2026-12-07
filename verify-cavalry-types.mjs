@@ -9,8 +9,9 @@ try {
     const { clacInte2Damage, getDamageAddition } = await vite.ssrLoadModule('/src/battle/battleCalcFunc.js');
     const { armyTypesForHero, withArmyChoice } = await vite.ssrLoadModule('/src/battle/armys.js');
     const { validateBuild } = await vite.ssrLoadModule('/src/buildPresets.js');
-    const horse = __HEROS__.find(hero => hero.army === 3);
-    const foot = __HEROS__.find(hero => hero.army === 2);
+    const heroes = __HEROS__.filter(hero => !hero.landGuard);
+    const horse = heroes.find(hero => hero.army === 3);
+    const foot = heroes.find(hero => hero.army === 2);
     const config = (id, cavalryType = 'basic') => ({ id, cavalryType, level: 40, up: 5, arms: 10000,
         equipskill: [1045, 0], extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 } });
     const manager = { Round: 1, Over: false, Record: { pushRecord() {} } };
@@ -102,7 +103,7 @@ try {
     build.heros[1].cavalryType = 'iron';
     assert.throws(() => validateBuild(build), /骑兵兵种/);
     build.heros[1].cavalryType = 'basic';
-    for (const hero of __HEROS__) {
+    for (const hero of heroes) {
         const choice = armyTypesForHero(hero).find(type => type.id === 'fulong');
         assert.equal(Boolean(choice), hero.army === 3, hero.name);
         if (!choice) continue;

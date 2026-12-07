@@ -12,6 +12,7 @@ import { prepareBuildEvaluation, EVALUATION_LABELS, ENVIRONMENT_BATTLES, MAX_EVA
 import { runEvaluation } from './battle/runEvaluation';
 import { validateBuild } from './buildPresets';
 import defaultTeams from './defaultTeams.json';
+import { DEFAULT_HERO_ARMS, EARLY_GAME_HERO_ARMS } from './heroPool';
 
 const seasonEnvironmentUrl = `${import.meta.env.BASE_URL}environments/xingtuan-september.json`;
 
@@ -30,7 +31,7 @@ const editTeamHero = (camp, index) => {
 const teamChanged = () => {
 	simulationController?.abort();
 	try {
-		localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(team.value));
+		localStorage.setItem(earlyGameMode.value ? EARLY_GAME_TEAM_STORAGE_KEY : TEAM_STORAGE_KEY, JSON.stringify(team.value));
 	} catch {
 		// Keep the current configuration usable when browser storage is unavailable.
 	}
@@ -56,7 +57,7 @@ watch(evaluationWorkerCount, count => {
     }
 });
 const showBattleRecord = ref(false);
-const portraitCardIds = new Set([1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058]);
+const portraitCardIds = new Set([1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061]);
 const isPortraitCard = id => portraitCardIds.has(Number(id));
 const battleCardImage = (id, animated) =>
     `/stzboptm/assets/card/${id}.${isPortraitCard(id) ? 'png' : animated ? 'webp' : 'jpg'}`;
@@ -74,6 +75,7 @@ const simulating = ref(false);
 const simulationError = ref('');
 const environmentReport = ref(null);
 const showEnvironmentReport = ref(false);
+const earlyGameEnvironmentReport = ref(false);
 const environmentScoring = ref(false);
 const environmentProgress = ref(0);
 const environmentTotal = ref(0);
@@ -84,6 +86,7 @@ const evaluationTitle = computed(() => EVALUATION_LABELS[evaluationType.value] |
 const environmentName = ref('');
 const formatBattleMetrics = metrics => Object.entries(BATTLE_METRICS)
     .map(([key, label]) => `${label} ${scoreLabel(metrics[key])}`).join(' · ');
+const formatProbability = rate => `${(rate * 100).toFixed(1)}%`;
 let evaluationController;
 onUnmounted(() => evaluationController?.abort());
 
@@ -113,8 +116,8 @@ const runBuildEvaluation = async (payload, workerCount) => {
         environmentScoring.value = false;
     }
 };
-const configuredArms = camp => team.value[camp].heros.reduce((sum, hero) => sum + (Number(hero.arms) || 10000), 0);
-const previewScale = camp => Math.max(team.value[camp].heros.length * 10000, configuredArms(camp));
+const configuredArms = camp => team.value[camp].heros.reduce((sum, hero) => sum + (Number(hero.arms) || defaultHeroArms.value), 0);
+const previewScale = camp => Math.max(team.value[camp].heros.length * defaultHeroArms.value, configuredArms(camp));
 const format = value => Number(value || 0).toFixed(1);
 const formatModifier = value => `${value >= 0 ? '+' : ''}${Number(value.toFixed(2))}%`;
 const rowsFor = (stats, camp) => Object.values(stats?.[camp] || {});
@@ -129,19 +132,43 @@ const heroRows = (stats, camp) => {
 };
 
 const TEAM_STORAGE_KEY = 'stzboptm.currentTeams.v1';
-const loadTeams = () => {
+const EARLY_GAME_TEAM_STORAGE_KEY = 'stzboptm.earlyGameTeams.v1';
+const loadTeams = key => {
 	try {
-		const saved = JSON.parse(localStorage.getItem(TEAM_STORAGE_KEY));
+		const saved = JSON.parse(localStorage.getItem(key));
 		if (saved) {
 			return { blue: validateBuild(saved.blue, { repairZhenjiConflict: true }),
 				red: validateBuild(saved.red, { repairZhenjiConflict: true }) };
 		}
 	} catch {
-		// Fall back to the built-in teams when storage is unavailable or invalid.
+		// Use the mode defaults when storage is unavailable or invalid.
 	}
-	return structuredClone(defaultTeams);
+	return null;
 };
-const team = ref(loadTeams());
+const normalTeam = ref(loadTeams(TEAM_STORAGE_KEY) ?? structuredClone(defaultTeams));
+const earlyGameTeam = ref(null);
+const earlyGameMode = ref(false);
+const team = computed(() => earlyGameMode.value ? earlyGameTeam.value : normalTeam.value);
+const defaultHeroArms = computed(() => earlyGameMode.value ? EARLY_GAME_HERO_ARMS : DEFAULT_HERO_ARMS);
+
+const createEarlyGameTeam = () => {
+	const teams = JSON.parse(JSON.stringify(normalTeam.value));
+	for (const build of Object.values(teams)) {
+		build.generalPlatformLevel = 0;
+		build.fourCampLevels = { swift: 3, iron: 3, strategy: 3, martial: 3 };
+		for (const hero of build.heros) hero.arms = EARLY_GAME_HERO_ARMS;
+	}
+	return teams;
+};
+
+const changeEarlyGameMode = enabled => {
+	if (enabled && !earlyGameTeam.value) {
+		earlyGameTeam.value = loadTeams(EARLY_GAME_TEAM_STORAGE_KEY) ?? createEarlyGameTeam();
+	}
+	earlyGameMode.value = enabled;
+	showEnvironmentReport.value = false;
+	teamChanged();
+};
 
 const battleStart = () => {
 	const bm = new BattleManger(team.value);
@@ -197,11 +224,13 @@ const simulate = async () => {
 
 const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, battlesPerOpponent, heroPool, metric, ownCamp, workerCount }) => {
     if (environmentScoring.value) return;
+    earlyGameEnvironmentReport.value = earlyGameMode.value;
     environmentScoring.value = true;
     environmentReport.value = null;
     environmentError.value = '';
     environmentProgress.value = 0;
     environmentTotal.value = evaluation ? 0 : opponents.length * ENVIRONMENT_BATTLES;
+    activeEvaluationWorkerCount.value = 0;
     evaluationType.value = evaluation;
     environmentName.value = name;
     showEnvironmentReport.value = true;
@@ -232,9 +261,15 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 </script>
 
 <template>
-	<TeamConfig ref="teamConfigRef" v-model:show="showTeamConfig" v-model:team="team" v-model:worker-count="evaluationWorkerCount" @saved="teamChanged" @score-environment="scoreEnvironment" />
+	<TeamConfig ref="teamConfigRef" v-model:show="showTeamConfig" :team="team" :early-game-mode="earlyGameMode" v-model:worker-count="evaluationWorkerCount" @saved="teamChanged" @score-environment="scoreEnvironment" />
 	<div class="main">
-		<a class="season-environment-link" :href="seasonEnvironmentUrl" download="星团9月赛季环境.json">星团9月赛季环境</a>
+		<div class="home-controls">
+			<label class="early-game-toggle">
+				<input type="checkbox" role="switch" :checked="earlyGameMode" @change="changeEarlyGameMode($event.target.checked)">
+				开荒模式
+			</label>
+			<a v-if="!earlyGameMode" class="season-environment-link" :href="seasonEnvironmentUrl" download="星团9月赛季环境.json">星团9月赛季环境</a>
+		</div>
 		<div class="battle" v-if="battleinfo.BattleHeros != undefined">
 			<div class="header-area">
 				<div class="blue-team">
@@ -306,7 +341,7 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 						</div>
 						<div class="skills">
 							<div class="skill" v-for="e in item.SkillsOrder">
-								<div class="level" v-if="e">{{ item.Skills[e].level }}</div>{{ e ? item.Skills[e].name : ' - ' }}
+								<div class="level" v-if="e">{{ item.Skills[e].level }}</div>{{ e ? item.Skills[e].name : ' - ' }}<small v-if="e && item.Skills[e].battleLevel"> Lv.{{ item.Skills[e].battleLevel }}</small>
 							</div>
 						</div>
 					</div>
@@ -346,7 +381,7 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 						</div>
 						<div class="skills">
 							<div class="skill" v-for="e in item.SkillsOrder">
-								<div class="level" v-if="e">{{ item.Skills[e].level }}</div>{{ e ? item.Skills[e].name : ' - ' }}
+								<div class="level" v-if="e">{{ item.Skills[e].level }}</div>{{ e ? item.Skills[e].name : ' - ' }}<small v-if="e && item.Skills[e].battleLevel"> Lv.{{ item.Skills[e].battleLevel }}</small>
 							</div>
 						</div>
 					</div>
@@ -393,7 +428,7 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 							Lv<span>.{{ item.level }}</span>
 						</div>
 						<div class="juexing"></div>
-						<div class="arms">{{ item.arms ?? 10000 }}</div>
+						<div class="arms">{{ item.arms ?? defaultHeroArms }}</div>
 						<div class="stars"><div class="star" :class="{ up: item.up >= i }" v-for="i in HEROS[item.id].star" :key="i"></div></div>
 						<div class="range">
 							<div class="army"><img :src="`https://cbg-stzb.res.netease.com/mvvm/rc6f73b651ed47551555446b20/images/bz/${HEROS[item.id].army}.png`"></div>
@@ -404,7 +439,7 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 							<div>{{ HEROS[item.id].cost / 10 }}</div>
 						</div>
 						<div class="skills">
-							<div class="skill" v-for="skill in [HEROS[item.id].skill, ...item.equipskill]" :key="skill">{{ SKILLS.find(s => s.id === skill)?.name || ' - ' }}</div>
+							<div class="skill" v-for="(skill, slot) in [HEROS[item.id].skill, ...item.equipskill]" :key="slot">{{ SKILLS.find(s => s.id === skill)?.name || ' - ' }}<small v-if="skill && HEROS[item.id].landGuard"> Lv.{{ HEROS[item.id].landGuard.skillLevel }}</small></div>
 						</div>
 					</div>
 				</div>
@@ -417,7 +452,7 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 			<div class="stbtn-1" @click="battleStart">开始战斗</div>
 			<div class="stbtn-1" @click="simulate">{{ simulating ? `模拟中 ${simulationProgress}/${simulationCount}` : '战斗模拟' }}</div>
 			<div class="stbtn-1" @click="showStatistics = !showStatistics; showEnvironmentReport = false">统计</div>
-			<div v-if="environmentReport || environmentScoring || environmentError" class="stbtn-1" @click="showEnvironmentReport = true; showStatistics = false">环境报告</div>
+			<div v-if="earlyGameEnvironmentReport === earlyGameMode && (environmentReport || environmentScoring || environmentError)" class="stbtn-1" @click="showEnvironmentReport = true; showStatistics = false">环境报告</div>
 			<div class="stbtn-1" @click="showTeamConfig = true">配置队伍</div>
 			<button type="button" class="stbtn-1 hero-pool-button" @click="teamConfigRef?.openHeroPool()">武将池</button>
 			<div class="stbtn-1" @click="showBattleRecord = !showBattleRecord">{{ showBattleRecord ? '隐藏战报' : '显示战报' }}
@@ -457,7 +492,22 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 			</p>
 			<p v-if="environmentError" role="alert">{{ environmentError }}</p>
 			<p v-if="environmentReport?.excluded">已自动过滤 {{ environmentReport.excluded }} 支武将和速度均相同的环境队伍。</p>
-			<BuildEvaluationReport v-if="environmentReport && evaluationType" :report="environmentReport" />
+			<template v-if="environmentReport && evaluationType === 'opening'">
+				<p>构筑为攻方，每支环境队伍模拟 {{ environmentReport.battlesPerOpponent }} 场，总体结果按队伍权重汇总。</p>
+				<p>平均战损只计死亡兵力。武将兵力归零计为阵亡，我方大营阵亡计为战败。</p>
+				<div v-for="(row, index) in [environmentReport.overall, ...environmentReport.rows]"
+					:key="row.id ?? 'overall'" class="environment-report-row">
+					<h3 v-if="index === 0">总体开荒测评</h3>
+					<h4 v-else>{{ row.name }} · 权重 {{ row.weight }}</h4>
+					<div>平均战损 {{ format(row.ownDead) }} 兵 · 战败概率 {{ formatProbability(row.defeatRate) }}</div>
+					<div>至少一名武将阵亡概率 {{ formatProbability(row.anyHeroDeathRate) }}</div>
+					<div>各武将阵亡概率</div>
+					<div v-for="(id, slot) in environmentReport.heroes" :key="slot">
+						{{ ['大营', '中军', '前锋'][slot] }} {{ HEROS[id]?.name }} {{ formatProbability(row.heroDeathRates[slot]) }}
+					</div>
+				</div>
+			</template>
+			<BuildEvaluationReport v-else-if="environmentReport && evaluationType" :report="environmentReport" />
 			<template v-else-if="environmentReport">
 				<h3>总体环境评分 · {{ formatBattleMetrics(environmentReport.overall) }}</h3>
 				<p>每支环境队伍模拟 500 场；构筑为攻方。逐队比值由 500 场平均伤亡计算，再按环境权重加权平均。比值越高，表现越强。</p>
@@ -532,10 +582,22 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 	align-items: center;
 	user-select: none;
 
-	&>.season-environment-link {
+	&>.home-controls {
 		position: absolute;
 		top: 12px;
 		right: 12px;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 8px;
+	}
+
+	.season-environment-link,
+	.early-game-toggle {
+		display: inline-flex;
+		align-items: center;
+		box-sizing: border-box;
+		min-height: 36px;
 		padding: 8px 12px;
 		color: #f8e8bb;
 		background: #242019;
@@ -543,6 +605,23 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 		text-underline-offset: 3px;
 
 		&:focus-visible {
+			outline: 2px solid #d6b568;
+			outline-offset: 2px;
+		}
+	}
+
+	.early-game-toggle {
+		gap: 6px;
+		cursor: pointer;
+
+		input {
+			width: 16px;
+			height: 16px;
+			margin: 0;
+			accent-color: #d6b568;
+		}
+
+		&:focus-within {
 			outline: 2px solid #d6b568;
 			outline-offset: 2px;
 		}
@@ -1060,7 +1139,7 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 		gap: 16px;
 		background-position: center;
 
-		&>.season-environment-link {
+		&>.home-controls {
 			position: static;
 			align-self: flex-end;
 		}

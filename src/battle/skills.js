@@ -224,6 +224,151 @@ export function skillSupportsArmy(skill, army) {
 
 export const __SKILLS__ = [
     {
+        id: 1147, name: '靖边*5',
+        desc: '有90.0%几率移除我军全体的有害效果；使友军全体下2次造成的攻击伤害提高64.0%（概率受士气影响）',
+        level: 'S', type: 2, target: 3, target_type: 'team', limit: 5, rate: 50, study: true,
+        callskill(self, currentRate) {
+            if (!getRandomBool(currentRate)) return false;
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
+            const allies = self.getTarget(this.limit, Infinity, 2);
+            const cleanseRate = self.getRealSkillRate(90);
+            const cleansed = getRandomBool(cleanseRate);
+            self.Manger.Record.pushRecord(self,
+                `的【${this.name}】净化判定：基础90%，士气修正后${cleanseRate}%：${cleansed ? '成功' : '失败'}`, 1);
+            if (cleansed) for (const ally of allies) ally.clearAllHarmfulEffects(this);
+            for (const ally of allies) {
+                ally.Storage.jingbianAttackBonus = { value: 64, remaining: 2, source: self, skill: this };
+                self.Manger.Record.pushRecord(ally, `的【${this.name}】下2次造成的攻击伤害提高64%`, 1);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1145, name: '炬石',
+        desc: '对距离4内随机1至3名敌军发动攻击，5级伤害率93.9%；使目标防御基础降低15.9点，并施加燃烧，每回合有61.1%几率造成伤害，基础伤害率78%。降防和燃烧伤害率受谋略影响，两种状态持续2回合。',
+        level: 'B', type: 2, target: [1, 3], target_type: 'enemy', limit: 4, rate: 25, study: false, armies: [1],
+        causesAttackDamage: true, causesStrategyDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const growth = ((this.battleLevel ?? 10) - 1) / 9;
+            const tenth = value => Math.round(value * 10) / 10;
+            const attackRate = tenth(65 + 65 * growth);
+            const burnChance = tenth(50 + 25 * growth);
+            const burnBase = 54 + 54 * growth;
+            // 20级守军的基础谋略含全属性加持为91.3，5级降防约16.1点。
+            const defenseLoss = clacSkillAdditionRate(11 + 11 * growth, 0.02, self.Attrs.int, tenth);
+            // 战报只有施加记录，燃烧谋略系数用近似值。
+            const burnRate = clacSkillAdditionRate(burnBase, burnBase / 195, self.Attrs.int, tenth);
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】（${this.battleLevel ?? 10}级）`);
+            for (const enemy of self.getTarget(range, getRandomInt(1, 3))) {
+                if (manager.Over || self.Arms <= 0) break;
+                enemy.beHurt(self, { type: 1, rate: attackRate }, this);
+                if (manager.Over || enemy.Arms <= 0) continue;
+                reduceAttributesTemporarily(enemy, self, this, { def: defenseLoss }, 2);
+                manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`,
+                    `防御降低${defenseLoss}（当前${tenth(enemy.Attrs.def)}），持续2回合`, 1);
+                enemy.applyContinuousDamage('燃烧', self, this, burnRate, 2, false, () => getRandomBool(burnChance));
+            }
+            return true;
+        }
+    },
+    {
+        id: 1146, name: '箭岚',
+        desc: '基础发动率35%。准备1回合，对距离4内的2名敌军各发动一次攻击，5级伤害率122.8%，使目标攻击降低32.5点，持续2回合。',
+        level: 'B', type: 2, target: 2, target_type: 'enemy', limit: 4, rate: 35, study: false, ready: true, armies: [1],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!skillSupportsArmy(this, self.BisicArm)) return false;
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const growth = ((this.battleLevel ?? 10) - 1) / 9;
+            const attackRate = Math.round((85 + 85 * growth) * 10) / 10;
+            const attackLoss = 22.5 + 22.5 * growth;
+            const execute = () => {
+                const manager = self.Manger;
+                for (const enemy of self.getTarget(range, this.target)) {
+                    if (manager.Over || self.Arms <= 0) break;
+                    enemy.beHurt(self, { type: 1, rate: attackRate }, this);
+                    if (manager.Over || enemy.Arms <= 0) continue;
+                    reduceAttributesTemporarily(enemy, self, this, { atk: attackLoss }, 2);
+                    manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, `攻击降低${attackLoss}，持续2回合`, 1);
+                }
+            };
+            if (!forced) return self.addReadySkill(this, 1, execute);
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
+            execute();
+            return true;
+        }
+    },
+    {
+        id: 1144, name: '远攻强化',
+        desc: '自身攻击距离提高1，攻击属性提高10.8（5级）或15.0（10级）。',
+        level: 'C', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false,
+        callskill(self) {
+            const skillLevel = this.battleLevel ?? 10;
+            const bonus = Math.round((7.5 + (skillLevel - 1) * (15 - 7.5) / 9) * 10) / 10;
+            self.Limit++;
+            self.Attrs.atk = keepTwoDecimal(self.Attrs.atk + bonus);
+            self.Manger.Record.pushRecord(self,
+                `发动【${this.name}】（${skillLevel}级），攻击距离+1（当前${self.Limit}），攻击+${bonus}（当前${self.Attrs.atk}）`);
+        }
+    },
+    {
+        id: 1143, name: '以主制客',
+        desc: '从第5回合开始，我军全体造成的攻击伤害提高28.9%（5级）或40.0%（10级），持续至战斗结束。',
+        level: 'B', type: 1, target: 3, target_type: 'team', limit: 2, rate: '--', study: false, armies: [2],
+        callskill(self) {
+            const skillLevel = this.battleLevel ?? 10;
+            const bonus = Math.round((20 + (skillLevel - 1) * (40 - 20) / 9) * 10) / 10;
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），第5回合起攻击伤害提高${bonus}%`);
+            for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
+                // 在第5回合任何武将开始行动前生效，已施放的指挥效果不依赖朱桓存活。
+                const tag = ally.addHook('速度排序前', this.name, () => {
+                    if (self.Manger.Round !== 5) return;
+                    ally.clearHook('速度排序前', tag);
+                    if (ally.Arms > 0) ally.addState('attackDamageAdd', bonus, -1, this, self);
+                }, this, self);
+            }
+        }
+    },
+    {
+        id: 1142, name: '合众',
+        desc: '战斗中全程先手。每隔两回合在自身行动时恢复兵力，5级恢复率187.8%。恢复量以初始兵力计算。',
+        level: 'B', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false,
+        callskill(self) {
+            const skillLevel = this.battleLevel ?? 10;
+            // 1级130%，10级260%，按九段等差成长并保留一位小数。
+            const rate = Math.round((130 + (skillLevel - 1) * (260 - 130) / 9) * 10) / 10;
+            const recovery = calcRecoverAtRate(self.OriginAttrs.arms, rate);
+            self.State.firstAction = { rounds: Infinity, from: { hero: self, skill: this } };
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），获得先手，恢复率${rate}%`);
+            self.addHook('行动时', this.name, () => {
+                const round = self.Manger.Round;
+                if (round >= 2 && round % 2 === 0 && self.Arms > 0) self.revocer(recovery, self, this.name);
+            }, this, self);
+        }
+    },
+    {
+        id: 1141, name: '拔箭啖睛',
+        desc: '每次受到攻击伤害后，自身攻击和防御各提高7.2（5级）或10（10级），最多叠加15次。',
+        level: 'B', type: 1, target: 1, target_type: 'self', limit: 1, rate: '--', study: false, armies: [3],
+        callskill(self) {
+            if (self.blocksCommandEffect(this)) return;
+            const skillLevel = this.battleLevel ?? 10;
+            const increase = skillLevel === 5 ? 7.2 : 10;
+            let stacks = 0;
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            self.addHook('实际受伤后', this.name, (damage, info) => {
+                if (self.Arms <= 0 || damage <= 0 || ![1, 3].includes(info?.type) || stacks >= 15) return;
+                stacks++;
+                self.Attrs.atk = keepTwoDecimal(self.Attrs.atk + increase);
+                self.Attrs.def = keepTwoDecimal(self.Attrs.def + increase);
+                record.pushRecord(self, `的【${this.name}】使攻击、防御各提高${increase}（${stacks}/15层）`, 1);
+            }, this, self);
+        }
+    },
+    {
         id: 1140, name: '匠心不竭',
         desc: '敌军全体从第1、3、5回合起分别受到恐慌、燃烧、妖术影响，每回合开始时损失兵力，直至战斗结束。三种伤害率分别为34%、41%、44%，受谋略影响。伤害在指挥阶段确定，结算时仍受被动战法增减伤影响，并无视规避。',
         level: 'A', type: 1, target: 3, target_type: 'enemy', limit: 6, rate: '--', study: false, armies: [2],

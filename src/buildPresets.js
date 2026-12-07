@@ -11,7 +11,9 @@ import { createHeroConfig, HERO_ATTRIBUTES } from './heroPool';
 
 export const PRESET_STORAGE_KEY = 'stzboptm.myBuilds.v1';
 export const ENVIRONMENT_STORAGE_KEY = 'stzboptm.environmentTeams.v1';
+export const EARLY_GAME_ENVIRONMENT_STORAGE_KEY = 'stzboptm.earlyGameEnvironmentTeams.v1';
 const heroIds = new Set(__HEROS__.map(hero => hero.id));
+const landGuardSkills = new Map(__HEROS__.filter(hero => hero.landGuard).map(hero => [hero.id, hero.landGuard.equipskill]));
 const skillIds = new Set(__SKILLS__.map(skill => skill.id));
 const camps = ['swift', 'iron', 'strategy', 'martial'];
 const level = value => Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 10;
@@ -48,6 +50,11 @@ export function validateBuild(build, { repairZhenjiConflict = false } = {}) {
     const copy = JSON.parse(JSON.stringify(build));
     let hasSeriesSkill = false;
     for (const hero of copy.heros) {
+        const guardSkills = landGuardSkills.get(Number(hero.id));
+        if (guardSkills) {
+            hero.equipskill = [...guardSkills];
+            continue;
+        }
         hero.equipskill = hero.equipskill.map(id => {
             if (!isZhenjiCuifengSkill(id)) return id;
             if (hasSeriesSkill) return 0;
