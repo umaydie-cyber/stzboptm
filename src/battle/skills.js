@@ -274,6 +274,130 @@ const tianzizhaoling = {
 export const __SKILLS__ = [
     tianzizhaoling,
     {
+        id: 1179, name: '锐矛贯体',
+        desc: '基础发动率25%。攻击距离3内随机1至2名敌军，5级伤害率130.0%。对每个存活目标，分别以57.8%基础概率施加犹豫和怯战，各持续2回合。',
+        level: 'B', type: 2, target: [1, 2], target_type: 'enemy', limit: 3, rate: 25, study: false, armies: [2],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const targets = self.getTarget(range, getRandomInt(...this.target));
+            if (!targets.length) return false;
+            const skillLevel = this.battleLevel ?? 10;
+            const multiplier = 1 + (skillLevel - 1) / 9;
+            const attackRate = Math.round(90 * multiplier * 10) / 10;
+            const controlRate = Math.round(40 * multiplier * 10) / 10;
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            for (const target of targets) {
+                if (self.Manger.Over) break;
+                target.beHurt(self, { type: 1, rate: attackRate }, this);
+                if (target.Arms <= 0 || self.Manger.Over) continue;
+                for (const [state, label] of [['activeLimit', '犹豫'], ['attackLimit', '怯战']]) {
+                    if (target.State[state].rounds > 0 || !getRandomBool(self.getRealSkillRate(controlRate))) continue;
+                    const control = { rounds: 2, from: { hero: self, skill: this } };
+                    target.State[state] = control;
+                    if (target.State[state] !== control) continue;
+                    target.StateFlag[state] = false;
+                    record.pushActionRecord(self, target, `的【${this.name}】使`, `陷入${label}，持续2回合`, 1);
+                }
+            }
+            return true;
+        }
+    },
+    {
+        id: 1178, name: '斫方善辞',
+        desc: '基础发动率35%。移除距离3内随机2至3名我军的有害效果并立即恢复兵力。5级基础恢复率75.8%，以80点谋略为基准，每额外150点谋略增加一个基础恢复率。',
+        level: 'C', type: 2, target: [2, 3], target_type: 'team', limit: 3, rate: 35, study: false, armies: [1],
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const targets = self.getTarget(range, getRandomInt(...this.target), 2);
+            if (!targets.length) return false;
+            const skillLevel = this.battleLevel ?? 10;
+            const baseRate = Math.round(52.5 * (1 + (skillLevel - 1) / 9) * 10) / 10;
+            const rate = clacSkillAdditionRate(baseRate, baseRate / 150, self.Attrs.int, keepTwoDecimal);
+            const recovery = calcRecoverAtRate(self.Arms, rate);
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），恢复率${rate}%`);
+            for (const target of targets) {
+                target.clearAllHarmfulEffects(this);
+                target.revocer(recovery, self, this.name);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1176, name: '逆反毒杀',
+        desc: '基础发动率35%。使距离4内随机1至2名敌军陷入恐慌和怯战，持续2回合。5级恐慌基础伤害率59.9%，以80点谋略为基准，每额外150点谋略增加一个基础伤害率。',
+        level: 'A', type: 2, target: [1, 2], target_type: 'enemy', limit: 4, rate: 35, study: false, armies: [1],
+        causesStrategyDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const targets = self.getTarget(range, getRandomInt(...this.target));
+            if (!targets.length) return false;
+            const skillLevel = this.battleLevel ?? 10;
+            const baseRate = Math.round((41.5 + (skillLevel - 1) * 41.5 / 9) * 10) / 10;
+            const rate = clacSkillAdditionRate(baseRate, baseRate / 150, self.Attrs.int, keepTwoDecimal);
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），恐慌伤害率${rate}%`);
+            for (const target of targets) {
+                target.applyContinuousDamage('恐慌', self, this, rate, 2, false, null, { atAction: true });
+                if (target.State.attackLimit.rounds > 0) continue;
+                const attackLimit = { rounds: 2, from: { hero: self, skill: this } };
+                target.State.attackLimit = attackLimit;
+                if (target.State.attackLimit !== attackLimit) continue;
+                target.StateFlag.attackLimit = false;
+                record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入怯战，持续2回合', 1);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1175, name: '不攻',
+        desc: '自身无法普攻，5级策略伤害提高18.1%。每回合行动时对距离5内的1名敌军发动一次策略攻击，5级基础伤害率59.9%，受谋略影响。',
+        level: 'S', type: 1, target: 1, target_type: 'self', limit: 1, rate: '--', study: false,
+        causesStrategyDamage: true,
+        callskill(self) {
+            if (self.blocksCommandEffect(this)) return;
+            const skillLevel = this.battleLevel ?? 10;
+            const multiplier = 1 + (skillLevel - 1) / 9;
+            const bonus = Math.round(12.5 * multiplier * 10) / 10;
+            const baseRate = Math.round(41.5 * multiplier * 10) / 10;
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            self.Storage.basicAttackBlockingSkill = this;
+            self.addState('inteDamageAdd', bonus, -1, this, self);
+            self.addHook('行动时', this.name, () => {
+                if (manager.Over || self.Arms <= 0) return;
+                const [target] = self.getTarget(5, 1);
+                if (!target) return;
+                const rate = clacSkillAdditionRate(baseRate, 0.725, self.Attrs.int, keepTwoDecimal);
+                manager.Record.pushActionRecord(self, target, `的【${this.name}】对`, `发动策略攻击（伤害率${rate}%）`, 1);
+                target.beHurt(self, { type: 2, rate }, this);
+            }, this, self);
+        }
+    },
+    {
+        id: 1174, name: '反间',
+        desc: '使距离4内的2名敌军在造成攻击或策略伤害后，以70%基础概率降低自身后续同类伤害。5级每层降低5.8%，两类伤害各最多叠加5层，持续至战斗结束。',
+        level: 'A', type: 1, target: 2, target_type: 'enemy', limit: 4, rate: '--', study: false,
+        callskill(self) {
+            const skillLevel = this.battleLevel ?? 10;
+            const reduction = Math.round((4 + (skillLevel - 1) * 4 / 9) * 10) / 10;
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            for (const enemy of effectTargets(self, this.limit, this.target, 1, this)) {
+                record.pushActionRecord(self, enemy, `的【${this.name}】使`, '受到反间效果', 1);
+                const stacks = { attackDamageSub: 0, inteDamageSub: 0 };
+                enemy.addHook('造成伤害后', this.name, (_attacker, _target, info, _skill, damage) => {
+                    if (damage <= 0) return;
+                    const type = info.type;
+                    const state = type === 1 || type === 3 ? 'attackDamageSub' : 'inteDamageSub';
+                    if (![1, 2, 3, 4].includes(type) || stacks[state] >= 5 || !getRandomBool(self.getRealSkillRate(70))) return;
+                    if (enemy.addState(state, reduction, -1, this, self, true)) stacks[state]++;
+                }, this, self, 'debuff');
+            }
+        }
+    },
+    {
         id: 1173, name: '固陵杀将',
         desc: '基础发动率30%。先使自身攻击伤害提高1回合，再攻击距离4内的1名敌军。5级基础攻击增伤30.3%（受攻击属性影响），本次攻击伤害率93.9%。',
         level: 'B', type: 2, target: 1, target_type: 'enemy', limit: 4, rate: 30, study: false, armies: [2],

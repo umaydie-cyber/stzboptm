@@ -1037,8 +1037,13 @@ export class BattleHero {
         )[0];
     }
 
+    getBasicAttackBlockingSkill() {
+        const mainSkill = this.Skills[this.Skill];
+        return this.Storage.basicAttackBlockingSkill ?? (mainSkill?.preventsBasicAttack ? mainSkill : null);
+    }
+
     callAttack() {
-        if (this.Skills[this.Skill]?.preventsBasicAttack) return;
+        if (this.getBasicAttackBlockingSkill()) return;
         if (['dalu', 'renfeng', 'bolang', 'bieming'].includes(this.Treasure?.id) && this.Treasure.forge === 'genzhi') return;
         if (this.Storage.cijianDisabled) return;
         if (this.Treasure?.id === 'shenfeng' && this.Manger.Round === 1) return;

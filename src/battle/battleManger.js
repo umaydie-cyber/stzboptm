@@ -465,8 +465,9 @@ export class BattleManger {
                         if(this.Over)return;
 
                         // 判断怯战
-                        if (e.Skills[e.Skill]?.preventsBasicAttack) {
-                            this.Record.pushRecord(e, `的【${e.Skills[e.Skill].name}】使其无法进行普通攻击`, 1);
+                        const blockingSkill = e.getBasicAttackBlockingSkill();
+                        if (blockingSkill) {
+                            this.Record.pushRecord(e, `的【${blockingSkill.name}】使其无法进行普通攻击`, 1);
                         } else if(e.isAttackLimit()){
                             e.skipAttackByAttackLimit();
                         }else if(e.Treasure?.id === 'shenfeng' && this.Round === 1){
