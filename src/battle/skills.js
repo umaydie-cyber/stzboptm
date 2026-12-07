@@ -224,6 +224,75 @@ export function skillSupportsArmy(skill, army) {
 
 export const __SKILLS__ = [
     {
+        id: 1173, name: '固陵杀将',
+        desc: '基础发动率30%。先使自身攻击伤害提高1回合，再攻击距离4内的1名敌军。5级基础攻击增伤30.3%（受攻击属性影响），本次攻击伤害率93.9%。',
+        level: 'B', type: 2, target: 1, target_type: 'enemy', limit: 4, rate: 30, study: false, armies: [2],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const [target] = self.getTarget(range, this.target);
+            if (!target) return false;
+            const skillLevel = this.battleLevel ?? 10;
+            const multiplier = 1 + (skillLevel - 1) / 9;
+            const bonusBase = Math.round(21 * multiplier * 10) / 10;
+            const attackRate = Math.round(65 * multiplier * 10) / 10;
+            // 以5级守军的108.9攻击与战报所示35%增伤为参考，拟合攻击成长。
+            const damageBonus = clacSkillAdditionRate(bonusBase, bonusBase / 190, self.Attrs.atk);
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            self.addState('attackDamageAdd', damageBonus, 0, this, self);
+            target.beHurt(self, { type: 1, rate: attackRate }, this);
+            return true;
+        }
+    },
+    {
+        id: 1172, name: '借刀斩叛',
+        desc: '每回合行动时，有25%基础概率对距离3内的1名敌军发动猛攻，5级伤害率216.7%。发动后，本回合内无法再发动主动战法。',
+        level: 'B', type: 4, target: 1, target_type: 'enemy', limit: 3, rate: '--', study: false, armies: [3],
+        causesAttackDamage: true,
+        callskill(self) {
+            const skillLevel = this.battleLevel ?? 10;
+            const rate = Math.round((150 + (skillLevel - 1) * 150 / 9) * 10) / 10;
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            self.addHook('行动时', this.name, () => {
+                if (manager.Over || self.Arms <= 0 || !getRandomBool(self.getRealSkillRate(25))) return;
+                const [target] = self.getTarget(this.limit, this.target);
+                if (!target) return;
+                self.Storage.jiedaoActiveLockRound = manager.Round;
+                manager.Record.pushActionRecord(self, target, `的【${this.name}】对`, `发动猛攻（伤害率${rate}%）`, 1);
+                target.beHurt(self, { type: 1, rate }, this);
+            }, this, self);
+        }
+    },
+    {
+        id: 1171, name: '莽撞',
+        desc: '提高自身防御，并随机恢复兵力或提高自身攻击伤害。5级防御提高25.3，恢复率108.3%，基础攻击增伤10.1%（受防御影响）。属性和增伤效果持续至战斗结束，同一效果不叠加。',
+        level: 'C', type: 2, target: 1, target_type: 'self', limit: 1, rate: 120, study: false, armies: [2],
+        callskill(self, currentRate, forced = false) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const skillLevel = this.battleLevel ?? 10;
+            const multiplier = 1 + (skillLevel - 1) / 9;
+            const atLevel = base => Math.round(base * multiplier * 10) / 10;
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            if (!self.Storage.mangzhuangDefense) {
+                const defense = atLevel(17.5);
+                self.Storage.mangzhuangDefense = true;
+                self.Attrs.def = keepTwoDecimal(self.Attrs.def + defense);
+                record.pushRecord(self, `的防御属性提高了${defense}（${self.Attrs.def}）`, 1);
+            }
+            if (getRandomBool(50)) {
+                self.revocer(calcRecoverAtRate(self.Arms, atLevel(75)), self, this.name);
+            } else {
+                const base = atLevel(7);
+                // 以战报中的125.4防御、12%增伤为参考，近似每额外240点防御增加一个基础值。
+                const bonus = clacSkillAdditionRate(base, base / 240, self.Attrs.def);
+                self.addState('attackDamageAdd', bonus, -1, this, self);
+            }
+            return true;
+        }
+    },
+    {
         id: 1170, name: '土垒督战',
         desc: '战斗中，使距离3内我军全体骑兵攻城属性提高，5级固定提高11.0点。',
         level: 'B', type: 1, target: 3, target_type: 'team', limit: 3, rate: '--', study: false, armies: [3],
@@ -3604,25 +3673,23 @@ export const __SKILLS__ = [
     {
         id: 1024,
         name: "百战精兵",
-        desc: "使自身攻击属性、防御属性、谋略属性、速度属性全部提高32.0",
+        desc: "使自身攻击、防御、谋略和速度各提高23.1（5级）或32.0（10级），持续整场战斗。",
         level: "B",
-        type: 1,
+        type: 4,
         target: 1,
         target_type: "self",
         limit: 1,
         rate: "--",
         study: true,
         callskill: function (self) {
-            self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
-            if (self.blocksCommandEffect(this)) return;
-            self.Attrs.atk += 32;
-            self.Attrs.int += 32;
-            self.Attrs.def += 32;
-            self.Attrs.spd += 32;
-            self.Manger.Record.pushActionRecord(self, self, `【${this.name}】的效果使`, `的攻击属性提高了32(${self.Attrs.atk})`, 1);
-            self.Manger.Record.pushActionRecord(self, self, `【${this.name}】的效果使`, `的防御属性提高了32(${self.Attrs.def})`, 1);
-            self.Manger.Record.pushActionRecord(self, self, `【${this.name}】的效果使`, `的谋略属性提高了32(${self.Attrs.int})`, 1);
-            self.Manger.Record.pushActionRecord(self, self, `【${this.name}】的效果使`, `的速度属性提高了32(${self.Attrs.spd})`, 1);
+            const skillLevel = this.battleLevel ?? 10;
+            const bonus = Math.round((16 + (skillLevel - 1) * 16 / 9) * 10) / 10;
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            for (const [attribute, label] of [['atk', '攻击'], ['def', '防御'], ['int', '谋略'], ['spd', '速度']]) {
+                self.Attrs[attribute] = keepTwoDecimal(self.Attrs[attribute] + bonus);
+                record.pushActionRecord(self, self, `【${this.name}】的效果使`, `的${label}属性提高了${bonus}(${self.Attrs[attribute]})`, 1);
+            }
         },
     },
 

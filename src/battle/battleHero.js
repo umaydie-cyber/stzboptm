@@ -756,6 +756,10 @@ export class BattleHero {
     //执行主动技能
     callActiveSkill() {
         if (this.Storage.cijianDisabled) return;
+        if (this.Storage.jiedaoActiveLockRound === this.Manger.Round) {
+            this.Manger.Record.pushRecord(this, '的【借刀斩叛】使本回合无法发动主动战法', 1);
+            return;
+        }
         if (this.Storage.xiaoxiongInsightRound === this.Manger.Round) {
             this.Manger.Record.pushRecord(this, '的【枭雄】洞察期间无法发动主动战法', 1);
             return;

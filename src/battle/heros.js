@@ -683,5 +683,23 @@ export const __HEROS__ = [
         attrs: { atk: 83, def: 81, int: 71, spd: 84, des: 4 },
         attrs_grow: { atk: 1.00, def: 0.97, int: 0.85, spd: 1.01, des: 0.20 },
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1089, 0] }
+    },
+    {
+        id: 1077, name: '金环三结', camp: 5, star: 4, cost: 25, army: 2, limit: 3, skill: 1171,
+        attrs: { atk: 85, def: 70, int: 40, spd: 38, des: 12 },
+        attrs_grow: { atk: 1.30, def: 1.07, int: 0.38, spd: 0.42, des: 0.89 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1166, 0] }
+    },
+    {
+        id: 1078, name: '马岱', camp: 1, star: 4, cost: 25, army: 3, limit: 2, skill: 1172,
+        attrs: { atk: 86, def: 81, int: 72, spd: 77, des: 5 },
+        attrs_grow: { atk: 1.25, def: 1.07, int: 0.69, spd: 0.83, des: 0.29 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1024, 0] }
+    },
+    {
+        id: 1079, name: '潘璋', camp: 3, star: 4, cost: 25, army: 2, limit: 3, skill: 1173,
+        attrs: { atk: 83, def: 76, int: 68, spd: 36, des: 23 },
+        attrs_grow: { atk: 1.10, def: 0.82, int: 0.57, spd: 0.39, des: 1.31 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1149, 0] }
     }
 ]
