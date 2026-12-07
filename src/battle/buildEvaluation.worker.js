@@ -49,6 +49,7 @@ self.onmessage = ({ data: { index, config, battlesPerOpponent, ownCamp, collectS
             index,
             advanced: battlesPerOpponent - reported,
             row: collectHeroDeaths ? {
+                count: battlesPerOpponent,
                 ownDead: totals.ownDead / battlesPerOpponent,
                 heroDeathRates: totals.heroDeaths.map(count => count / battlesPerOpponent),
                 anyHeroDeathRate: totals.battlesWithHeroDeaths / battlesPerOpponent,

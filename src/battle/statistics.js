@@ -88,3 +88,14 @@ export function combineBattleSummaries(summaries) {
     }
     return withMetrics(result);
 }
+
+export function combineOpeningScores(rows, weightOf) {
+    const totalWeight = rows.reduce((sum, row) => sum + weightOf(row), 0);
+    const average = select => rows.reduce((sum, row) => sum + weightOf(row) * select(row), 0) / totalWeight;
+    return {
+        ownDead: average(row => row.ownDead),
+        heroDeathRates: rows[0].heroDeathRates.map((_, index) => average(row => row.heroDeathRates[index])),
+        anyHeroDeathRate: average(row => row.anyHeroDeathRate),
+        defeatRate: average(row => row.defeatRate)
+    };
+}

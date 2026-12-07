@@ -2,7 +2,7 @@ import { __HEROS__ } from './heros';
 import { __SKILLS__, skillSupportsArmy, hasZhenjiCuifengConflict, canEquipZhenjiCuifengSkill } from './skills';
 import { weightedEnvironmentScore } from './environmentScore';
 import { createHeroConfig, HERO_ATTRIBUTES, heroAttributePoints } from '../heroPool';
-import { BATTLE_METRICS, DEFAULT_EVALUATION_METRIC } from './statistics';
+import { BATTLE_METRICS, DEFAULT_EVALUATION_METRIC, combineOpeningScores } from './statistics';
 import { treasureSpecs, treasureEvaluationVariants } from './treasures';
 import { armyEvaluationVariants } from './armyEvaluation';
 import { ARMY_OPTIONS, effectiveArmy, withArmyChoice } from './armys';
@@ -138,18 +138,11 @@ function prepareOpeningEvaluation(build, opponents, battlesPerOpponent) {
             const { id, name } = opponents[opponentIndex];
             return { id, name, ...result };
         });
-        const totalWeight = rows.reduce((sum, row) => sum + row.weight, 0);
-        const average = read => rows.reduce((sum, row) => sum + read(row) * row.weight, 0) / totalWeight;
         report = {
             battlesPerOpponent,
             heroes: build.heros.map(hero => hero.id),
             rows,
-            overall: {
-                ownDead: average(row => row.ownDead),
-                heroDeathRates: build.heros.map((_, index) => average(row => row.heroDeathRates[index])),
-                anyHeroDeathRate: average(row => row.anyHeroDeathRate),
-                defeatRate: average(row => row.defeatRate)
-            }
+            overall: combineOpeningScores(rows, row => row.weight)
         };
     };
     const plan = prepareMatchups([build], opponents, battlesPerOpponent, 'blue', completeBuild, true);

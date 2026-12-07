@@ -6,7 +6,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import BuildEvaluationReport from './components/BuildEvaluationReport.vue';
 import TeamConfig from './components/TeamConfg.vue';
 import TroopBadge from './components/TroopBadge.vue';
-import { combineBattleSummaries, BATTLE_METRICS, scoreLabel } from './battle/statistics';
+import { combineBattleSummaries, combineOpeningScores, BATTLE_METRICS, scoreLabel } from './battle/statistics';
 import { matchupScore, simulateMatchupBatch, weightedEnvironmentScore } from './battle/environmentScore';
 import { prepareBuildEvaluation, EVALUATION_LABELS, ENVIRONMENT_BATTLES, MAX_EVALUATION_WORKERS } from './battle/buildEvaluation';
 import { runEvaluation } from './battle/runEvaluation';
@@ -86,7 +86,7 @@ const evaluationTitle = computed(() => EVALUATION_LABELS[evaluationType.value] |
 const environmentName = ref('');
 const formatBattleMetrics = metrics => Object.entries(BATTLE_METRICS)
     .map(([key, label]) => `${label} ${scoreLabel(metrics[key])}`).join(' · ');
-const formatProbability = rate => `${(rate * 100).toFixed(1)}%`;
+const formatProbability = rate => `${(rate * 100).toFixed(2)}%`;
 let evaluationController;
 onUnmounted(() => evaluationController?.abort());
 
@@ -194,17 +194,21 @@ const simulate = async () => {
     simulationError.value = '';
     try {
         const config = JSON.parse(JSON.stringify(team.value));
+        const opening = earlyGameMode.value;
         const batchSize = 50;
         const summaries = new Array(Math.ceil(simulationCount / batchSize));
         const plan = {
             total: simulationCount,
             jobCount: summaries.length,
             job: index => ({
-                index, config, collectStatistics: true,
+                index, config, ownCamp: 'blue',
+                collectStatistics: !opening, collectHeroDeaths: opening,
                 battlesPerOpponent: Math.min(batchSize, simulationCount - index * batchSize)
             }),
             record(index, row) { summaries[index] = row; },
-            report: () => combineBattleSummaries(summaries)
+            report: () => opening
+                ? { opening: combineOpeningScores(summaries, row => row.count), heroes: config.blue.heros.map(hero => hero.id) }
+                : combineBattleSummaries(summaries)
         };
         const result = await runEvaluation(plan, {
             workerCount: evaluationWorkerCount.value,
@@ -477,7 +481,17 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 					<p>战法伤害 / 恢复</p><div v-for="row in rowsFor(battleinfo.Stats, camp)" :key="row.hero + row.skill">{{ row.hero }} · {{ row.skill }}：{{ format(row.damage) }} / {{ format(row.recovery) }}</div>
 				</div>
 			</template>
-			<template v-if="simulation">
+			<template v-if="simulation?.opening">
+				<h3>开荒模拟 · {{ simulationCount }} 场</h3>
+				<p>使用当前攻守阵容，以下为攻方结果。平均战损只计死亡兵力，攻方大营阵亡计为战败。</p>
+				<p>平均战损 {{ format(simulation.opening.ownDead) }} 兵 · 战败概率 {{ formatProbability(simulation.opening.defeatRate) }}</p>
+				<p>至少一名武将阵亡概率 {{ formatProbability(simulation.opening.anyHeroDeathRate) }}</p>
+				<div>各武将阵亡概率</div>
+				<div v-for="(id, slot) in simulation.heroes" :key="slot">
+					{{ ['大营', '中军', '前锋'][slot] }} {{ HEROS[id]?.name }} {{ formatProbability(simulation.opening.heroDeathRates[slot]) }}
+				</div>
+			</template>
+			<template v-else-if="simulation">
 				<h3>{{ simulationCount }} 局模拟（每局平均） · {{ simulationWorkers }} 个 Worker</h3>
 				<p>平均回合数：{{ format(simulation.averageRounds) }}</p>
 				<p>攻方 · {{ formatBattleMetrics(simulation.metrics) }}</p>
