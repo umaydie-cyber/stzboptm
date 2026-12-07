@@ -274,6 +274,27 @@ const tianzizhaoling = {
 export const __SKILLS__ = [
     tianzizhaoling,
     {
+        id: 1184, name: '万箭齐发',
+        desc: '弓兵可用。以35%基础概率立即攻击距离5内至多2名敌军，1至10级伤害率为75%至150%。目标造成的策略伤害降低1回合，基础降幅随等级从25%增至50%，并受发动者攻击属性影响。',
+        level: 'A', type: 2, target: 2, target_type: 'enemy', limit: 5, rate: 35, study: true, armies: [1],
+        causesAttackDamage: true,
+        callskill(self, currentRate) {
+            if (!skillSupportsArmy(this, self.BisicArm) || !getRandomBool(currentRate)) return false;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const damageRate = Math.round(75 * scale * 10) / 10;
+            // 满级时，超过80点的攻击每点增加0.175个百分点。
+            const reduction = clacSkillAdditionRate(25 * scale, 0.0875 * scale, self.Attrs.atk, Math.floor);
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const enemy of self.getTarget(this.limit, this.target)) {
+                if (manager.Over || self.Arms <= 0) break;
+                enemy.beHurt(self, { type: 1, rate: damageRate }, this);
+                if (enemy.Arms > 0) enemy.addState('inteDamageSub', reduction, 1, this, self);
+            }
+            return true;
+        }
+    },
+    {
         id: 1183, name: '固军备战',
         desc: '自身每次受到攻击或策略攻击伤害时独立判定，5级基础概率36.1%（受士气影响），触发时本次受到的伤害降低60%。',
         level: 'B', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false, armies: [3],
@@ -1195,8 +1216,8 @@ export const __SKILLS__ = [
     },
     {
         id: 1142, name: '合众',
-        desc: '战斗中全程先手。每隔两回合在自身行动时恢复兵力，5级恢复率187.8%。恢复量以初始兵力计算。',
-        level: 'B', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false,
+        desc: '获得全程先手，在第2、4、6、8回合行动时恢复自身兵力。恢复率从1级的130%增至10级的260%，恢复量以初始兵力计算。',
+        level: 'B', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: true,
         callskill(self) {
             const skillLevel = this.battleLevel ?? 10;
             // 1级130%，10级260%，按九段等差成长并保留一位小数。
@@ -2857,14 +2878,13 @@ export const __SKILLS__ = [
             if (manger.Round == 0) {
                 manger.Record.pushRecord(self, '发动【先驱突击】');
 
-                self.State.firstAction = {
-                    rounds: 3, // 先手按当前回合数判断，不在行动前递减。
-                    from: {
-                        hero: self,
-                        skill: this
-                    }
+                if (self.State.firstAction.rounds < 3) {
+                    self.State.firstAction = {
+                        rounds: 3, // 先手按当前回合数判断，不在行动前递减。
+                        from: { hero: self, skill: this }
+                    };
+                    manger.Record.pushRecord(self, '的先手(预备)效果已施加', 1);
                 }
-                manger.Record.pushRecord(self, '的先手(预备)效果已施加', 1);
 
                 self.Attrs.atk += 30
                 manger.Record.pushRecord(self, `[${self.Name}] 的攻击属性提高了30(${self.Attrs.atk})`, 1);
