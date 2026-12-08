@@ -1377,7 +1377,7 @@ export class BattleHero {
         const effect = this.Storage.qiqinQizong;
         if (!effect?.completed || effect.resolved || effect.pendingRound !== this.Manger.Round) return;
         effect.resolved = true;
-        const chance = effect.source.getRealSkillRate(50);
+        const chance = effect.source.getRealSkillRate(100);
         if (!getRandomBool(chance)) {
             this.Manger.Record.pushRecord(effect.source, `的【七擒七纵】最终判定（${chance}%）：未触发`, 1);
             return;

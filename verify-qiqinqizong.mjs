@@ -29,7 +29,6 @@ try {
   const effect = protectedAllies[0].Storage.qiqinQizong;
   assert(protectedAllies.every(unit => unit.Storage.qiqinQizong === effect));
   assert.equal(caster.getRealSkillRate(50), 56);
-  assert.equal(caster.getRealSkillRate(50), 56);
   Math.random = () => 0;
   for (let i = 0; i < 7; i++) {
     const victim = protectedAllies[i % protectedAllies.length];
@@ -41,8 +40,10 @@ try {
   assert(protectedAllies.every(unit => unit.Arms === 10000));
   assert.equal(topEnemy.Storage.qiqinAllDamageSub, undefined, '第7次判定结束当回合不能立即施加减伤');
   battle.Round = 2;
+  caster.Morale = 100;
+  Math.random = () => 0.99;
   protectedAllies[0].resolveQiqinQizong();
-  assert.equal(topEnemy.Storage.qiqinAllDamageSub.value, 9999);
+  assert.equal(topEnemy.Storage.qiqinAllDamageSub?.value, 9999, '满级最终判定在100士气时必定成功');
   assert.equal(topEnemy.Storage.qiqinAllDamageSub.round, 2);
   const snapshot = { type: 2, rate: 100, troopBaseDamage: 100 };
   battle.Round = 1;
@@ -58,11 +59,12 @@ try {
   assert.equal(topEnemy.Storage.qiqinAllDamageSub.round, 2);
   const fresh = { source: caster, skill: caster.Skills[1073], count: 0, completed: false };
   ally.Storage.qiqinQizong = fresh;
+  Math.random = () => 0;
   ally.State.confusion = { rounds: 1, from: { hero: enemy, skill: enemy.Skills[1021] } };
   assert.equal(fresh.count, 1);
   assert.equal(ally.State.confusion.rounds, 0, '控制被抵御');
   console.log = originalLog;
-  console.log('七擒七纵共享七次判定、满级50%士气概率、控制抵御和-9999%下回合减伤通过');
+  console.log('七擒七纵共享七次判定、100%基础最终概率、控制抵御和-9999%下回合减伤通过');
 } finally {
   console.log = originalLog;
   Math.random = originalRandom;
