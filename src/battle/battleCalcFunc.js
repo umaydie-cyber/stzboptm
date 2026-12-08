@@ -171,6 +171,11 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         value += amount;
         entries.push({ name, hero: hero.Name, value: amount });
     };
+    const chenwang = attacker.Storage.chenwangDamageReduction;
+    if (chenwang && [1, 2, 3, 4].includes(type)) {
+        const remaining = chenwang.round + 3 - attacker.Manger.Round;
+        if (remaining > 0) special('陈王求隐', -keepTwoDecimal(chenwang.value * remaining / 3), chenwang.source);
+    }
     const dingjunshan = attacker.Storage.dingjunshanFirstSkill;
     if (dingjunshan?.pending && [2, 3].includes(skill?.type)) {
         dingjunshan.selectedSkill ||= skill;

@@ -26,13 +26,20 @@ export function createHeroConfig(id, arms = DEFAULT_HERO_ARMS) {
     };
 }
 
-export function createLandGuardConfig(hero) {
+export function resolveLandGuardSkills(guard, configuredSkills) {
+    const alternate = guard.alternateEquipskill;
+    if (alternate && configuredSkills?.length === alternate.length &&
+        alternate.every((id, index) => id === Number(configuredSkills[index]))) return alternate;
+    return guard.equipskill;
+}
+
+export function createLandGuardConfig(hero, equippedSkills) {
     const guard = hero.landGuard;
     return {
         ...createHeroConfig(hero.id, guard.arms),
         level: guard.heroLevel,
         up: 0,
-        equipskill: [...guard.equipskill],
+        equipskill: [...resolveLandGuardSkills(guard, equippedSkills)],
         treasure: null
     };
 }

@@ -7,6 +7,7 @@ import { effectiveArmy } from './armys';
 import { __SKILLS__ } from "./skills"
 import { WHITE_CLOAK_INFANTRY } from './infantryTypes';
 import { cavalryTypesForHero, ELEPHANT_CAVALRY, FULONG_CAVALRY } from './cavalryTypes';
+import { resolveLandGuardSkills } from '../heroPool';
 import { keepTwoDecimal, makeSkillTag, roundEightNine } from "../uilts"
 import { clacAttackDamage, getRandomBool, clacInteDamage, clacInte2Damage, getDamageAddition, calcRecover, clacSkillAdditionRate } from "./battleCalcFunc"
 
@@ -641,7 +642,8 @@ export class BattleHero {
         const mainRange = cavalryRange + (this.Treasure?.id === 'tengshe' && mainSkill?.type === 2 ? 1 : 0);
         this.Skills[this.Skill] = withBattleSettings(mainSkill, mainRange);
         this.SkillsOrder.push(this.Skill);
-        for (const id of this.LandGuard?.equipskill ?? config.equipskill ?? []) {
+        const equippedSkills = this.LandGuard ? resolveLandGuardSkills(this.LandGuard, config.equipskill) : config.equipskill ?? [];
+        for (const id of equippedSkills) {
             this.Skills[id] = withBattleSettings(SKILLS[id], cavalryRange);
             this.SkillsOrder.push(id);
         }
@@ -1566,6 +1568,9 @@ export class BattleHero {
         const danqiReduction = danqi?.round === this.Manger.Round ? danqi : null;
         const qizheng = !commandSnapshot && [2, 4].includes(damageInfo.type) ? this.Storage.fulongQizheng : null;
         const hitModifiers = [];
+        const jihuo = !commandSnapshot && skill?.type === 2 && [1, 2, 3, 4].includes(damageInfo.type)
+            ? this.Storage.jihuoVulnerability : null;
+        if (jihuo) hitModifiers.push({ name: jihuo.skill.name, value: jihuo.value, hero: jihuo.source });
         const passiveHitModifiers = commandSnapshot ? [] : hitModifiers;
         let firstDamageBonus;
         if (this.Manger.Round >= 1 && this.Manger.Round <= 4 && [1, 2, 3, 4].includes(damageInfo.type)) {
@@ -1762,6 +1767,7 @@ export class BattleHero {
         }
 
         if (realDamage > 0 && firstDamageBonus) firstDamageBonus.usedRound = this.Manger.Round;
+        if (realDamage > 0 && jihuo && this.Storage.jihuoVulnerability === jihuo) delete this.Storage.jihuoVulnerability;
         if (realDamage > 0 && wenfaSource) this.State.wenfaSource = null;
         if (realDamage > 0 && qizheng && this.Storage.fulongQizheng === qizheng) delete this.Storage.fulongQizheng;
         if (realDamage > 0 && duanshou && attacker.Storage.duanshouNextAttack === duanshou) {
@@ -2350,6 +2356,10 @@ export class BattleHero {
         }
         if (this.State.wenfaSource && canRemove(3)) {
             this.State.wenfaSource = null;
+            removed++;
+        }
+        if (this.Storage.jihuoVulnerability && canRemove(2)) {
+            delete this.Storage.jihuoVulnerability;
             removed++;
         }
         for (const hooks of Object.values(this.HOOKS)) {

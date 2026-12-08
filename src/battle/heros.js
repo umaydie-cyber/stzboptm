@@ -657,7 +657,10 @@ export const __HEROS__ = [
         id: 1071, name: '朱儁', camp: 4, star: 4, cost: 25, army: 1, limit: 4, skill: 1163,
         attrs: { atk: 89, def: 83, int: 75, spd: 48, des: 12 },
         attrs_grow: { atk: 0.96, def: 0.90, int: 0.65, spd: 0.52, des: 0.70 },
-        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1162, 0] }
+        landGuard: {
+            landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5,
+            equipskill: [1162, 0], alternateEquipskill: [1045, 0]
+        }
     },
     {
         id: 1072, name: '孙坚', camp: 3, star: 4, cost: 30, army: 3, limit: 1, skill: 1164,
@@ -772,5 +775,53 @@ export const __HEROS__ = [
         attrs: { atk: 87, def: 80, int: 65, spd: 42, des: 20 },
         attrs_grow: { atk: 1.14, def: 1.06, int: 0.54, spd: 0.46, des: 1.29 },
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1189, 0] }
+    },
+    {
+        id: 1092, name: '魏延', camp: 1, star: 4, cost: 25, army: 2, limit: 1, skill: 1193,
+        attrs: { atk: 93, def: 85, int: 66, spd: 32, des: 16 },
+        attrs_grow: { atk: 1.12, def: 1.02, int: 0.55, spd: 0.35, des: 1.03 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1083, 0] }
+    },
+    {
+        id: 1093, name: '鲁肃', camp: 3, star: 4, cost: 20, army: 1, limit: 2, skill: 1194,
+        attrs: { atk: 51, def: 67, int: 91, spd: 48, des: 11 },
+        attrs_grow: { atk: 0.45, def: 0.75, int: 1.33, spd: 0.54, des: 0.66 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1058, 0] }
+    },
+    {
+        id: 1094, name: '曹植', camp: 2, star: 4, cost: 30, army: 1, limit: 4, skill: 1195,
+        attrs: { atk: 77, def: 70, int: 88, spd: 61, des: 11 },
+        attrs_grow: { atk: 1.01, def: 0.63, int: 1.14, spd: 0.72, des: 0.69 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1192, 0] }
+    },
+    {
+        id: 1095, name: '张奂', camp: 4, star: 4, cost: 20, army: 2, limit: 2, skill: 1197,
+        attrs: { atk: 78, def: 79, int: 88, spd: 33, des: 20 },
+        attrs_grow: { atk: 0.78, def: 0.79, int: 0.97, spd: 0.30, des: 1.08 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1189, 0] }
+    },
+    {
+        id: 1096, name: '袁姬', camp: 4, star: 4, cost: 20, army: 1, limit: 3, skill: 1198,
+        attrs: { atk: 65, def: 50, int: 82, spd: 57, des: 10 },
+        attrs_grow: { atk: 0.59, def: 0.45, int: 1.08, spd: 0.57, des: 0.54 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1196, 0] }
+    },
+    {
+        id: 1097, name: '张绣', camp: 5, star: 4, cost: 25, army: 3, limit: 1, skill: 1200,
+        attrs: { atk: 85, def: 78, int: 62, spd: 90, des: 3 },
+        attrs_grow: { atk: 1.30, def: 0.97, int: 0.59, spd: 1.24, des: 0.20 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1199, 0] }
+    },
+    {
+        id: 1098, name: '司马徽', camp: 4, star: 4, cost: 20, army: 2, limit: 2, skill: 1201,
+        attrs: { atk: 10, def: 36, int: 92, spd: 29, des: 16 },
+        attrs_grow: { atk: 0.06, def: 0.25, int: 1.02, spd: 0.26, des: 0.67 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1045, 0] }
+    },
+    {
+        id: 1099, name: '孙桓', camp: 3, star: 4, cost: 20, army: 1, limit: 3, skill: 1202,
+        attrs: { atk: 85, def: 85, int: 83, spd: 43, des: 10 },
+        attrs_grow: { atk: 0.85, def: 0.95, int: 0.83, spd: 0.43, des: 0.60 },
+        landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1146, 0] }
     }
 ]

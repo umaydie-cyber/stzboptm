@@ -7,14 +7,14 @@ import { cavalryTypesForHero } from './battle/cavalryTypes';
 import { CAVALRY_TRAIT_IDS } from './battle/cavalryTraits';
 import { BOW_TYPE_IDS } from './battle/bowTypes';
 import { BOW_TRAIT_IDS } from './battle/bowTraits';
-import { createHeroConfig, HERO_ATTRIBUTES } from './heroPool';
+import { createHeroConfig, HERO_ATTRIBUTES, resolveLandGuardSkills } from './heroPool';
 
 export const PRESET_STORAGE_KEY = 'stzboptm.myBuilds.v1';
 export const EARLY_GAME_PRESET_STORAGE_KEY = 'stzboptm.earlyGameBuilds.v1';
 export const ENVIRONMENT_STORAGE_KEY = 'stzboptm.environmentTeams.v1';
 export const EARLY_GAME_ENVIRONMENT_STORAGE_KEY = 'stzboptm.earlyGameEnvironmentTeams.v1';
 const heroIds = new Set(__HEROS__.map(hero => hero.id));
-const landGuardSkills = new Map(__HEROS__.filter(hero => hero.landGuard).map(hero => [hero.id, hero.landGuard.equipskill]));
+const landGuards = new Map(__HEROS__.filter(hero => hero.landGuard).map(hero => [hero.id, hero.landGuard]));
 const skillIds = new Set(__SKILLS__.map(skill => skill.id));
 const camps = ['swift', 'iron', 'strategy', 'martial'];
 const level = value => Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 10;
@@ -49,16 +49,16 @@ export function validateBuild(build, { repairZhenjiConflict = false } = {}) {
     if (!repairZhenjiConflict && hasZhenjiCuifengConflict(build))
         throw new Error('同一队伍只能携带一个震极摧锋战法');
     const copy = JSON.parse(JSON.stringify(build));
-    if (copy.heros.every(hero => landGuardSkills.has(Number(hero.id)))) {
+    if (copy.heros.every(hero => landGuards.has(Number(hero.id)))) {
         copy.generalPlatformLevel = 0;
         copy.fourCampLevels = Object.fromEntries(camps.map(key => [key, 0]));
         copy.zongheng = false;
     }
     let hasSeriesSkill = false;
     for (const hero of copy.heros) {
-        const guardSkills = landGuardSkills.get(Number(hero.id));
-        if (guardSkills) {
-            hero.equipskill = [...guardSkills];
+        const guard = landGuards.get(Number(hero.id));
+        if (guard) {
+            hero.equipskill = [...resolveLandGuardSkills(guard, hero.equipskill)];
             continue;
         }
         hero.equipskill = hero.equipskill.map(id => {
