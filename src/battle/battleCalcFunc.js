@@ -44,6 +44,8 @@ export const clacAttackDamage = (attacker, target, damageInfo, skill) => {
     }
     if (attacker.Storage.jishiIgnoreDefenseRound === attacker.Manger.Round) targetDef *= 0.4;
     if (attacker.Storage.zhenjiDidongIgnoreDefenseRound === attacker.Manger.Round) targetDef *= 0.75;
+    const qizheng = attacker.Storage.qizhengIgnoreDefense;
+    if (qizheng?.round === attacker.Manger.Round) targetDef *= 1 - qizheng.percent / 100;
     let atkdefdiff = calcAtkDefDiff(attacker.Attrs.atk, targetDef);
     let mainDamage = (((300 * attacker.Arms) / (3500 + attacker.Arms)) * (DamageRate / 100) * damageAddition) * atkdefdiff;
     if (damageInfo.commandSnapshot) damageInfo.attackDamageBeforeModifiers = (basicDamage + mainDamage) / damageAddition;
