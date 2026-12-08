@@ -8,9 +8,9 @@ import { BOW_TRAITS } from '../battle/bowTraits';
 import { INFANTRY_TRAITS } from '../battle/infantryTraits';
 import { CAVALRY_TRAITS } from '../battle/cavalryTraits';
 import { keepTwoDecimal } from "../uilts"
-import { PRESET_STORAGE_KEY, EARLY_GAME_PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
+import { PRESET_STORAGE_KEY, EARLY_GAME_PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, LEVEL_SIX_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
 import { sameRosterAndSpeed } from '../battle/environmentScore';
-import { hasSimaFamilyTitle, simaFamilyTitle } from '../battle/teamTitles';
+import { bannerCavalryTitle, hasBannerCavalryTitle, hasSimaFamilyTitle, simaFamilyTitle } from '../battle/teamTitles';
 import { MAX_EVALUATION_WORKERS } from '../battle/buildEvaluation';
 import BuildOptimization from './BuildOptimization.vue';
 import TroopBadge from './TroopBadge.vue';
@@ -150,12 +150,25 @@ const levelFourGuardLineups = [
     [1132, 1133, 1134],
     [1135, { id: 1124, equipskill: [1244, 0] }, 1136]
 ];
-const guardLineupsByKey = {
-    [EARLY_GAME_ENVIRONMENT_STORAGE_KEY]: earlyGameGuardLineups,
-    [LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY]: levelFourGuardLineups
-};
+const landEnvironments = [
+    {
+        level: 6, key: LEVEL_SIX_ENVIRONMENT_STORAGE_KEY,
+        lineups: [
+            [1137, 1138, 1139], [1140, 1141, 1142], [1143, 1144, 1145],
+            [1146, 1147, 1148], [1149, 1150, 1151], [1152, 1153, 1154],
+            [1155, 1156, 1157], [1158, 1159, 1160], [1161, 1162, 1163],
+            [1164, 1165, 1166], [1167, 1168, 1169], [1170, 1171, 1172]
+        ]
+    },
+    { level: 5, key: EARLY_GAME_ENVIRONMENT_STORAGE_KEY, lineups: earlyGameGuardLineups },
+    { level: 4, key: LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, lineups: levelFourGuardLineups }
+];
+const guardLineupsByKey = Object.fromEntries(landEnvironments.map(({ key, lineups }) => [key, lineups]));
 const rosterName = (heros, separator = ' · ') => heros.map(({ id }) => HEROS[id]?.name || '未知武将').join(separator);
-const heroCardImage = id => `/stzboptm/assets/card/${getHeroPortraitId(id)}.${isPortraitCard(id) ? 'png' : 'jpg'}`;
+const heroCardImage = id => {
+    const portraitId = getHeroPortraitId(id);
+    return `/stzboptm/assets/card/${portraitId}.${isPortraitCard(portraitId) ? 'png' : 'jpg'}`;
+};
 const defaultEarlyGameEnvironment = (lineups, landLevel) => lineups.map((lineup, index) => {
     const heros = lineup.map(slot => {
         const { id, equipskill } = typeof slot === 'number' ? { id: slot } : slot;
@@ -219,8 +232,8 @@ const loadEnvironment = (key, fallback) => {
 };
 const environments = ref({
     [ENVIRONMENT_STORAGE_KEY]: loadEnvironment(ENVIRONMENT_STORAGE_KEY, []),
-    [EARLY_GAME_ENVIRONMENT_STORAGE_KEY]: loadEnvironment(EARLY_GAME_ENVIRONMENT_STORAGE_KEY, defaultEarlyGameEnvironment(earlyGameGuardLineups, 5)),
-    [LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY]: loadEnvironment(LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, defaultEarlyGameEnvironment(levelFourGuardLineups, 4))
+    ...Object.fromEntries(landEnvironments.map(({ level, key, lineups }) =>
+        [key, loadEnvironment(key, defaultEarlyGameEnvironment(lineups, level))]))
 });
 const environmentLandLevel = ref(5);
 watch(() => props.earlyGameMode, enabled => {
@@ -228,7 +241,7 @@ watch(() => props.earlyGameMode, enabled => {
 });
 const environmentKey = computed(() => {
     if (!props.earlyGameMode) return ENVIRONMENT_STORAGE_KEY;
-    return environmentLandLevel.value === 4 ? LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY : EARLY_GAME_ENVIRONMENT_STORAGE_KEY;
+    return landEnvironments.find(({ level }) => level === environmentLandLevel.value).key;
 });
 const environmentTeams = computed(() => environments.value[environmentKey.value]);
 watch(environmentKey, key => {
@@ -528,6 +541,8 @@ const setGeneralPlatformLevel = value => {
 const campBonusRate = count => (count === 3 ? 5 : 3) + currentGeneralPlatformLevel.value * 0.5;
 const activeSimaFamilyTitle = computed(() =>
     hasSimaFamilyTitle(team.value[camp.value].heros.map(hero => HEROS[hero.id]?.name)));
+const activeBannerCavalryTitle = computed(() =>
+    hasBannerCavalryTitle(team.value[camp.value].heros.map(hero => HEROS[hero.id]?.name)));
 const fourCampLevel = key => {
     const level = Number(team.value[camp.value].fourCampLevels?.[key] ?? 10);
     return Math.max(0, Math.min(10, Math.round(level)));
@@ -846,17 +861,18 @@ const ConfigHeroInfo = id => {
 };
 
 const saveConfig = () =>{
-    if (heroArmy.value === 2 && HeroConfig.value.infantryType !== 'basic' &&
+    const fixedGuardTroops = configuredGuard.value?.troops;
+    if (!fixedGuardTroops && heroArmy.value === 2 && HeroConfig.value.infantryType !== 'basic' &&
         HeroConfig.value.infantryTraits.length !== 2) {
         window.alert('请选择2个步兵特性');
         return;
     }
-    if (heroArmy.value === 1 && HeroConfig.value.bowType !== 'basic' &&
+    if (!fixedGuardTroops && heroArmy.value === 1 && HeroConfig.value.bowType !== 'basic' &&
         HeroConfig.value.bowTraits.length !== 2) {
         window.alert('请选择2个弓兵特性');
         return;
     }
-    if (heroArmy.value === 3 && HeroConfig.value.cavalryType !== 'basic' &&
+    if (!fixedGuardTroops && heroArmy.value === 3 && HeroConfig.value.cavalryType !== 'basic' &&
         HeroConfig.value.cavalryTraits.length !== 2) {
         window.alert('请选择2个骑兵特性');
         return;
@@ -1029,7 +1045,7 @@ const resetHeroPoints = () => {
             <details class="environment-teams">
                 <summary class="my-builds-heading"><strong>环境队伍</strong><span>共 {{ environmentTeams.length }} 支 · 可设置权重 1–100</span></summary>
                 <div v-if="earlyGameMode" class="environment-land-tabs" role="group" aria-label="环境队伍地块等级">
-                    <button v-for="level in [5, 4]" :key="level" type="button"
+                    <button v-for="{ level } in landEnvironments" :key="level" type="button"
                         :aria-pressed="environmentLandLevel === level" @click="environmentLandLevel = level">{{ level }}级地</button>
                 </div>
                 <div class="environment-actions library-create">
@@ -1089,6 +1105,7 @@ const resetHeroPoints = () => {
                     <span v-else-if="teamBonusHeroCount === 3 && team[camp].zongheng">纵横：3人视为同阵营，阵营加成 +{{ campBonusRate(3) }}%</span>
                     <span v-else-if="teamBonusHeroCount >= 2">阵营加成：2人同阵营 +{{ campBonusRate(2) }}%<template v-if="teamBonusHeroCount === 3">，3人同阵营 +{{ campBonusRate(3) }}%</template></span>
                     <span v-if="activeSimaFamilyTitle">{{ simaFamilyTitle.label }}</span>
+                    <span v-if="activeBannerCavalryTitle">{{ bannerCavalryTitle.label }}</span>
                 </div>
                 <div v-if="teamBonusHeroCount" class="four-camp-settings">
                     <label v-for="building in fourCampDefinitions" :key="building.key" :title="building.special">

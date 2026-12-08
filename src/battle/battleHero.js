@@ -9,7 +9,7 @@ import { WHITE_CLOAK_INFANTRY } from './infantryTypes';
 import { cavalryTypesForHero, ELEPHANT_CAVALRY, FULONG_CAVALRY } from './cavalryTypes';
 import { resolveLandGuardSkills } from '../heroPool';
 import { keepTwoDecimal, makeSkillTag, roundEightNine } from "../uilts"
-import { clacAttackDamage, getRandomBool, clacInteDamage, clacInte2Damage, getDamageAddition, calcRecover, clacSkillAdditionRate } from "./battleCalcFunc"
+import { clacAttackDamage, getRandomBool, clacInteDamage, clacInte2Damage, getDamageAddition, calcRecover, clacSkillAdditionRate, LARGE_DAMAGE_REDUCTION } from "./battleCalcFunc"
 
 const LOUYING_CHUANYING = { id: 'louying-chuanying', name: '镂影·穿影', type: 4 };
 const INSIGHT_CONTROL_STATES = ['confusion', 'activeLimit', 'attackLimit', 'rage', 'taunt'];
@@ -239,6 +239,8 @@ export class BattleHero {
                 passive: null
             },
 
+            activePursuitDamageAdd: {},
+
             // 造成的主动战法伤害减少
             activeDamageSub: {
                 passive: null,
@@ -246,6 +248,8 @@ export class BattleHero {
                 active: null,
                 passive: null
             },
+
+            pursuitDamageSub: {},
 
             // 受到的主动战法伤害加成
             beActiveDamageAdd: {
@@ -372,6 +376,7 @@ export class BattleHero {
         });
 
         let hero = HEROS[id];
+        if (hero.landGuard?.troops) config = { ...config, ...hero.landGuard.troops };
 
         // 战斗中的属性
         this.Attrs = {
@@ -768,6 +773,11 @@ export class BattleHero {
     //执行主动技能
     callActiveSkill() {
         if (this.Storage.cijianDisabled) return;
+        const protection = this.getYibingBizhanProtection();
+        if (protection) {
+            this.Manger.Record.pushRecord(this, `的【${protection.name}】使其无法发动主动战法`, 1);
+            return;
+        }
         if (this.Storage.jiedaoActiveLockRound === this.Manger.Round) {
             this.Manger.Record.pushRecord(this, '的【借刀斩叛】使本回合无法发动主动战法', 1);
             return;
@@ -989,7 +999,7 @@ export class BattleHero {
         type 2 选我军
         type 3 选友军
     */
-    getTarget(range, num, type = 1) {
+    getTarget(range, num, type = 1, { nearest = false } = {}) {
         let canAtk = [];
 
         // 先按距离顺序排列武将 这里需要颠倒红队顺序来排列 因为红队大营是RedTeam的第一个武将
@@ -1026,6 +1036,11 @@ export class BattleHero {
             }
         })
 
+        if (nearest && canAtk.length > 1) {
+            const distance = hero => Math.abs(selfindex - (heros.indexOf(hero) + 1));
+            const closest = Math.min(...canAtk.map(distance));
+            canAtk = canAtk.filter(hero => distance(hero) === closest);
+        }
         return pickRandomTargets(canAtk, num);
     }
 
@@ -1045,9 +1060,14 @@ export class BattleHero {
         )[0];
     }
 
+    getYibingBizhanProtection() {
+        return this.Manger.Round >= 1 && this.Manger.Round <= 2 ? this.Storage.yibingBizhan : null;
+    }
+
     getBasicAttackBlockingSkill() {
         const mainSkill = this.Skills[this.Skill];
-        return this.Storage.basicAttackBlockingSkill ?? (mainSkill?.preventsBasicAttack ? mainSkill : null);
+        return this.getYibingBizhanProtection() ?? this.Storage.basicAttackBlockingSkill ??
+            (mainSkill?.preventsBasicAttack ? mainSkill : null);
     }
 
     callAttack() {
@@ -1513,6 +1533,11 @@ export class BattleHero {
             this.Manger.Record.pushRecord(this, '规避了本次伤害', 1);
             return;
         }
+        if (this.Storage.weiciEvasionRound === this.Manger.Round && !damageInfo.ignoreEvasion) {
+            delete this.Storage.weiciEvasionRound;
+            this.Manger.Record.pushRecord(this, '的【伪刺】规避了本次伤害', 1);
+            return;
+        }
         if (this.Storage.danqiEvasion && !damageInfo.ignoreEvasion) {
             this.Storage.danqiEvasion = false;
             this.Manger.Record.pushRecord(this, '的【单骑救主】规避了本次伤害', 1);
@@ -1538,6 +1563,8 @@ export class BattleHero {
         }
         // 健卒不殆每次受伤独立判定；士气使用受伤者当前值。
         const jianzu = this.Storage.jianzuBudai;
+        const jianzuScale = jianzu ? 1 + ((jianzu.battleLevel ?? 10) - 1) / 9 : 0;
+        const jianzuReduction = Math.round(25 * jianzuScale * 10) / 10;
         const reductionRate = jianzu ? this.getRealSkillRate(50) : 0;
         const reduceThisHit = jianzu && getRandomBool(reductionRate);
         const jishiCharges = commandSnapshot ? [] : this.Storage.xinghanJishiCharges || [];
@@ -1558,7 +1585,8 @@ export class BattleHero {
             this.Storage.taieFirstDamageRound !== this.Manger.Round ? 20 : 0;
         const panzhen = this.Storage.panzhenProtection;
         const panzhenKind = damageInfo.type === 1 ? 'attackUsed' : damageInfo.type === 2 ? 'strategyUsed' : null;
-        const panzhenReduction = panzhen?.round === this.Manger.Round && panzhenKind && !panzhen[panzhenKind] ? 90 : 0;
+        const panzhenReduction = panzhen?.round === this.Manger.Round && panzhenKind && !panzhen[panzhenKind]
+            ? LARGE_DAMAGE_REDUCTION : 0;
         const jixianFront = this.Storage.jixianFront;
         const jixianReduction = jixianFront?.round === this.Manger.Round && !jixianFront.used && [1, 2].includes(damageInfo.type) ? 50 : 0;
         const shengbingBonus = skill?.type === 2 && skill.id === attacker.Skill
@@ -1593,8 +1621,17 @@ export class BattleHero {
         }
         if (this.Storage.bubuWeiying) passiveHitModifiers.push(this.Storage.bubuWeiying);
         const baier = this.Storage.baierQinbingGuard;
+        const bajianEffect = this.Storage.bajianHuzhu;
+        const bajian = bajianEffect?.endRound > this.Manger.Round ? bajianEffect : null;
         if (baier && this.Manger.Round < baier.endRound && [1, 2, 3, 4].includes(damageInfo.type)) {
             passiveHitModifiers.push({ name: baier.skill.name, value: -baier.reduction });
+        }
+        if (bajian && [1, 2, 3, 4].includes(damageInfo.type)) {
+            passiveHitModifiers.push({ name: bajian.skill.name, value: -bajian.reduction });
+        }
+        const linwei = this.Storage.linweiReduction;
+        if (linwei?.round === this.Manger.Round && [1, 2, 3, 4].includes(damageInfo.type)) {
+            passiveHitModifiers.push({ name: linwei.skill.name, value: -linwei.value });
         }
         const duanshou = (damageInfo.type === 1 || damageInfo.type === 2) && attacker.Storage.duanshouNextAttack;
         if (duanshou) passiveHitModifiers.push({ name: '断首何怒', value: -duanshou.value, hero: duanshou.source });
@@ -1628,7 +1665,7 @@ export class BattleHero {
         }
         const bingwu = this.Storage.bingwuReduction;
         if (bingwu && [1, 2, 3, 4].includes(damageInfo.type)) passiveHitModifiers.push(bingwu);
-        const resolvedInfo = { ...damageInfo, ...(reduceThisHit ? { jianzuReduction: true } : {}),
+        const resolvedInfo = { ...damageInfo, ...(reduceThisHit ? { jianzuReduction } : {}),
             treasureJishiReductions: jishiReductions, xinghanBuquReduction: buquReduction,
             xinghanWeishiReduction: weishiReduction, taieFirstReduction, panzhenReduction, jixianReduction,
             shengbingBonus: num == null ? shengbingBonus : 0,
@@ -1639,7 +1676,7 @@ export class BattleHero {
         const qiqinInSnapshot = damageInfo.damageModifiers?.entries?.some(entry => entry.name === '七擒七纵');
         const applyQiqinToSnapshot = num != null && qiqinActive && !qiqinInSnapshot;
         if (jianzu) this.Manger.Record.pushRecord(this,
-            `的【健卒不殆】减伤判定（${reductionRate}%）：${reduceThisHit ? '成功，本次伤害降低50%' : '未触发'}`, 1);
+            `的【健卒不殆】减伤判定（${reductionRate}%）：${reduceThisHit ? `成功，本次伤害降低${jianzuReduction}%` : '未触发'}`, 1);
         const taoyuan = this.Storage.taoyuanStrategyReduction;
         if (taoyuan && this.Manger.Round >= 1 && this.Manger.Round <= 3 && taoyuan.round !== this.Manger.Round) {
             taoyuan.round = this.Manger.Round;
@@ -1655,7 +1692,7 @@ export class BattleHero {
         let damage;
         let wenfaAppliedToSnapshot = false;
         if (commandSnapshot) {
-            if (reduceThisHit) passiveHitModifiers.push({ name: '健卒不殆', value: -50 });
+            if (reduceThisHit) passiveHitModifiers.push({ name: '健卒不殆', value: -jianzuReduction });
             const result = this.resolveCommandDamageSnapshot(attacker, damageInfo, passiveHitModifiers);
             damage = result.damage;
             resolvedInfo.damageModifiers = result.damageModifiers;
@@ -1885,7 +1922,11 @@ export class BattleHero {
         // 反击是普通攻击类型伤害，但不再次触发受击事件或反击链。
         if (!damageInfo.isCounterattack) this.callHook('受伤时', attacker, resolvedInfo, skill, realDamage);
         if (realDamage > 0) this.callHook('实际受伤后', realDamage, resolvedInfo, attacker);
-        const counterSkill = zhanshang?.skill ?? jianzu;
+        const bajianCounter = this.Storage.bajianHuzhu;
+        const commandCounter = this.Storage.commandCounter;
+        const counterEffect = bajianCounter?.endRound > this.Manger.Round ? bajianCounter :
+            zhanshang ?? (commandCounter?.round === this.Manger.Round ? commandCounter : null);
+        const counterSkill = counterEffect?.skill ?? jianzu;
         if (counterSkill && damageInfo.isBasicAttack && !damageInfo.isSplitAttack && !damageInfo.isCounterattack &&
             !(['fenran', 'shaofu', 'qi', 'qulu', 'zhengjiaoqiang'].includes(attacker.Treasure?.id) && attacker.Treasure.forge === 'qiangji' &&
                 this.Manger.Round >= 1 && this.Manger.Round <= attacker.Treasure.forgeValue) &&
@@ -1895,11 +1936,13 @@ export class BattleHero {
             const line = [...this.Manger.BlueTeam.hero, ...[...this.Manger.RedTeam.hero].reverse()].filter(hero => hero.Arms > 0);
             if (Math.abs(line.indexOf(this) - line.indexOf(attacker)) <= this.Limit) {
                 this.Manger.Record.pushActionRecord(this, attacker, '对', `发动【${counterSkill.name}】反击`);
-                attacker.beHurt(this, { type: 1, rate: zhanshang?.counterRate ?? 40, isCounterattack: true }, counterSkill);
+                const rate = counterEffect?.counterRate ?? Math.round(20 * jianzuScale * 10) / 10;
+                attacker.beHurt(this, { type: 1, rate, isCounterattack: true }, counterSkill);
             } else {
                 this.Manger.Record.pushRecord(this, `的【${counterSkill.name}】因攻击距离不足未能反击`, 1);
             }
         }
+        return realDamage;
     }
 
     //受到伤害,不计算伤害,使用传入的值作为伤害值。 给类似【白衣渡江】这种指挥阶段就确定伤害的战法使用
@@ -2137,9 +2180,11 @@ export class BattleHero {
         this.claerDamageStateRounds('attackDamageAdd');
         this.claerDamageStateRounds('inteDamageAdd');
         this.claerDamageStateRounds('activeDamageAdd');
+        this.claerDamageStateRounds('activePursuitDamageAdd');
         this.claerDamageStateRounds('attackDamageSub');
         this.claerDamageStateRounds('inteDamageSub');
         this.claerDamageStateRounds('activeDamageSub');
+        this.claerDamageStateRounds('pursuitDamageSub');
         this.claerDamageStateRounds('beAttackDamageAdd');
         this.claerDamageStateRounds('beInteDamageAdd');
         this.claerDamageStateRounds('beActiveDamageAdd');
@@ -2331,7 +2376,7 @@ export class BattleHero {
                 removed++;
             }
         }
-        for (const name of ['attackDamageSub', 'inteDamageSub', 'activeDamageSub',
+        for (const name of ['attackDamageSub', 'inteDamageSub', 'activeDamageSub', 'pursuitDamageSub',
             'beAttackDamageAdd', 'beInteDamageAdd', 'beActiveDamageAdd']) {
             for (const key of Object.keys(this.State[name])) {
                 const state = this.State[name][key];
@@ -2379,7 +2424,7 @@ export class BattleHero {
     clearActiveBuffs() {
         const beneficialStates = [
             'attackDamageAdd', 'inteDamageAdd', 'beAttackDamageSub',
-            'beInteDamageSub', 'activeDamageAdd', 'beActiveDamageSub'
+            'beInteDamageSub', 'activeDamageAdd', 'activePursuitDamageAdd', 'beActiveDamageSub'
         ];
         for (const name of beneficialStates) {
             for (const [key, state] of Object.entries(this.State[name])) {
@@ -2413,7 +2458,7 @@ export class BattleHero {
         const candidates = [];
         const beneficialStates = [
             'attackDamageAdd', 'inteDamageAdd', 'beAttackDamageSub',
-            'beInteDamageSub', 'activeDamageAdd', 'beActiveDamageSub'
+            'beInteDamageSub', 'activeDamageAdd', 'activePursuitDamageAdd', 'beActiveDamageSub'
         ];
         for (const name of beneficialStates) {
             for (const state of Object.values(this.State[name])) {
@@ -2650,8 +2695,14 @@ export class BattleHero {
             case "activeDamageAdd":
                 name = "造成主动战法伤害提高"
                 break;
+            case "activePursuitDamageAdd":
+                name = "造成主动和追击战法伤害提高"
+                break;
             case "activeDamageSub":
                 name = "造成主动战法伤害降低"
+                break;
+            case "pursuitDamageSub":
+                name = "造成追击战法伤害降低"
                 break;
             case "beActiveDamageAdd":
                 name = "受到主动战法伤害降低"
@@ -2697,9 +2748,11 @@ export class BattleHero {
                 ret = 1;
                 break;
             case "activeDamageAdd":
+            case "activePursuitDamageAdd":
                 ret = 1;
                 break;
             case "activeDamageSub":
+            case "pursuitDamageSub":
                 ret = 1;
                 break;
             case "beActiveDamageAdd":
@@ -2723,7 +2776,7 @@ export class BattleHero {
     */
     addState(name, value, round, from, hero, stack = false, type = 1) {
         if (this.blocksCommandEffect(from)) return;
-        if (['attackDamageSub', 'inteDamageSub', 'activeDamageSub', 'beAttackDamageAdd', 'beInteDamageAdd', 'beActiveDamageAdd'].includes(name))
+        if (['attackDamageSub', 'inteDamageSub', 'activeDamageSub', 'pursuitDamageSub', 'beAttackDamageAdd', 'beInteDamageAdd', 'beActiveDamageAdd'].includes(name))
             this.tryChengyuDebuff('special', hero);
         let typename = this.getSkillTypeName(from.type);
         if (this.State[name][typename]) {

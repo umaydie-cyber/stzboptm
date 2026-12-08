@@ -14,6 +14,7 @@ export const EARLY_GAME_PRESET_STORAGE_KEY = 'stzboptm.earlyGameBuilds.v1';
 export const ENVIRONMENT_STORAGE_KEY = 'stzboptm.environmentTeams.v1';
 export const EARLY_GAME_ENVIRONMENT_STORAGE_KEY = 'stzboptm.earlyGameEnvironmentTeams.v1';
 export const LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY = 'stzboptm.levelFourEnvironmentTeams.v1';
+export const LEVEL_SIX_ENVIRONMENT_STORAGE_KEY = 'stzboptm.levelSixEnvironmentTeams.v1';
 const heroIds = new Set(__HEROS__.map(hero => hero.id));
 const landGuards = new Map(__HEROS__.filter(hero => hero.landGuard).map(hero => [hero.id, hero.landGuard]));
 const skillIds = new Set(__SKILLS__.map(skill => skill.id));
@@ -60,6 +61,7 @@ export function validateBuild(build, { repairZhenjiConflict = false } = {}) {
         const guard = landGuards.get(Number(hero.id));
         if (guard) {
             hero.equipskill = [...resolveLandGuardSkills(guard, hero.equipskill)];
+            Object.assign(hero, guard.troops);
             continue;
         }
         hero.equipskill = hero.equipskill.map(id => {

@@ -37,6 +37,7 @@ export function createLandGuardConfig(hero, equippedSkills) {
     const guard = hero.landGuard;
     return {
         ...createHeroConfig(hero.id, guard.arms),
+        ...guard.troops,
         level: guard.heroLevel,
         up: 0,
         equipskill: [...resolveLandGuardSkills(guard, equippedSkills)],

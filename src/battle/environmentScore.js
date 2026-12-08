@@ -21,6 +21,7 @@ export function teamSpeedProfile(build) {
     });
     manager.applyTroopBonus(team);
     manager.applyCampBonus(team, build.generalPlatformLevel, build.zongheng);
+    manager.applyBannerCavalryTitle(team);
     return team.hero.map(hero => ({
         id: hero.Id,
         army: hero.BisicArm,

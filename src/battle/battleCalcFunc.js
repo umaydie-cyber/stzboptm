@@ -4,6 +4,8 @@
 
 import { keepTwoDecimal, roundEightNine } from "../uilts";
 
+export const LARGE_DAMAGE_REDUCTION = 9999;
+
 function applyChijieSnapshotStack(attacker, damageInfo, attribute) {
     if (!attacker.Storage?.chijieZhenxi || damageInfo.skipChijieStack) return;
     attacker.applyChijieStack(attribute);
@@ -309,6 +311,12 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         add(target, "beActiveDamageAdd", 1);
         add(target, "beActiveDamageSub", -1);
     }
+    const protection = target.getYibingBizhanProtection?.();
+    if (protection && (damageInfo.isBasicAttack || skill?.type === 2)) {
+        special(protection.name, -LARGE_DAMAGE_REDUCTION, target);
+    }
+    if (skill?.type === 2 || skill?.type === 3) add(attacker, 'activePursuitDamageAdd', 1);
+    if (skill?.type === 3) add(attacker, 'pursuitDamageSub', -1);
     if (skill?.type === 3 && attacker.Storage.shiwuPursuitBonus) special('势无虚动', attacker.Storage.shiwuPursuitBonus);
     if (skill?.type === 3 && attacker.Storage.zhenjiChaweiPursuitRound === attacker.Manger.Round)
         special('察微×5', 17, attacker);
@@ -577,7 +585,10 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     if (target.Storage.chuewujin && target.Manger.Round >= 1 && target.Manger.Round <= 3 && target.isAttackLimit()) special('除恶务尽', -30, target);
     const qiqin = attacker.Storage.qiqinAllDamageSub;
     if (!damageInfo.ignoreQiqin && qiqin?.round === attacker.Manger.Round) special('七擒七纵', -qiqin.value, qiqin.source);
-    if (damageInfo.jianzuReduction) special('健卒不殆', -50, target);
+    if (damageInfo.jianzuReduction) {
+        const reduction = damageInfo.jianzuReduction === true ? 50 : damageInfo.jianzuReduction;
+        special('健卒不殆', -reduction, target);
+    }
     const heyi = attacker.Storage.heyiBasicAttackReduction;
     if (type === 1 && damageInfo.isBasicAttack && heyi && heyi.round === attacker.Manger.Round) special('鹤翼', -20, heyi.source);
     if (type === 1 && damageInfo.isBasicAttack && !damageInfo.isSplitAttack && attacker.Storage.henge) special('横轭', 50);

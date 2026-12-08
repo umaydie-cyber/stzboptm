@@ -5,7 +5,7 @@
 import { BattleHero } from "./battleHero";
 import { Record } from './record';
 import { WHITE_CLOAK_INFANTRY } from './infantryTypes';
-import { hasSimaFamilyTitle, simaFamilyTitle } from './teamTitles';
+import { bannerCavalryTitle, hasBannerCavalryTitle, hasSimaFamilyTitle, simaFamilyTitle } from './teamTitles';
 import { keepTwoDecimal } from "../uilts";
 
 const BattleRound = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8];
@@ -151,6 +151,7 @@ export class BattleManger {
         this.applyCampBonus(team, generalPlatformLevel, config.zongheng);
         this.applyDongwuDaduDu(team);
         this.applySimaFamilyTitle(team);
+        this.applyBannerCavalryTitle(team);
         this.applyFourCampSpecials(team);
     }
 
@@ -177,6 +178,16 @@ export class BattleManger {
                 hero.Attrs[key] = keepTwoDecimal(hero.Attrs[key] + value);
                 hero.OriginAttrs[key] = hero.Attrs[key];
             }
+        }
+    }
+
+    applyBannerCavalryTitle(team) {
+        team.bannerCavalryTitle = hasBannerCavalryTitle(team.hero.map(hero => hero.Name));
+        if (!team.bannerCavalryTitle) return;
+        for (const hero of team.hero) {
+            hero.Attrs.spd = keepTwoDecimal(hero.Attrs.spd + bannerCavalryTitle.speed);
+            hero.OriginAttrs.spd = hero.Attrs.spd;
+            hero.Limit += bannerCavalryTitle.range;
         }
     }
 
@@ -351,6 +362,7 @@ export class BattleManger {
         this.Record.pushSysRecord(this.getCampBonusDescription(this.BlueTeam),1);
         if (this.BlueTeam.dongwuDaduDu) this.Record.pushSysRecord('称号【东吴大都督】：全队谋略+20、速度+19', 1);
         if (this.BlueTeam.simaFamilyTitle) this.Record.pushSysRecord(simaFamilyTitle.label, 1);
+        if (this.BlueTeam.bannerCavalryTitle) this.Record.pushSysRecord(bannerCavalryTitle.label, 1);
         this.getFourCampDescriptions(this.BlueTeam).forEach(message => this.Record.pushSysRecord(message, 1));
         this.Record.pushSysRecord('【守方阵容】');
         [...this.RedTeam.hero].forEach(e=>{
@@ -360,6 +372,7 @@ export class BattleManger {
         this.Record.pushSysRecord(this.getCampBonusDescription(this.RedTeam),1);
         if (this.RedTeam.dongwuDaduDu) this.Record.pushSysRecord('称号【东吴大都督】：全队谋略+20、速度+19', 1);
         if (this.RedTeam.simaFamilyTitle) this.Record.pushSysRecord(simaFamilyTitle.label, 1);
+        if (this.RedTeam.bannerCavalryTitle) this.Record.pushSysRecord(bannerCavalryTitle.label, 1);
         this.getFourCampDescriptions(this.RedTeam).forEach(message => this.Record.pushSysRecord(message, 1));
 
         for (let index = 0; index < BattleRound.length; index++) {

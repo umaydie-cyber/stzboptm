@@ -30,6 +30,102 @@ const yuJi = {
     attrs_grow: { atk: 0.18, def: 0.30, int: 1.27, spd: 0.36, des: 0.77 }
 };
 
+const sunCeGuard = {
+    name: '孙策', camp: 3, star: 4, cost: 30, army: 3, limit: 2, skill: 1209,
+    attrs: { atk: 95, def: 71, int: 71, spd: 76, des: 2 },
+    attrs_grow: { atk: 1.37, def: 0.93, int: 0.64, spd: 1.00, des: 0.13 }
+};
+
+const panZhangGuard = {
+    name: '潘璋', camp: 3, star: 4, cost: 25, army: 2, limit: 3, skill: 1173,
+    attrs: { atk: 83, def: 76, int: 68, spd: 36, des: 23 },
+    attrs_grow: { atk: 1.10, def: 0.82, int: 0.57, spd: 0.39, des: 1.31 }
+};
+
+const huaManGuard = {
+    name: '花鬘', camp: 5, star: 4, cost: 25, army: 1, limit: 4, skill: 1243,
+    attrs: { atk: 80, def: 71, int: 60, spd: 58, des: 6 },
+    attrs_grow: { atk: 1.11, def: 0.98, int: 0.75, spd: 0.97, des: 0.45 }
+};
+
+const chenDaoGuard = {
+    name: '陈到', camp: 1, star: 4, cost: 25, army: 2, limit: 2, skill: 1191,
+    attrs: { atk: 87, def: 80, int: 65, spd: 42, des: 20 },
+    attrs_grow: { atk: 1.14, def: 1.06, int: 0.54, spd: 0.46, des: 1.29 }
+};
+
+const caoZhangGuard = {
+    name: '曹彰', camp: 2, star: 4, cost: 25, army: 3, limit: 2, skill: 1211,
+    attrs: { atk: 89, def: 75, int: 48, spd: 86, des: 3 },
+    attrs_grow: { atk: 1.29, def: 0.90, int: 0.40, spd: 1.25, des: 0.22 }
+};
+
+const wenPinGuard = {
+    name: '文聘', camp: 2, star: 4, cost: 30, army: 3, limit: 2, skill: 1256, portraitId: '02',
+    attrs: { atk: 86, def: 85, int: 76, spd: 82, des: 2 },
+    attrs_grow: { atk: 1.01, def: 1.23, int: 1.00, spd: 1.08, des: 0.13 }
+};
+
+const xuShengGuard = {
+    name: '徐盛', camp: 3, star: 4, cost: 25, army: 1, limit: 4, skill: 1145,
+    attrs: { atk: 83, def: 76, int: 73, spd: 57, des: 11 },
+    attrs_grow: { atk: 1.10, def: 1.01, int: 0.70, spd: 0.69, des: 0.71 }
+};
+
+const xunYouGuard = {
+    name: '荀攸', camp: 2, star: 4, cost: 25, army: 2, limit: 2, skill: 1223,
+    attrs: { atk: 23, def: 71, int: 95, spd: 28, des: 15 },
+    attrs_grow: { atk: 0.25, def: 0.68, int: 1.85, spd: 0.31, des: 1.08 }
+};
+
+const quanCongGuard = {
+    name: '全琮', camp: 3, star: 4, cost: 25, army: 2, limit: 1, skill: 1233,
+    attrs: { atk: 80, def: 85, int: 75, spd: 30, des: 18 },
+    attrs_grow: { atk: 1.06, def: 1.13, int: 0.90, spd: 0.29, des: 0.90 }
+};
+
+const wangMeirenGuard = {
+    name: '王美人', camp: 4, star: 4, cost: 15, army: 3, limit: 2, skill: 1235,
+    attrs: { atk: 60, def: 78, int: 83, spd: 86, des: 3 },
+    attrs_grow: { atk: 0.67, def: 0.70, int: 1.01, spd: 0.86, des: 0.15 }
+};
+
+const zhaoYunGuard = {
+    name: '赵云', camp: 5, star: 4, cost: 30, army: 3, limit: 2, skill: 1183,
+    attrs: { atk: 95, def: 78, int: 64, spd: 89, des: 3 },
+    attrs_grow: { atk: 1.58, def: 1.30, int: 0.77, spd: 1.20, des: 0.22 }
+};
+
+const maTengGuard = {
+    name: '马腾', camp: 5, star: 4, cost: 25, army: 3, limit: 3, skill: 1160,
+    attrs: { atk: 91, def: 76, int: 62, spd: 93, des: 4 },
+    attrs_grow: { atk: 1.13, def: 1.05, int: 0.59, spd: 1.28, des: 0.27 }
+};
+
+const xuShuGuard = {
+    name: '徐庶', camp: 1, star: 4, cost: 30, army: 3, limit: 1, skill: 1188,
+    attrs: { atk: 80, def: 82, int: 97, spd: 88, des: 4 },
+    attrs_grow: { atk: 1.05, def: 1.08, int: 1.53, spd: 1.14, des: 0.25 }
+};
+
+const zhangRenGuard = {
+    name: '张任', camp: 5, star: 4, cost: 30, army: 1, limit: 4, skill: 1249, portraitId: '02',
+    attrs: { atk: 87, def: 89, int: 76, spd: 58, des: 9 },
+    attrs_grow: { atk: 1.18, def: 1.34, int: 0.79, spd: 0.70, des: 0.56 }
+};
+
+const guoJiaGuard = {
+    name: '郭嘉', camp: 2, star: 4, cost: 25, army: 3, limit: 3, skill: 1168,
+    attrs: { atk: 50, def: 65, int: 100, spd: 85, des: 6 },
+    attrs_grow: { atk: 0.48, def: 0.70, int: 1.57, spd: 1.02, des: 0.35 }
+};
+
+const dianWeiGuard = {
+    name: '典韦', camp: 2, star: 4, cost: 30, army: 2, limit: 1,
+    attrs: { atk: 93, def: 92, int: 33, spd: 29, des: 18 },
+    attrs_grow: { atk: 1.22, def: 1.45, int: 0.30, spd: 0.34, des: 1.27 }
+};
+
 export const __HEROS__ = [
     {   
         id:1001,
@@ -612,15 +708,11 @@ export const __HEROS__ = [
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1144, 0] }
     },
     {
-        id: 1061, name: '徐盛', camp: 3, star: 4, cost: 25, army: 1, limit: 4, skill: 1145,
-        attrs: { atk: 83, def: 76, int: 73, spd: 57, des: 11 },
-        attrs_grow: { atk: 1.10, def: 1.01, int: 0.70, spd: 0.69, des: 0.71 },
+        ...xuShengGuard, id: 1061,
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1146, 0] }
     },
     {
-        id: 1062, name: '典韦', camp: 2, star: 4, cost: 30, army: 2, limit: 1, skill: 1148,
-        attrs: { atk: 93, def: 92, int: 33, spd: 29, des: 18 },
-        attrs_grow: { atk: 1.22, def: 1.45, int: 0.30, spd: 0.34, des: 1.27 },
+        ...dianWeiGuard, id: 1062, skill: 1148,
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1149, 0] }
     },
     {
@@ -672,9 +764,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1146, 0] }
     },
     {
-        id: 1070, name: '马腾', camp: 5, star: 4, cost: 25, army: 3, limit: 3, skill: 1160,
-        attrs: { atk: 91, def: 76, int: 62, spd: 93, des: 4 },
-        attrs_grow: { atk: 1.13, def: 1.05, int: 0.59, spd: 1.28, des: 0.27 },
+        ...maTengGuard, id: 1070,
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1157, 0] }
     },
     {
@@ -697,9 +787,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1055, 0] }
     },
     {
-        id: 1074, name: '郭嘉', camp: 2, star: 4, cost: 25, army: 3, limit: 3, skill: 1168,
-        attrs: { atk: 50, def: 65, int: 100, spd: 85, des: 6 },
-        attrs_grow: { atk: 0.48, def: 0.70, int: 1.57, spd: 1.02, des: 0.35 },
+        ...guoJiaGuard, id: 1074,
         landGuard: {
             landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5,
             equipskill: [1167, 0], alternateEquipskill: [1045, 0]
@@ -730,9 +818,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1024, 0] }
     },
     {
-        id: 1079, name: '潘璋', camp: 3, star: 4, cost: 25, army: 2, limit: 3, skill: 1173,
-        attrs: { atk: 83, def: 76, int: 68, spd: 36, des: 23 },
-        attrs_grow: { atk: 1.10, def: 0.82, int: 0.57, spd: 0.39, des: 1.31 },
+        ...panZhangGuard, id: 1079,
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1149, 0] }
     },
     {
@@ -764,9 +850,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1180, 0] }
     },
     {
-        id: 1086, name: '赵云', camp: 5, star: 4, cost: 30, army: 3, limit: 2, skill: 1183,
-        attrs: { atk: 95, def: 78, int: 64, spd: 89, des: 3 },
-        attrs_grow: { atk: 1.58, def: 1.30, int: 0.77, spd: 1.20, des: 0.22 },
+        ...zhaoYunGuard, id: 1086,
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1166, 0] }
     },
     {
@@ -782,9 +866,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1058, 0] }
     },
     {
-        id: 1089, name: '徐庶', camp: 1, star: 4, cost: 30, army: 3, limit: 1, skill: 1188,
-        attrs: { atk: 80, def: 82, int: 97, spd: 88, des: 4 },
-        attrs_grow: { atk: 1.05, def: 1.08, int: 1.53, spd: 1.14, des: 0.25 },
+        ...xuShuGuard, id: 1089,
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1185, 0] }
     },
     {
@@ -794,9 +876,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1045, 0] }
     },
     {
-        id: 1091, name: '陈到', camp: 1, star: 4, cost: 25, army: 2, limit: 2, skill: 1191,
-        attrs: { atk: 87, def: 80, int: 65, spd: 42, des: 20 },
-        attrs_grow: { atk: 1.14, def: 1.06, int: 0.54, spd: 0.46, des: 1.29 },
+        ...chenDaoGuard, id: 1091,
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1189, 0] }
     },
     {
@@ -858,9 +938,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1207, 0] }
     },
     {
-        id: 1102, name: '孙策', camp: 3, star: 4, cost: 30, army: 3, limit: 2, skill: 1209,
-        attrs: { atk: 95, def: 71, int: 71, spd: 76, des: 2 },
-        attrs_grow: { atk: 1.37, def: 0.93, int: 0.64, spd: 1.00, des: 0.13 },
+        ...sunCeGuard, id: 1102,
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1089, 0] }
     },
     {
@@ -870,9 +948,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 4, heroLevel: 15, arms: 2400, attributeBonus: 0, skillLevel: 5, equipskill: [0, 0] }
     },
     {
-        id: 1104, name: '曹彰', camp: 2, star: 4, cost: 25, army: 3, limit: 2, skill: 1211,
-        attrs: { atk: 89, def: 75, int: 48, spd: 86, des: 3 },
-        attrs_grow: { atk: 1.29, def: 0.90, int: 0.40, spd: 1.25, des: 0.22 },
+        ...caoZhangGuard, id: 1104,
         landGuard: { landLevel: 4, heroLevel: 15, arms: 2400, attributeBonus: 0, skillLevel: 5, equipskill: [1083, 0] }
     },
     {
@@ -941,9 +1017,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 4, heroLevel: 15, arms: 2400, attributeBonus: 0, skillLevel: 5, equipskill: [0, 0] }
     },
     {
-        id: 1116, name: '荀攸', camp: 2, star: 4, cost: 25, army: 2, limit: 2, skill: 1223,
-        attrs: { atk: 23, def: 71, int: 95, spd: 28, des: 15 },
-        attrs_grow: { atk: 0.25, def: 0.68, int: 1.85, spd: 0.31, des: 1.08 },
+        ...xunYouGuard, id: 1116,
         landGuard: { landLevel: 4, heroLevel: 15, arms: 2400, attributeBonus: 0, skillLevel: 5, equipskill: [1045, 0] }
     },
     {
@@ -983,9 +1057,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 4, heroLevel: 15, arms: 2400, attributeBonus: 0, skillLevel: 5, equipskill: [0, 0] }
     },
     {
-        id: 1123, name: '全琮', camp: 3, star: 4, cost: 25, army: 2, limit: 1, skill: 1233,
-        attrs: { atk: 80, def: 85, int: 75, spd: 30, des: 18 },
-        attrs_grow: { atk: 1.06, def: 1.13, int: 0.90, spd: 0.29, des: 0.90 },
+        ...quanCongGuard, id: 1123,
         landGuard: { landLevel: 4, heroLevel: 15, arms: 2400, attributeBonus: 0, skillLevel: 5, equipskill: [1024, 0] }
     },
     {
@@ -998,9 +1070,7 @@ export const __HEROS__ = [
         }
     },
     {
-        id: 1125, name: '王美人', camp: 4, star: 4, cost: 15, army: 3, limit: 2, skill: 1235,
-        attrs: { atk: 60, def: 78, int: 83, spd: 86, des: 3 },
-        attrs_grow: { atk: 0.67, def: 0.70, int: 1.01, spd: 0.86, des: 0.15 },
+        ...wangMeirenGuard, id: 1125,
         landGuard: { landLevel: 4, heroLevel: 15, arms: 2400, attributeBonus: 0, skillLevel: 5, equipskill: [1055, 0] }
     },
     {
@@ -1056,9 +1126,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 4, heroLevel: 15, arms: 2400, attributeBonus: 0, skillLevel: 5, equipskill: [0, 0] }
     },
     {
-        id: 1135, name: '花鬘', camp: 5, star: 4, cost: 25, army: 1, limit: 4, skill: 1243,
-        attrs: { atk: 80, def: 71, int: 60, spd: 58, des: 6 },
-        attrs_grow: { atk: 1.11, def: 0.98, int: 0.75, spd: 0.97, des: 0.45 },
+        ...huaManGuard, id: 1135,
         landGuard: { landLevel: 4, heroLevel: 15, arms: 2400, attributeBonus: 0, skillLevel: 5, equipskill: [1001, 0] }
     },
     {
@@ -1066,10 +1134,294 @@ export const __HEROS__ = [
         attrs: { atk: 81, def: 72, int: 57, spd: 31, des: 19 },
         attrs_grow: { atk: 0.72, def: 0.64, int: 0.51, spd: 0.28, des: 1.01 },
         landGuard: { landLevel: 4, heroLevel: 15, arms: 2400, attributeBonus: 0, skillLevel: 5, equipskill: [0, 0] }
+    },
+    {
+        id: 1137, name: '献帝', camp: 4, star: 4, cost: 25, army: 1, limit: 3, skill: 1246,
+        infantryConversion: 'guard', portraitId: 1081,
+        attrs: { atk: 35, def: 81, int: 81, spd: 41, des: 9 },
+        attrs_grow: { atk: 0.38, def: 1.14, int: 0.79, spd: 0.45, des: 0.41 },
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { infantryType: 'guard' }, equipskill: [1247, 1023]
+        }
+    },
+    {
+        ...sunCeGuard, id: 1138, portraitId: 1102,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { cavalryType: 'heavy' }, equipskill: [1026, 1248]
+        }
+    },
+    {
+        ...panZhangGuard, id: 1139, portraitId: 1079,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { infantryType: 'guard' }, equipskill: [1069, 0]
+        }
+    },
+    {
+        ...huaManGuard, id: 1140, portraitId: 1135,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { bowType: 'longbow' }, equipskill: [1146, 1174]
+        }
+    },
+    {
+        ...chenDaoGuard, id: 1141, portraitId: 1091,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { infantryType: 'heavy' }, equipskill: [1207, 1014]
+        }
+    },
+    {
+        ...zhangRenGuard, id: 1142, infantryConversion: 'guard',
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { infantryType: 'guard' }, equipskill: [1156, 0]
+        }
+    },
+    {
+        id: 1143, name: '杨秋', camp: 5, star: 4, cost: 25, army: 3, limit: 2, skill: 1250, portraitId: '02',
+        attrs: { atk: 74, def: 69, int: 38, spd: 83, des: 3 },
+        attrs_grow: { atk: 1.02, def: 0.95, int: 0.37, spd: 1.14, des: 0.18 },
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { cavalryType: 'light' }, equipskill: [1001, 1014]
+        }
+    },
+    {
+        id: 1144, name: '侯选', camp: 5, star: 4, cost: 25, army: 3, limit: 2, skill: 1251, portraitId: '02',
+        attrs: { atk: 75, def: 77, int: 47, spd: 85, des: 5 },
+        attrs_grow: { atk: 1.04, def: 1.06, int: 0.45, spd: 1.17, des: 0.29 },
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { cavalryType: 'light' }, equipskill: [1116, 1204]
+        }
+    },
+    {
+        id: 1145, name: '张横', camp: 5, star: 4, cost: 25, army: 3, limit: 2, skill: 1252, portraitId: '02',
+        attrs: { atk: 71, def: 76, int: 42, spd: 79, des: 6 },
+        attrs_grow: { atk: 0.98, def: 1.05, int: 0.40, spd: 1.09, des: 0.35 },
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { cavalryType: 'heavy' }, equipskill: [1156, 0]
+        }
+    },
+    {
+        id: 1146, name: '戏志才', camp: 2, star: 4, cost: 30, army: 2, limit: 2, skill: 1253, portraitId: '02',
+        attrs: { atk: 23, def: 78, int: 89, spd: 36, des: 20 },
+        attrs_grow: { atk: 0.21, def: 1.02, int: 1.29, spd: 0.43, des: 1.57 },
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { infantryType: 'pike' }, equipskill: [1254, 1175]
+        }
+    },
+    {
+        ...zhangHuan, id: 1147, skill: 1255, portraitId: 1095,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { infantryType: 'guard' }, equipskill: [1014, 1142]
+        }
+    },
+    {
+        ...wenPinGuard, id: 1148,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { cavalryType: 'heavy' }, equipskill: [1156, 0]
+        }
+    },
+    {
+        id: 1149, name: '管亥', camp: 5, star: 4, cost: 25, army: 3, limit: 2, skill: 1257, portraitId: '02',
+        attrs: { atk: 91, def: 70, int: 33, spd: 84, des: 5 },
+        attrs_grow: { atk: 1.26, def: 0.97, int: 0.32, spd: 1.15, des: 0.33 },
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { cavalryType: 'light' }, equipskill: [1144, 1244]
+        }
+    },
+    {
+        ...caoZhangGuard, id: 1150, portraitId: 1104,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { cavalryType: 'light' }, equipskill: [1001, 1002]
+        }
+    },
+    {
+        ...wenPinGuard, id: 1151,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { cavalryType: 'heavy' }, equipskill: [1189, 0]
+        }
+    },
+    {
+        ...xuShengGuard, id: 1152, portraitId: 1061,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { bowType: 'longbow' }, equipskill: [1184, 1258]
+        }
+    },
+    {
+        ...xunYouGuard, id: 1153, portraitId: 1116,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { infantryType: 'heavy' }, equipskill: [1045, 1047]
+        }
+    },
+    {
+        ...quanCongGuard, id: 1154, portraitId: 1123,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { infantryType: 'heavy' }, equipskill: [1142, 0]
+        }
+    },
+    {
+        ...wangMeirenGuard, id: 1155, portraitId: 1125,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { cavalryType: 'light' }, equipskill: [1175, 1058]
+        }
+    },
+    {
+        id: 1156, name: '赵统&赵广', camp: 1, star: 4, cost: 40, army: 3, limit: 2, skill: 1259, portraitId: '02',
+        attrs: { atk: 87, def: 81, int: 65, spd: 80, des: 8 },
+        attrs_grow: { atk: 1.51, def: 1.54, int: 0.81, spd: 1.26, des: 0.52 },
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { cavalryType: 'light' }, equipskill: [1116, 1166]
+        }
+    },
+    {
+        ...zhaoYunGuard, id: 1157, portraitId: 1086,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { cavalryType: 'iron' }, equipskill: [1260, 0]
+        }
+    },
+    {
+        ...maTengGuard, id: 1158, portraitId: 1070,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { cavalryType: 'light' }, equipskill: [1026, 0]
+        }
+    },
+    {
+        id: 1159, name: '夏侯月姬', camp: 1, star: 4, cost: 25, army: 3, limit: 2, skill: 1261, portraitId: '02',
+        attrs: { atk: 85, def: 77, int: 70, spd: 80, des: 10 },
+        attrs_grow: { atk: 1.13, def: 0.93, int: 0.76, spd: 1.15, des: 0.50 },
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { cavalryType: 'light' }, equipskill: [1205, 1002]
+        }
+    },
+    {
+        ...xuShuGuard, id: 1160, portraitId: 1089,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { cavalryType: 'light' }, equipskill: [1189, 1024]
+        }
+    },
+    {
+        id: 1161, name: '张鲁', camp: 5, star: 4, cost: 25, army: 1, limit: 3, skill: 1262, portraitId: '02',
+        attrs: { atk: 65, def: 75, int: 89, spd: 40, des: 11 },
+        attrs_grow: { atk: 0.81, def: 0.93, int: 1.23, spd: 0.44, des: 0.82 },
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { bowType: 'crossbow' }, equipskill: [1247, 0]
+        }
+    },
+    {
+        id: 1162, name: '带来洞主', camp: 5, star: 4, cost: 25, army: 1, limit: 2, skill: 1263, portraitId: '02',
+        attrs: { atk: 81, def: 73, int: 65, spd: 35, des: 10 },
+        attrs_grow: { atk: 1.23, def: 1.01, int: 0.71, spd: 0.39, des: 0.66 },
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { bowType: 'deadly' }, equipskill: [1146, 1260]
+        }
+    },
+    {
+        ...zhangRenGuard, id: 1163,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { bowType: 'longbow' }, equipskill: [1079, 1189]
+        }
+    },
+    {
+        ...guoJiaGuard, id: 1164, portraitId: 1074, bowConversion: 'crossbow',
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { bowType: 'crossbow' }, equipskill: [1058, 1118]
+        }
+    },
+    {
+        ...xuShengGuard, id: 1165, portraitId: 1061,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { bowType: 'deadly' }, equipskill: [1189, 1264]
+        }
+    },
+    {
+        id: 1166, name: '张辽', camp: 5, star: 4, cost: 30, army: 3, limit: 1, skill: 1265, portraitId: '02',
+        bowConversion: 'longbow',
+        attrs: { atk: 92, def: 88, int: 63, spd: 98, des: 4 },
+        attrs_grow: { atk: 1.24, def: 1.33, int: 0.75, spd: 1.32, des: 0.29 },
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { bowType: 'longbow' }, equipskill: [1156, 0]
+        }
+    },
+    {
+        id: 1167, name: '袁术', camp: 5, star: 4, cost: 25, army: 2, limit: 2, skill: 1266, portraitId: '02',
+        attrs: { atk: 78, def: 79, int: 70, spd: 37, des: 20 },
+        attrs_grow: { atk: 1.08, def: 1.09, int: 0.87, spd: 0.41, des: 1.66 },
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { infantryType: 'pike' }, equipskill: [1267, 0]
+        }
+    },
+    {
+        ...caoZhangGuard, id: 1168, portraitId: 1104,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { cavalryType: 'light' }, equipskill: [1083, 1268]
+        }
+    },
+    {
+        ...dianWeiGuard, id: 1169, skill: 1269, portraitId: 1062,
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { infantryType: 'guard' }, equipskill: [1161, 1264]
+        }
+    },
+    {
+        id: 1170, name: '张郃', camp: 5, star: 4, cost: 25, army: 2, limit: 3, skill: 1270, portraitId: '02',
+        attrs: { atk: 89, def: 80, int: 70, spd: 32, des: 18 },
+        attrs_grow: { atk: 1.23, def: 1.11, int: 0.67, spd: 0.40, des: 1.18 },
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { infantryType: 'pike' }, equipskill: [1005, 1260]
+        }
+    },
+    {
+        id: 1171, name: '张梁', camp: 5, star: 4, cost: 30, army: 2, limit: 2, skill: 1271, portraitId: '02',
+        attrs: { atk: 81, def: 79, int: 77, spd: 32, des: 16 },
+        attrs_grow: { atk: 1.22, def: 1.07, int: 0.92, spd: 0.44, des: 1.00 },
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { infantryType: 'heavy' }, equipskill: [1019, 0]
+        }
+    },
+    {
+        id: 1172, name: '华雄', camp: 5, star: 4, cost: 30, army: 2, limit: 2, skill: 1272, portraitId: '02',
+        attrs: { atk: 82, def: 86, int: 41, spd: 32, des: 19 },
+        attrs_grow: { atk: 1.24, def: 1.43, int: 0.49, spd: 0.44, des: 1.36 },
+        landGuard: {
+            landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
+            troops: { infantryType: 'heavy' }, equipskill: [1149, 1161]
+        }
     }
 ]
 
 const portraitAliases = new Map(__HEROS__.filter(hero => hero.portraitId).map(hero => [hero.id, hero.portraitId]));
 
 export const getHeroPortraitId = id => portraitAliases.get(Number(id)) ?? id;
-export const isPortraitCard = id => Number(id) >= 1015 && Number(id) <= 1136;
+export const isPortraitCard = id => Number(id) >= 1015 && Number(id) <= 1139;
