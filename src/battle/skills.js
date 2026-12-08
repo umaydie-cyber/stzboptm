@@ -272,6 +272,28 @@ const tianzizhaoling = {
 };
 
 export const __SKILLS__ = [
+    {
+        id: 1192, name: '声东击西',
+        desc: '基础发动率50%。准备1回合，对距离5内随机1至2名敌军发动策略攻击。5级基础伤害率166.8%，80点以上每点谋略增加2.45个百分点。',
+        level: 'B', type: 2, target: [1, 2], target_type: 'enemy', limit: 5, rate: 50, study: false, ready: true,
+        causesStrategyDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const execute = () => {
+                const skillLevel = this.battleLevel ?? 10;
+                const base = Math.round((115.5 + (skillLevel - 1) * 115.5 / 9) * 10) / 10;
+                const rate = clacSkillAdditionRate(base, 2.45, self.Attrs.int, keepTwoDecimal);
+                for (const enemy of self.getTarget(range, getRandomInt(...this.target))) {
+                    if (self.Manger.Over || self.Arms <= 0) break;
+                    enemy.beHurt(self, { type: 2, rate }, this);
+                }
+            };
+            if (!forced) return self.addReadySkill(this, 1, execute);
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
+            execute();
+            return true;
+        }
+    },
     tianzizhaoling,
     {
         id: 1191, name: '白毦亲兵',
@@ -2588,9 +2610,11 @@ export const __SKILLS__ = [
     },
     {
         id: 1083, name: "疾战",
-        desc: "使自身在本回合可以进行两次普通攻击，并免疫怯战效果",
+        desc: "使自身在本回合可以进行两次普通攻击，并免疫怯战效果。5级基础发动率34.4%，10级40.0%。",
         level: "B", type: 2, target: 1, target_type: "self", limit: 1, rate: 40, study: true,
+        rateAtLevel: level => Math.round((30 + (level - 1) * 10 / 9) * 10) / 10,
         callskill: function (self, currentRate) {
+            if (this.battleLevel && ![2, 3].includes(self.BisicArm)) return false;
             if (!getRandomBool(currentRate)) return false;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
             if (self.State.doubleAttack.rounds <= 0) {

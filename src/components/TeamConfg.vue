@@ -122,10 +122,10 @@ const earlyGameGuardLineups = [
     [1087, 1088, 1089],
     [1064, 1090, 1091]
 ];
-const rosterName = heros => heros.map(({ id }) => HEROS[id]?.name || '未知武将').join(' · ');
+const rosterName = (heros, separator = ' · ') => heros.map(({ id }) => HEROS[id]?.name || '未知武将').join(separator);
 const defaultEarlyGameEnvironment = () => earlyGameGuardLineups.map((lineup, index) => ({
     id: `land-5-team-${index + 1}`,
-    name: rosterName(lineup.map(id => HEROS[id])),
+    name: rosterName(lineup.map(id => HEROS[id]), '·'),
     weight: 50,
     build: {
         morale: 110,
@@ -142,6 +142,7 @@ const writeEnvironment = (key, teams) => {
 const loadEnvironment = (key, fallback) => {
     let teams;
     let builtInCount;
+    let updated = false;
     try {
         const stored = localStorage.getItem(key);
         if (!stored) return fallback;
@@ -150,8 +151,12 @@ const loadEnvironment = (key, fallback) => {
         if (key === EARLY_GAME_ENVIRONMENT_STORAGE_KEY) {
             builtInCount = JSON.parse(stored).builtInCount ?? 1;
             for (const [index, team] of fallback.entries()) {
-                const saved = teams.find(entry => entry.id === team.id && entry.name === `五级地守军 ${index + 1}`);
-                if (saved) saved.name = rosterName(saved.build.heros);
+                const saved = teams.find(entry => entry.id === team.id);
+                if (!saved) continue;
+                if (saved.name === `五级地守军 ${index + 1}` || saved.name === rosterName(saved.build.heros)) {
+                    saved.name = rosterName(saved.build.heros, '·');
+                    updated = true;
+                }
             }
         }
     } catch (error) {
@@ -160,10 +165,13 @@ const loadEnvironment = (key, fallback) => {
     }
     if (Number.isInteger(builtInCount) && builtInCount >= 1 && builtInCount < fallback.length) {
         teams.push(...fallback.slice(builtInCount).filter(entry => !teams.some(saved => saved.id === entry.id)));
+        updated = true;
+    }
+    if (updated) {
         try {
             writeEnvironment(key, teams);
         } catch (error) {
-            environmentReadErrors[key] = `保存新增环境队伍失败：${error.message}`;
+            environmentReadErrors[key] = `保存环境队伍更新失败：${error.message}`;
         }
     }
     return teams;
@@ -982,7 +990,7 @@ const resetHeroPoints = () => {
                     <div v-for="entry in environmentTeams" :key="entry.id" class="environment-row">
                         <div class="build-identity">
                             <strong>{{ entry.name }}</strong>
-                            <span v-if="entry.name !== rosterName(entry.build.heros)">{{ rosterName(entry.build.heros) }}</span>
+                            <span v-if="entry.name.replaceAll(' · ', '·') !== rosterName(entry.build.heros, '·')">{{ rosterName(entry.build.heros) }}</span>
                         </div>
                         <label class="row-weight">权重 <input type="number" min="1" max="100" step="1" :value="entry.weight" :aria-label="`${entry.name}权重`" @change="setEnvironmentWeight(entry, $event)"></label>
                         <button type="button" class="row-load" @click="loadEnvironmentTeam(entry)">载入{{ camp === 'blue' ? '攻方' : '守方' }}</button>
