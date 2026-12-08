@@ -94,6 +94,7 @@ export function combineOpeningScores(rows, weightOf) {
     const average = select => rows.reduce((sum, row) => sum + weightOf(row) * select(row), 0) / totalWeight;
     return {
         ownDead: average(row => row.ownDead),
+        effectiveKills: average(row => row.effectiveKills),
         heroDeathRates: rows[0].heroDeathRates.map((_, index) => average(row => row.heroDeathRates[index])),
         anyHeroDeathRate: average(row => row.anyHeroDeathRate),
         defeatRate: average(row => row.defeatRate)

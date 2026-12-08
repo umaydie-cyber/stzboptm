@@ -496,8 +496,8 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 			</template>
 			<template v-if="simulation?.opening">
 				<h3>开荒模拟 · {{ simulationCount }} 场</h3>
-				<p>使用当前攻守阵容，以下为攻方结果。平均战损只计死亡兵力，攻方大营阵亡计为战败。</p>
-				<p>平均战损 {{ format(simulation.opening.ownDead) }} 兵 · 战败概率 {{ formatProbability(simulation.opening.defeatRate) }}</p>
+				<p>使用当前攻守阵容，以下为攻方结果。平均战损只计攻方死亡兵力，有效杀伤为守方伤兵与死亡兵力之和。攻方大营阵亡计为战败。</p>
+				<p>平均战损 {{ format(simulation.opening.ownDead) }} 兵 · 有效杀伤 {{ format(simulation.opening.effectiveKills) }} 兵 · 战败概率 {{ formatProbability(simulation.opening.defeatRate) }}</p>
 				<p>至少一名武将阵亡概率 {{ formatProbability(simulation.opening.anyHeroDeathRate) }}</p>
 				<div>各武将阵亡概率</div>
 				<div v-for="(id, slot) in simulation.heroes" :key="slot">
@@ -528,12 +528,12 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
 			<p v-if="environmentReport?.excluded">已自动过滤 {{ environmentReport.excluded }} 支武将和速度均相同的环境队伍。</p>
 			<template v-if="environmentReport && evaluationType === 'opening'">
 				<p>构筑为攻方，每支环境队伍模拟 {{ environmentReport.battlesPerOpponent }} 场，总体结果按队伍权重汇总。</p>
-				<p>平均战损只计死亡兵力。武将兵力归零计为阵亡，我方大营阵亡计为战败。</p>
+				<p>平均战损只计我方死亡兵力，有效杀伤为守军伤兵与死亡兵力之和。武将兵力归零计为阵亡，我方大营阵亡计为战败。</p>
 				<div v-for="(row, index) in [environmentReport.overall, ...environmentReport.rows]"
 					:key="row.id ?? 'overall'" class="environment-report-row">
 					<h3 v-if="index === 0">总体开荒测评</h3>
 					<h4 v-else>{{ row.name }} · 权重 {{ row.weight }}</h4>
-					<div>平均战损 {{ format(row.ownDead) }} 兵 · 战败概率 {{ formatProbability(row.defeatRate) }}</div>
+					<div>平均战损 {{ format(row.ownDead) }} 兵 · 有效杀伤 {{ format(row.effectiveKills) }} 兵 · 战败概率 {{ formatProbability(row.defeatRate) }}</div>
 					<div>至少一名武将阵亡概率 {{ formatProbability(row.anyHeroDeathRate) }}</div>
 					<div>各武将阵亡概率</div>
 					<div v-for="(id, slot) in environmentReport.heroes" :key="slot">
