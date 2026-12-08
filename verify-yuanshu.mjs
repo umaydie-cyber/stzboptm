@@ -26,12 +26,12 @@ try {
     manager.RedTeam = { hero: [lvMeng] };
     source.Attrs.def = 200;
     skill.callskill(source);
-    assert.equal(ally.Storage.yuxi.rate, 52);
+    assert.equal(ally.Storage.yuxi.rate, 42);
 
     manager.Round = 1;
     ally.beHurtByNum(lvMeng, { type: 2, rate: 215, ignoreEvasion: true }, lvMeng.Skills[1021], 1000);
-    assert.equal(ally.Arms, 9520); // 白衣渡江等预计算指挥伤害也被玉玺承接。
-    assert.equal(source.Storage.yuxiAbsorbed, 520);
+    assert.equal(ally.Arms, 9420); // 白衣渡江等预计算指挥伤害也被玉玺承接。
+    assert.equal(source.Storage.yuxiAbsorbed, 420);
 
     manager.Round = 2;
     source.Storage.maliangReduction = { round: 2, value: 9999, source: ally };
@@ -39,11 +39,11 @@ try {
     source.Storage.yuxiAbsorbed = 0;
     source.beHurt(source, { type: 5, yuxiSettlement: true, ignoreEvasion: true }, skill,
         Math.round(previous * 0.5));
-    assert.equal(source.Arms, 9875); // 260伤害再次承接135，袁术仅受125。
-    assert.equal(source.Storage.yuxiAbsorbed, 135);
-    source.Attrs.def = 580;
+    assert.equal(source.Arms, 9878); // 210伤害再次承接88，袁术受到122。
+    assert.equal(source.Storage.yuxiAbsorbed, 88);
+    source.Attrs.def = 220;
     skill.callskill(source);
-    assert.equal(ally.Storage.yuxi.rate, 90);
+    assert.equal(ally.Storage.yuxi.rate, 43);
     assert.ok(records.some(record => record.message?.includes('玉玺')));
     console.log('Verified Yuan Shu, command damage absorption and repeated seal settlement');
 } finally {

@@ -3488,11 +3488,11 @@ export const __SKILLS__ = [
     },
     {
         id: 1095, name: '僭号天子',
-        desc: '战斗开始后获得玉玺：我军全体受到的所有伤害的32.0%（受防御属性影响）由玉玺承担；第二回合起，每回合开始时玉玺对袁术造成其上一回合承担所有伤害，袁术仅受到来自玉玺伤害的50%，该比例每回合上升10%。玉玺造成的伤害无视规避，不受袁术属性及增减伤影响，且可再次被玉玺承担',
+        desc: '战斗开始后获得玉玺：我军全体受到的所有伤害由玉玺承担32.0%，袁术每20点防御提高1个百分点，最高100%；第二回合起，每回合开始时玉玺对袁术造成其上一回合承担所有伤害，袁术仅受到来自玉玺伤害的50%，该比例每回合上升10%。玉玺造成的伤害无视规避，不受袁术属性及增减伤影响，且可再次被玉玺承担',
         level: 'S', type: 1, target: 3, target_type: 'team', limit: 3, rate: '--', study: false,
         callskill: function (self) {
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
-            const rate = Math.min(100, 32 + self.Attrs.def * 0.1);
+            const rate = Math.min(100, 32 + self.Attrs.def / 20);
             const allies = commandRecipients(self.BattleCamp === 'blue' ? self.Manger.BlueTeam.hero : self.Manger.RedTeam.hero, this);
             self.Storage.yuxiAbsorbed = 0;
             for (const ally of allies) {
