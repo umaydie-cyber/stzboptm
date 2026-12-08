@@ -1,6 +1,6 @@
 <script setup>
 import { ref, toRefs, computed, shallowRef, watch } from 'vue'
-import { __HEROS__ } from '../battle/heros';
+import { __HEROS__, getHeroPortraitId, isPortraitCard } from '../battle/heros';
 import { __SKILLS__, skillSupportsArmy, canEquipZhenjiCuifengSkill, hasZhenjiCuifengConflict } from '../battle/skills';
 import { filterSkillGroups } from '../skillSearch';
 import { ARMY_OPTIONS, armyTypesForHero, effectiveArmy, withArmyChoice } from '../battle/armys';
@@ -25,7 +25,7 @@ __SKILLS__.forEach(e => {
     if(e.study == true)SKILL_LIST[e.type].push(e);
 });
 // 定义 level 的排序顺序
-const levelOrder = { "S": 1, "A": 2, "B": 3, "C": 4 };
+const levelOrder = { "S": 1, "A": 2, "B": 3, "C": 4, "D": 5 };
 
 // 对每个数组进行排序
 for (let key in SKILL_LIST) {
@@ -127,14 +127,33 @@ const earlyGameGuardLineups = [
     [{ id: 1065, equipskill: [1205, 0] }, 1100, { id: 1068, equipskill: [1189, 0] }],
     [{ id: 1074, equipskill: [1045, 0] }, 1101, 1102]
 ];
+const levelFourGuardLineups = [
+    [1103, 1104, 1105],
+    [1106, 1107, 1108],
+    [1109, 1110, 1111],
+    [1112, 1113, 1114],
+    [1115, 1116, 1117],
+    [1118, 1119, 1120],
+    [1121, 1122, 1123],
+    [1124, 1125, 1126],
+    [{ id: 1112, equipskill: [0, 0] }, 1127, 1128],
+    [1129, 1130, 1131],
+    [1132, 1133, 1134],
+    [1135, { id: 1124, equipskill: [1244, 0] }, 1136]
+];
+const guardLineupsByKey = {
+    [EARLY_GAME_ENVIRONMENT_STORAGE_KEY]: earlyGameGuardLineups,
+    [LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY]: levelFourGuardLineups
+};
 const rosterName = (heros, separator = ' · ') => heros.map(({ id }) => HEROS[id]?.name || '未知武将').join(separator);
-const defaultEarlyGameEnvironment = () => earlyGameGuardLineups.map((lineup, index) => {
+const heroCardImage = id => `/stzboptm/assets/card/${getHeroPortraitId(id)}.${isPortraitCard(id) ? 'png' : 'jpg'}`;
+const defaultEarlyGameEnvironment = (lineups, landLevel) => lineups.map((lineup, index) => {
     const heros = lineup.map(slot => {
         const { id, equipskill } = typeof slot === 'number' ? { id: slot } : slot;
         return createLandGuardConfig(HEROS[id], equipskill);
     });
     return {
-        id: `land-5-team-${index + 1}`,
+        id: `land-${landLevel}-team-${index + 1}`,
         name: rosterName(heros, '·'),
         weight: 50,
         build: {
@@ -147,7 +166,7 @@ const defaultEarlyGameEnvironment = () => earlyGameGuardLineups.map((lineup, ind
 });
 const environmentReadErrors = {};
 const writeEnvironment = (key, teams) => {
-    const builtInCount = key === EARLY_GAME_ENVIRONMENT_STORAGE_KEY ? earlyGameGuardLineups.length : undefined;
+    const builtInCount = guardLineupsByKey[key]?.length;
     localStorage.setItem(key, serializeEnvironmentTeams(teams, builtInCount));
 };
 const loadEnvironment = (key, fallback) => {
@@ -159,8 +178,10 @@ const loadEnvironment = (key, fallback) => {
         if (!stored) return fallback;
         teams = parseEnvironmentTeams(stored, { repairZhenjiConflict: true })
             .map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
+        if (guardLineupsByKey[key]) {
+            builtInCount = JSON.parse(stored).builtInCount ?? (key === EARLY_GAME_ENVIRONMENT_STORAGE_KEY ? 1 : 0);
+        }
         if (key === EARLY_GAME_ENVIRONMENT_STORAGE_KEY) {
-            builtInCount = JSON.parse(stored).builtInCount ?? 1;
             for (const [index, team] of fallback.entries()) {
                 const saved = teams.find(entry => entry.id === team.id);
                 if (!saved) continue;
@@ -174,7 +195,7 @@ const loadEnvironment = (key, fallback) => {
         environmentReadErrors[key] = `读取环境队伍失败：${error.message}`;
         return fallback;
     }
-    if (Number.isInteger(builtInCount) && builtInCount >= 1 && builtInCount < fallback.length) {
+    if (Number.isInteger(builtInCount) && builtInCount >= 0 && builtInCount < fallback.length) {
         teams.push(...fallback.slice(builtInCount).filter(entry => !teams.some(saved => saved.id === entry.id)));
         updated = true;
     }
@@ -189,8 +210,8 @@ const loadEnvironment = (key, fallback) => {
 };
 const environments = ref({
     [ENVIRONMENT_STORAGE_KEY]: loadEnvironment(ENVIRONMENT_STORAGE_KEY, []),
-    [EARLY_GAME_ENVIRONMENT_STORAGE_KEY]: loadEnvironment(EARLY_GAME_ENVIRONMENT_STORAGE_KEY, defaultEarlyGameEnvironment()),
-    [LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY]: loadEnvironment(LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, [])
+    [EARLY_GAME_ENVIRONMENT_STORAGE_KEY]: loadEnvironment(EARLY_GAME_ENVIRONMENT_STORAGE_KEY, defaultEarlyGameEnvironment(earlyGameGuardLineups, 5)),
+    [LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY]: loadEnvironment(LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, defaultEarlyGameEnvironment(levelFourGuardLineups, 4))
 });
 const environmentLandLevel = ref(5);
 watch(() => props.earlyGameMode, enabled => {
@@ -478,6 +499,14 @@ const fourCampDefinitions = [
     { key: 'martial', name: '尚武营', attr: '攻击', special: '10级：单体首次攻击无视相克' }
 ];
 const teamBonusHeroCount = computed(() => team.value[camp.value].heros.filter(hero => !HEROS[hero.id]?.landGuard).length);
+const guardTeamInfo = computed(() => {
+    if (teamBonusHeroCount.value !== 0) return '';
+    const guards = team.value[camp.value].heros.map(hero => HEROS[hero.id].landGuard);
+    if (!guards.length) return '';
+    const { landLevel, attributeBonus } = guards[0];
+    if (!guards.every(guard => guard.landLevel === landLevel)) return '开荒守军';
+    return `${landLevel}级地守军${attributeBonus ? ` · 全属性 +${attributeBonus}` : ''}`;
+});
 const currentGeneralPlatformLevel = computed(() => {
     const level = Number(team.value[camp.value].generalPlatformLevel ?? 10);
     return Math.max(0, Math.min(10, Math.round(level)));
@@ -1046,7 +1075,7 @@ const resetHeroPoints = () => {
                         <input type="checkbox" v-model="team[camp].zongheng" @change="emit('saved')">
                         纵横
                     </label>
-                    <span v-if="teamBonusHeroCount === 0">五级地守军：全属性 +5</span>
+                    <span v-if="guardTeamInfo">{{ guardTeamInfo }}</span>
                     <span v-else-if="teamBonusHeroCount === 3 && team[camp].zongheng">纵横：3人视为同阵营，阵营加成 +{{ campBonusRate(3) }}%</span>
                     <span v-else-if="teamBonusHeroCount >= 2">阵营加成：2人同阵营 +{{ campBonusRate(2) }}%<template v-if="teamBonusHeroCount === 3">，3人同阵营 +{{ campBonusRate(3) }}%</template></span>
                     <span v-if="activeSimaFamilyTitle">{{ simaFamilyTitle.label }}</span>
@@ -1072,7 +1101,7 @@ const resetHeroPoints = () => {
                         @click="clickHeroPortrait(index)" @dragstart.prevent
                         @pointerdown="startHeroDrag($event, index)" @pointermove="moveHeroDrag"
                         @pointerup="finishHeroDrag" @pointercancel="clearHeroDrag" @lostpointercapture="clearHeroDrag">
-                        <img :src="[1081, 1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061, 1062, 1063, 1064, 1065, 1066, 1067, 1068, 1069, 1070, 1071, 1072, 1073, 1074, 1075, 1076, 1077, 1078, 1079, 1080, 1082, 1083, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091, 1092, 1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`"
+                        <img :src="heroCardImage(hero.id)"
                             :class="{ 'liu-xiu-art': hero.id === 1021 }"
                             @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                         <TroopBadge class="card-troop" :hero="HEROS[hero.id]" :config="hero" />
@@ -1190,7 +1219,7 @@ const resetHeroPoints = () => {
         </div>
         <div class="herolist-box">
             <div class="card" v-for="hero in visibleHeroes" :key="hero.id" @click="ConfigHeroInfo(hero.id)">
-                <img :src="[1081, 1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061, 1062, 1063, 1064, 1065, 1066, 1067, 1068, 1069, 1070, 1071, 1072, 1073, 1074, 1075, 1076, 1077, 1078, 1079, 1080, 1082, 1083, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091, 1092, 1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
+                <img :src="heroCardImage(hero.id)" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                 <img src="/assets/ui/card.png" class="card-border">
                 <div class="camp">
                     <img :src="`/stzboptm/assets/ui/camp${hero.camp}.png`">
@@ -1225,7 +1254,7 @@ const resetHeroPoints = () => {
         </div>
         <div class="heroinfo-box">
             <div class="card" v-for="hero in [HEROS[HeroConfig.id]]">
-                <img :src="[1081, 1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1061, 1062, 1063, 1064, 1065, 1066, 1067, 1068, 1069, 1070, 1071, 1072, 1073, 1074, 1075, 1076, 1077, 1078, 1079, 1080, 1082, 1083, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091, 1092, 1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102].includes(hero.id) ? `/stzboptm/assets/card/${hero.id}.png` : `/stzboptm/assets/card/${hero.id}.jpg`" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
+                <img :src="heroCardImage(hero.id)" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                 <img src="/assets/ui/card.png" class="card-border">
                 <div class="camp">
                     <img :src="`/stzboptm/assets/ui/camp${hero.camp}.png`">
@@ -1251,7 +1280,7 @@ const resetHeroPoints = () => {
             </div>
             <section v-if="configuredGuard" class="heroinfo land-guard-details">
                 <h3>{{ configuredGuard.landLevel }}级地守军</h3>
-                <p>全属性 +{{ configuredGuard.attributeBonus }} · 战法 {{ configuredGuard.skillLevel }} 级</p>
+                <p><template v-if="configuredGuard.attributeBonus">全属性 +{{ configuredGuard.attributeBonus }} · </template>战法 {{ configuredGuard.skillLevel }} 级</p>
                 <template v-for="(id, index) in [configuredHero.skill, ...HeroConfig.equipskill].filter(Boolean)" :key="id">
                     <p>{{ index === 0 ? '主战法' : '携带战法' }} · {{ SKILLS[id].name }} · Lv.{{ configuredGuard.skillLevel }}</p>
                     <p>{{ SKILLS[id].desc }}</p>
@@ -1818,7 +1847,7 @@ const resetHeroPoints = () => {
                                 }
                             }
 
-                            &.B, &.C {
+                            &.B, &.C, &.D {
                                 background-image: url(/assets/ui/skill_b.png);
 
                                 &~.skill-name {
