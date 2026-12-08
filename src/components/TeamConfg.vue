@@ -41,7 +41,15 @@ const emit = defineEmits(['update:show', 'update:team', 'update:workerCount', 's
 
 const { show, team } = toRefs(props);
 const camp = ref('blue');
-const evaluationBattleCount = ref(100);
+const normalBattleCount = ref(100);
+const openingBattleCount = ref(1000);
+const evaluationBattleCount = computed({
+    get: () => props.earlyGameMode ? openingBattleCount.value : normalBattleCount.value,
+    set: count => {
+        const selection = props.earlyGameMode ? openingBattleCount : normalBattleCount;
+        selection.value = count;
+    }
+});
 const evaluationWorkerCount = computed({
     get: () => props.workerCount,
     set: count => emit('update:workerCount', count)
