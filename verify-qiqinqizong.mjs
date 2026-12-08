@@ -11,7 +11,7 @@ try {
     extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 }, equipskill });
   console.log = () => {};
   const battle = new BattleManger({
-    blue: { morale: 120, heros: [hero(1002, [1073]), hero(1004), hero(1024)] },
+    blue: { morale: 120, heros: [hero(1002, [1073, 1246]), hero(1004), hero(1024)] },
     red: { morale: 100, heros: [hero(1009), hero(1027)] }
   });
   const [caster, ally] = battle.BlueTeam.hero;
@@ -63,8 +63,30 @@ try {
   ally.State.confusion = { rounds: 1, from: { hero: enemy, skill: enemy.Skills[1021] } };
   assert.equal(fresh.count, 1);
   assert.equal(ally.State.confusion.rounds, 0, '控制被抵御');
+
+  const awakened = caster.Skills[1246];
+  assert.equal(awakened.awakened, true);
+  assert.equal(awakened.defenseRate, 63.89);
+  assert.equal(awakened.finalRate, 127.78);
+  Math.random = () => 0.99;
+  awakened.callskill(caster);
+  const awakenedAlly = battle.BlueTeam.hero.find(unit => unit.Storage.qiqinQizong?.skill === awakened);
+  Math.random = () => 0.64;
+  assert.equal(awakenedAlly.tryQiqinDefense('伤害', enemy), false);
+  Math.random = () => 0.60;
+  for (let i = 0; i < 6; i++) {
+    assert.equal(awakenedAlly.tryQiqinDefense('控制', enemy), true);
+  }
+  awakenedAlly.resolveQiqinQizong();
+  assert.equal(topEnemy.Storage.qiqinAllDamageSub.round, 2, '觉醒同样等待下一回合');
+  battle.Round = 4;
+  caster.Morale = 50;
+  Math.random = () => 0.70;
+  awakenedAlly.resolveQiqinQizong();
+  assert.equal(topEnemy.Storage.qiqinAllDamageSub.round, 4, '低士气时使用觉醒基础概率计算最终判定');
+
   console.log = originalLog;
-  console.log('七擒七纵共享七次判定、100%基础最终概率、控制抵御和-9999%下回合减伤通过');
+  console.log('七擒七纵普通和觉醒概率、共享七次判定、控制抵御及下回合减伤通过');
 } finally {
   console.log = originalLog;
   Math.random = originalRandom;

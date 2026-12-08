@@ -49,6 +49,23 @@ function applyZhenjiSplitEachRound(target, skill, source, chance, damageRate) {
     }, skill, source);
 }
 
+function createQiqinSkill(id, name, effectLevel, awakened = false) {
+    const levelProgress = (effectLevel - 1) / 9;
+    const defenseRate = keepTwoDecimal(25 + (50 - 25) * levelProgress);
+    const finalRate = keepTwoDecimal(50 + (100 - 50) * levelProgress);
+    return {
+        id, name, awakened, defenseRate, finalRate,
+        level: "S", type: 1, target: [2, 3], target_type: "team", limit: 5, rate: "--", study: true,
+        desc: `正式回合后，我军群体受到的前7次伤害或控制，每次有${defenseRate}%基础几率规避或抵御；7次结束后，下回合开始时以${finalRate}%基础几率使累计伤害最高的敌军本回合造成所有伤害大幅降低（概率受施加者士气影响）`,
+        callskill(self) {
+            const allies = effectTargets(self, this.limit, getRandomInt(...this.target), 2, this);
+            const effect = { source: self, skill: this, count: 0, completed: false };
+            for (const ally of allies) ally.Storage.qiqinQizong = effect;
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】，保护${allies.map(ally => ally.Name).join('、')}，共享前7次伤害或控制判定`);
+        }
+    };
+}
+
 function createDangyangSkill(id, name, rate, damageBonus, awakened = false) {
     return {
         id, name, rate, awakened, level: 'S', type: 2, target: 1, target_type: 'enemy', limit: 4, study: true, ready: true,
@@ -237,6 +254,26 @@ const HENEI_DERIVED = [
     { ...kuidi, id: 1230, level: 'C', study: false },
     { ...duquan, id: 1231, level: 'C', study: false },
 ];
+
+function createHeneiSkill(id, name, effectLevel, awakened = false) {
+    const rate = keepTwoDecimal(25 + (35 - 25) * (effectLevel - 1) / 9);
+    return {
+        id, name, rate, awakened,
+        desc: `随机发动落雷、迷阵、溃堤、夹攻中的一种，并再次随机发动伐谋、雀伏、火辎、毒泉中的一种。发动的战法有效距离为4，跳过准备回合${awakened ? '，子战法伤害率按15级计算' : '，效果与原战法同等级相同'}`,
+        level: 'S', type: 2, target: [1, 2], target_type: 'enemy', limit: 4, study: true,
+        callskill(self, currentRate) {
+            if (!getRandomBool(currentRate)) return false;
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const group of [[1045, 1055, 1056, 1057], [1058, 1059, 1060, 1061]]) {
+                if (self.Manger.Over || self.Arms <= 0) break;
+                const id = group[getRandomInt(0, group.length - 1)];
+                const derived = __SKILLS__.find(skill => skill.id === id);
+                self.callSubSkill(this, awakened ? { ...derived, damageLevel: effectLevel } : derived, 4);
+            }
+            return true;
+        }
+    };
+}
 
 
 export const BIRUI_ZHIQI_ID = 1107;
@@ -3981,18 +4018,8 @@ export const __SKILLS__ = [
             }
         }
     },
-    {
-        id: 1073,
-        name: "七擒七纵",
-        desc: "正式回合后，我军群体受到的前7次伤害或控制，每次有50%基础几率规避或抵御；7次结束后，下回合开始时以100%基础几率使累计伤害最高的敌军本回合造成所有伤害大幅降低（概率受施加者士气影响）",
-        level: "S", type: 1, target: [2, 3], target_type: "team", limit: 5, rate: "--", study: true,
-        callskill: function (self) {
-            const allies = effectTargets(self, 5, getRandomInt(2, 3), 2, this);
-            const effect = { source: self, skill: this, count: 0, completed: false };
-            for (const ally of allies) ally.Storage.qiqinQizong = effect;
-            self.Manger.Record.pushRecord(self, `发动【${this.name}】，保护${allies.map(ally => ally.Name).join('、')}，共享前7次伤害或控制判定`);
-        }
-    },
+    createQiqinSkill(1073, '七擒七纵', 10),
+    createQiqinSkill(1246, '七擒七纵觉', 15, true),
     {
         id: 1072,
         name: "势无虚动",
@@ -5876,8 +5903,9 @@ export const __SKILLS__ = [
             const target = self.getTarget(range, 1)[0];
             if (!target) return false;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
-            const skillLevel = this.battleLevel ?? 10;
-            const baseRate = Math.round((74 + (skillLevel - 1) * 74 / 9) * 10) / 10;
+            const skillLevel = this.damageLevel ?? this.battleLevel ?? 10;
+            const baseAtLevel = 74 + (skillLevel - 1) * 74 / 9;
+            const baseRate = skillLevel > 10 ? keepTwoDecimal(baseAtLevel) : Math.round(baseAtLevel * 10) / 10;
             const growth = self.LandGuard?.landLevel === 4 ? baseRate / 150 : 1.35;
             const rate = clacSkillAdditionRate(baseRate, growth, self.Attrs.int,
                 skillLevel === 10 ? Math.round : keepTwoDecimal);
@@ -6080,23 +6108,8 @@ export const __SKILLS__ = [
             }, this, self);
         }
     },
-    {
-        id: 1054, name: '河内世泽',
-        desc: '随机发动落雷、迷阵、溃堤、夹攻中的一种，并再次随机发动伐谋、雀伏、火辎、毒泉中的一种。发动的战法有效距离为4，跳过准备回合，效果与原战法同等级相同',
-        level: 'S', type: 2, target: [1, 2], target_type: 'enemy', limit: 4, rate: 35, study: true,
-        callskill: function (self, currentRate) {
-            if (!getRandomBool(currentRate)) return false;
-            self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
-            const groups = [[1045, 1055, 1056, 1057], [1058, 1059, 1060, 1061]];
-            for (const group of groups) {
-                if (self.Manger.Over || self.Arms <= 0) break;
-                const id = group[getRandomInt(0, group.length - 1)];
-                const derived = __SKILLS__.find(skill => skill.id === id);
-                self.callSubSkill(this, derived, 4);
-            }
-            return true;
-        }
-    },
+    createHeneiSkill(1054, '河内世泽', 10),
+    createHeneiSkill(1247, '河内世泽觉', 15, true),
     {
         id: 1103, name: '同仇敌忾',
         desc: '我军全体每次受到伤害后，其距离1以内的友军全体受到的伤害降低2%且造成所有伤害提高2%（受谋略影响），最多叠加8次，持续至战斗结束',
@@ -6217,9 +6230,12 @@ export const __SKILLS__ = [
             const execute = () => {
                 const targets = self.getTarget(range, config.targets);
                 const skillLevel = this.battleLevel ?? 10;
-                const baseAtLevel = config.firstLevelBase && skillLevel < 10
-                    ? Math.round((config.firstLevelBase + (config.base - config.firstLevelBase) * (skillLevel - 1) / 9) * 10) / 10
-                    : config.base;
+                const damageLevel = this.damageLevel ?? skillLevel;
+                const firstLevelBase = config.firstLevelBase ?? config.base / 2;
+                const scaledBase = firstLevelBase + (config.base - firstLevelBase) * (damageLevel - 1) / 9;
+                const useScaledBase = damageLevel > 10 || (config.firstLevelBase && damageLevel < 10);
+                const roundBase = damageLevel > 10 ? keepTwoDecimal : value => Math.round(value * 10) / 10;
+                const baseAtLevel = useScaledBase ? roundBase(scaledBase) : config.base;
                 const damageRate = baseAtLevel === config.base
                     ? clacSkillAdditionRate(config.base, config.grow, self.Attrs.int)
                     : clacSkillAdditionRate(baseAtLevel, config.fixedGrowth ? config.grow : config.grow * baseAtLevel / config.base,

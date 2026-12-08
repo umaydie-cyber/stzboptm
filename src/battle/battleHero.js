@@ -1360,15 +1360,15 @@ export class BattleHero {
         const effect = this.Storage.qiqinQizong;
         if (!effect || effect.completed || this.Manger.Round < 1 || !attacker) return false;
         effect.count++;
-        const chance = effect.source.getRealSkillRate(50);
+        const chance = effect.source.getRealSkillRate(effect.skill.defenseRate);
         const blocked = getRandomBool(chance);
         this.Manger.Record.pushRecord(this,
-            `的【七擒七纵】第${effect.count}/7次${kind}判定（${chance}%）：${blocked ? (kind === '伤害' ? '规避' : '抵御') : '未触发'}`, 1);
+            `的【${effect.skill.name}】第${effect.count}/7次${kind}判定（${chance}%）：${blocked ? (kind === '伤害' ? '规避' : '抵御') : '未触发'}`, 1);
         if (effect.count === 7) {
             effect.completed = true;
             effect.pendingRound = this.Manger.Round + 1;
             this.Manger.Record.pushRecord(effect.source,
-                `的【七擒七纵】7次判定结束，最终效果将在第${effect.pendingRound}回合开始时判定`, 1);
+                `的【${effect.skill.name}】7次判定结束，最终效果将在第${effect.pendingRound}回合开始时判定`, 1);
         }
         return blocked;
     }
@@ -1377,9 +1377,9 @@ export class BattleHero {
         const effect = this.Storage.qiqinQizong;
         if (!effect?.completed || effect.resolved || effect.pendingRound !== this.Manger.Round) return;
         effect.resolved = true;
-        const chance = effect.source.getRealSkillRate(100);
+        const chance = effect.source.getRealSkillRate(effect.skill.finalRate);
         if (!getRandomBool(chance)) {
-            this.Manger.Record.pushRecord(effect.source, `的【七擒七纵】最终判定（${chance}%）：未触发`, 1);
+            this.Manger.Record.pushRecord(effect.source, `的【${effect.skill.name}】最终判定（${chance}%）：未触发`, 1);
             return;
         }
         const enemies = effect.source.BattleCamp === 'blue' ? this.Manger.RedTeam.hero : this.Manger.BlueTeam.hero;
@@ -1391,7 +1391,7 @@ export class BattleHero {
         if (!target) return;
         if (target.blocksCommandEffect(effect.skill)) return;
         target.Storage.qiqinAllDamageSub = { round: this.Manger.Round, value: 9999, source: effect.source };
-        this.Manger.Record.pushActionRecord(effect.source, target, '的【七擒七纵】使',
+        this.Manger.Record.pushActionRecord(effect.source, target, `的【${effect.skill.name}】使`,
             `本回合造成所有伤害降低9999%（${chance}%判定成功）`, 1);
     }
 

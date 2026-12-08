@@ -11,7 +11,7 @@ try {
     extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 }, equipskill });
   console.log = () => {};
   const battle = new BattleManger({ blue: { morale: 100, heros: [hero(1002, [1072, 1038])] },
-    red: { morale: 100, heros: [hero(1004)] } });
+    red: { morale: 100, heros: [hero(1004, [1073])] } });
   const source = battle.BlueTeam.hero[0];
   const target = battle.RedTeam.hero[0];
   battle.Over = false;
@@ -35,7 +35,7 @@ try {
   assert.equal(target.Storage.evadeNextDamage, true, '被无视的规避保留');
   target.beHurtByNum(source, info, source.Skills[1038], 100);
   assert.equal(target.Arms, 9900, '随后的一次伤害被规避');
-  const qiqin = { source: target, count: 0, completed: false };
+  const qiqin = { source: target, skill: target.Skills[1073], count: 0, completed: false };
   target.Storage.qiqinQizong = qiqin;
   source.Storage.shiwuIgnoreNextDamage = true;
   Math.random = () => 0;
