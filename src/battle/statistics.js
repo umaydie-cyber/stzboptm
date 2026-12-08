@@ -6,6 +6,21 @@ export const BATTLE_METRICS = {
 
 export const DEFAULT_EVALUATION_METRIC = 'efficiency';
 
+export const OPENING_METRICS = {
+    ownDead: '平均战损',
+    effectiveKills: '有效杀伤',
+    defeatRate: '战败概率',
+    anyHeroDeathRate: '至少一名武将阵亡概率',
+    campDeathRate: '大营阵亡概率',
+    centerDeathRate: '中军阵亡概率',
+    frontDeathRate: '前锋阵亡概率'
+};
+
+const openingPositionMetrics = ['campDeathRate', 'centerDeathRate', 'frontDeathRate'];
+export const DEFAULT_OPENING_METRIC = 'ownDead';
+export const evaluationMetrics = openingMode => openingMode ? OPENING_METRICS : BATTLE_METRICS;
+export const lowerMetricIsBetter = key => Object.hasOwn(OPENING_METRICS, key) && key !== 'effectiveKills';
+
 export function battleMetrics({ ownWounded, ownDead, enemyWounded, enemyDead }) {
     const ratio = (caused, suffered) => suffered === 0 ? (caused === 0 ? null : Infinity) : caused / suffered;
     const enemyCasualties = enemyWounded + enemyDead;
@@ -18,6 +33,25 @@ export function battleMetrics({ ownWounded, ownDead, enemyWounded, enemyDead }) 
 
 export function scoreLabel(value) {
     return value === null ? '—' : value === Infinity ? '∞' : value.toFixed(2);
+}
+
+function evaluationUnit(key, delta) {
+    if (!Object.hasOwn(OPENING_METRICS, key)) return '';
+    return key === 'ownDead' || key === 'effectiveKills' ? ' 兵' : delta ? ' 个百分点' : '%';
+}
+
+export function evaluationScoreLabel(key, value) {
+    if (value == null) return '—';
+    const unit = evaluationUnit(key, false);
+    return scoreLabel(unit === '%' ? value * 100 : value) + unit;
+}
+
+export function evaluationDeltaLabel(key, value, baseline) {
+    if (value == null || baseline == null) return '—';
+    if (value === baseline) return '持平';
+    const unit = evaluationUnit(key, true);
+    const amount = Math.abs(value - baseline) * (unit === ' 个百分点' ? 100 : 1);
+    return `${value > baseline ? '上升' : '下降'} ${amount < 0.005 ? '<0.01' : scoreLabel(amount)}${unit}`;
 }
 
 export function summarizeBattles(battles) {
@@ -99,4 +133,12 @@ export function combineOpeningScores(rows, weightOf) {
         anyHeroDeathRate: average(row => row.anyHeroDeathRate),
         defeatRate: average(row => row.defeatRate)
     };
+}
+
+export function weightedOpeningEvaluationScore(rows) {
+    const { heroDeathRates, ...scores } = combineOpeningScores(rows, row => row.weight);
+    openingPositionMetrics.forEach((key, index) => {
+        scores[key] = heroDeathRates[index] ?? null;
+    });
+    return scores;
 }

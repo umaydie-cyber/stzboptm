@@ -2,7 +2,10 @@ import { __HEROS__ } from './heros';
 import { __SKILLS__, skillSupportsArmy, hasZhenjiCuifengConflict, canEquipZhenjiCuifengSkill } from './skills';
 import { weightedEnvironmentScore } from './environmentScore';
 import { createHeroConfig, HERO_ATTRIBUTES, heroAttributePoints } from '../heroPool';
-import { BATTLE_METRICS, DEFAULT_EVALUATION_METRIC, combineOpeningScores } from './statistics';
+import {
+    DEFAULT_EVALUATION_METRIC, DEFAULT_OPENING_METRIC, combineOpeningScores,
+    evaluationMetrics, lowerMetricIsBetter, weightedOpeningEvaluationScore
+} from './statistics';
 import { treasureSpecs, treasureEvaluationVariants } from './treasures';
 import { armyEvaluationVariants } from './armyEvaluation';
 import { ARMY_OPTIONS, effectiveArmy, withArmyChoice } from './armys';
@@ -88,7 +91,8 @@ function evaluationSlots(build, evaluation, heroPool) {
 
 export const MAX_EVALUATION_WORKERS = 16;
 export const ENVIRONMENT_BATTLES = 500;
-export const EVALUATION_LABELS = { opening: '开荒测评', skill: '战法测评', hero: '武将测评', treasure: '宝物测评', army: '兵种测评' };
+export const REPLACEMENT_EVALUATION_LABELS = { skill: '战法测评', hero: '武将测评', treasure: '宝物测评', army: '兵种测评' };
+export const EVALUATION_LABELS = { opening: '开荒测评', ...REPLACEMENT_EVALUATION_LABELS };
 
 function prepareMatchups(builds, opponents, battlesPerOpponent, ownCamp, completeBuild, collectHeroDeaths = false) {
     const opponentCount = opponents.length;
@@ -123,11 +127,12 @@ function prepareMatchups(builds, opponents, battlesPerOpponent, ownCamp, complet
     };
 }
 
-export function prepareEnvironmentComparison(builds, opponents, ownCamp) {
+export function prepareEnvironmentComparison(builds, opponents, ownCamp, openingMode = false) {
     const scores = new Array(builds.length);
-    const plan = prepareMatchups(builds, opponents, ENVIRONMENT_BATTLES, ownCamp, (index, rows) => {
-        scores[index] = weightedEnvironmentScore(rows);
-    });
+    const scoreRows = openingMode ? weightedOpeningEvaluationScore : weightedEnvironmentScore;
+    const plan = prepareMatchups(builds, opponents, ENVIRONMENT_BATTLES, openingMode ? 'blue' : ownCamp, (index, rows) => {
+        scores[index] = scoreRows(rows);
+    }, openingMode);
     return { ...plan, report: () => scores };
 }
 
@@ -151,13 +156,14 @@ function prepareOpeningEvaluation(build, opponents, battlesPerOpponent) {
 
 export function prepareBuildEvaluation({
     name, build, opponents, excluded, evaluation, battlesPerOpponent,
-    heroPool = {}, metric = DEFAULT_EVALUATION_METRIC, ownCamp = 'blue'
+    heroPool = {}, openingMode = false,
+    metric = openingMode ? DEFAULT_OPENING_METRIC : DEFAULT_EVALUATION_METRIC, ownCamp = 'blue'
 }) {
     if (!Number.isSafeInteger(battlesPerOpponent) || battlesPerOpponent < 1) {
         throw new Error('测评场数必须是正整数');
     }
     if (evaluation === 'opening') return prepareOpeningEvaluation(build, opponents, battlesPerOpponent);
-    if (!Object.hasOwn(BATTLE_METRICS, metric)) throw new Error('评测指标无效');
+    if (!Object.hasOwn(evaluationMetrics(openingMode), metric)) throw new Error('评测指标无效');
     if (!opponents.length) throw new Error('请先添加至少一支环境队伍');
 
     const slots = evaluationSlots(build, evaluation, heroPool);
@@ -213,27 +219,31 @@ export function prepareBuildEvaluation({
     });
 
     const scores = new Array(builds.length);
-    const plan = prepareMatchups(builds, opponents, battlesPerOpponent, ownCamp, (index, rows) => {
-        scores[index] = weightedEnvironmentScore(rows)[metric];
-    });
+    const scoreRows = openingMode ? weightedOpeningEvaluationScore : weightedEnvironmentScore;
+    const plan = prepareMatchups(builds, opponents, battlesPerOpponent, openingMode ? 'blue' : ownCamp, (index, rows) => {
+        scores[index] = scoreRows(rows);
+    }, openingMode);
+    const direction = lowerMetricIsBetter(metric) ? -1 : 1;
 
     function report() {
-        const baseline = scores[0];
+        const baselineMetrics = scores[0];
+        const baseline = baselineMetrics[metric];
         const results = reportSlots.map(({ variants, ...slot }) => {
             const replacements = [];
             for (const candidate of variants) {
-                const score = scores[candidate.buildIndex];
-                if (baseline !== null && score !== null && score > baseline) {
-                    replacements.push({ ...candidate, score });
+                const metrics = scores[candidate.buildIndex];
+                const score = metrics[metric];
+                if (baseline !== null && score !== null && direction * score > direction * baseline) {
+                    replacements.push({ ...candidate, score, metrics });
                 }
             }
             replacements.sort((a, b) => a.score === b.score
                 ? (isTreasureEvaluation || isArmyEvaluation ? 0 : a.id - b.id)
-                : b.score - a.score);
+                : direction * (b.score - a.score));
             return { ...slot, replacements };
         });
         return {
-            name, excluded, baseline, results, evaluation, battlesPerOpponent, metric, opponentCount,
+            name, excluded, baseline, baselineMetrics, results, evaluation, battlesPerOpponent, metric, opponentCount, openingMode,
             candidateCount: variantCount
         };
     }

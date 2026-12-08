@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { __ARMS__ } from '../battle/armys';
 import { __HEROS__ } from '../battle/heros';
 import { __SKILLS__ } from '../battle/skills';
-import { BATTLE_METRICS, scoreLabel } from '../battle/statistics';
+import { evaluationMetrics, evaluationScoreLabel, evaluationDeltaLabel, lowerMetricIsBetter } from '../battle/statistics';
 import { treasureImageUrl, treasureSpecs } from '../battle/treasures';
 import { ARMY_OPTIONS } from '../battle/armyEvaluation';
 import { HERO_ATTRIBUTES } from '../heroPool';
@@ -14,7 +14,9 @@ const isTreasureEvaluation = computed(() => props.report.evaluation === 'treasur
 const isArmyEvaluation = computed(() => props.report.evaluation === 'army');
 const hasSlotSpecificCandidates = computed(() => isHeroEvaluation.value || isTreasureEvaluation.value || isArmyEvaluation.value);
 const replacementLabel = computed(() => ({ treasure: '替换宝物', hero: '武将或加点方案', army: '兵种组合', skill: '替换战法' })[props.report.evaluation]);
-const metricLabel = computed(() => BATTLE_METRICS[props.report.metric]);
+const metricLabels = computed(() => evaluationMetrics(props.report.openingMode));
+const metricLabel = computed(() => metricLabels.value[props.report.metric]);
+const otherMetrics = computed(() => Object.entries(metricLabels.value).filter(([key]) => key !== props.report.metric));
 
 const heroes = new Map(__HEROS__.map(hero => [hero.id, hero]));
 const skills = new Map(__SKILLS__.map(skill => [skill.id, skill]));
@@ -57,13 +59,13 @@ const improvement = (value, baseline) => {
 </script>
 
 <template>
-    <h3>原构筑环境{{ metricLabel }} {{ scoreLabel(report.baseline) }}</h3>
+    <h3>原构筑环境{{ metricLabel }} {{ evaluationScoreLabel(report.metric, report.baseline) }}</h3>
     <p v-if="isTreasureEvaluation">共测评 {{ report.candidateCount }} 个方案，每个方案对 {{ report.opponentCount }} 支环境队伍各模拟 {{ report.battlesPerOpponent }} 场。每个位置也测当前宝物的其他搭配，按第一条和第二条 6/6 或 11/1 加点，分别搭配每条满值锻造词条。</p>
     <p v-else-if="isArmyEvaluation">共测评 {{ report.candidateCount }} 个方案，每个方案对 {{ report.opponentCount }} 支环境队伍各模拟 {{ report.battlesPerOpponent }} 场。每次只调整一名武将，测试各进阶兵种的双特性组合，也包含当前进阶兵种的其他特性组合。</p>
     <p v-else-if="isHeroEvaluation">共测评 {{ report.candidateCount }} 个方案，每个方案对 {{ report.opponentCount }} 支环境队伍各模拟 {{ report.battlesPerOpponent }} 场。未上阵且未禁用的武将分别测全攻、全防、全谋、全速。当前武将也会测与原配置不同的加点。</p>
     <p v-else>共测评 {{ report.candidateCount }} 个战法替换方案，每个方案对 {{ report.opponentCount }} 支环境队伍各模拟 {{ report.battlesPerOpponent }} 场。</p>
     <p v-if="isHeroEvaluation">替换武将使用武将池中的等级、进阶、兵力、兵种和特性，沿用原位置的宝物及可兼容的携带战法。</p>
-    <p>按环境加权{{ metricLabel }}的相对提升排序。模拟有随机波动，接近的结果可能互换。</p>
+    <p>按环境加权{{ metricLabel }}排序，{{ lowerMetricIsBetter(report.metric) ? '数值越低越好' : '数值越高越好' }}。模拟有随机波动，接近的结果可能互换。</p>
     <p v-if="report.baseline === null">原构筑{{ metricLabel }}无法计算，本次没有可比较的结果。</p>
     <section v-for="slot in report.candidateCount ? report.results : []" :key="`${slot.heroIndex}-${slot.slotIndex ?? ''}`" class="evaluation-slot">
         <h4>
@@ -100,10 +102,11 @@ const improvement = (value, baseline) => {
                     <small>当前战法</small>
                 </template>
             </div>
-            <p v-if="!slot.replacements.length">本次未测得评分更高的{{ replacementLabel }}。</p>
+            <p v-if="!slot.replacements.length">本次未测得所选指标更优的{{ replacementLabel }}。</p>
             <ul v-else class="evaluation-options">
                 <li v-for="option in slot.replacements" :key="replacementKey(option)" class="evaluation-card"
-                    :class="{ 'wide-card': hasSlotSpecificCandidates }" :title="`环境${metricLabel} ${scoreLabel(option.score)}`">
+                    :class="{ 'wide-card': hasSlotSpecificCandidates || report.openingMode }"
+                    :title="`环境${metricLabel} ${evaluationScoreLabel(report.metric, option.score)}`">
                     <img v-if="isHeroEvaluation" class="evaluation-camp" :src="campIcon(option.id)" alt="">
                     <img v-else-if="isTreasureEvaluation" class="evaluation-treasure" :src="treasureImageUrl(option.id)" alt="">
                     <template v-else-if="isArmyEvaluation">
@@ -124,8 +127,16 @@ const improvement = (value, baseline) => {
                         <small>{{ treasureForge(option.treasure) }}</small>
                     </template>
                     <small v-if="isArmyEvaluation">{{ troopTraits(option.troops.army, option.troops.traits) }}</small>
-                    <small v-if="hasSlotSpecificCandidates">{{ metricLabel }} {{ scoreLabel(option.score) }}</small>
-                    <strong>{{ improvement(option.score, report.baseline) }}</strong>
+                    <small v-if="hasSlotSpecificCandidates || report.openingMode">{{ metricLabel }} {{ evaluationScoreLabel(report.metric, option.score) }}</small>
+                    <strong v-if="report.openingMode">{{ evaluationDeltaLabel(report.metric, option.score, report.baseline) }}</strong>
+                    <strong v-else>{{ improvement(option.score, report.baseline) }}</strong>
+                    <details v-if="report.openingMode" class="other-metrics">
+                        <summary>其他指标变化</summary>
+                        <div v-for="[key, label] in otherMetrics" :key="key">
+                            {{ label }} {{ evaluationScoreLabel(key, option.metrics[key]) }}
+                            <small>（{{ evaluationDeltaLabel(key, option.metrics[key], report.baselineMetrics[key]) }}）</small>
+                        </div>
+                    </details>
                 </li>
             </ul>
         </div>
@@ -146,4 +157,8 @@ const improvement = (value, baseline) => {
 .evaluation-icon img + img { width: 78%; height: 78%; place-self: center; }
 .evaluation-card strong { color: #a8d59b; }
 .evaluation-card small { color: #d2c297; }
+.other-metrics { font-size: 12px; }
+.other-metrics summary { cursor: pointer; }
+.other-metrics div { margin-top: 4px; }
+.other-metrics small { display: block; font-size: inherit; }
 </style>

@@ -244,7 +244,7 @@ const simulate = async () => {
     }
 };
 
-const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, battlesPerOpponent, heroPool, metric, ownCamp, workerCount, landLevel }) => {
+const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, battlesPerOpponent, heroPool, metric, ownCamp, workerCount, landLevel, openingMode }) => {
     if (environmentScoring.value) return;
     earlyGameEnvironmentReport.value = earlyGameMode.value;
     environmentScoring.value = true;
@@ -258,7 +258,7 @@ const scoreEnvironment = async ({ name, build, opponents, excluded, evaluation, 
     showEnvironmentReport.value = true;
     showStatistics.value = false;
     if (evaluation) {
-        runBuildEvaluation({ name, build, opponents, excluded, evaluation, battlesPerOpponent, heroPool, metric, ownCamp }, workerCount);
+        runBuildEvaluation({ name, build, opponents, excluded, evaluation, battlesPerOpponent, heroPool, metric, ownCamp, openingMode }, workerCount);
         return;
     }
     try {

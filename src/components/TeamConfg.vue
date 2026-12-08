@@ -15,7 +15,7 @@ import { MAX_EVALUATION_WORKERS } from '../battle/buildEvaluation';
 import BuildOptimization from './BuildOptimization.vue';
 import TroopBadge from './TroopBadge.vue';
 import { createHeroConfig, createLandGuardConfig, heroAttributePoints, HERO_ATTRIBUTES, HERO_POOL_STORAGE_KEY, DEFAULT_HERO_ARMS, DEFAULT_HERO_LEVEL, EARLY_GAME_HERO_LEVEL, earlyGameHeroArms } from '../heroPool';
-import { BATTLE_METRICS, DEFAULT_EVALUATION_METRIC } from '../battle/statistics';
+import { DEFAULT_EVALUATION_METRIC, DEFAULT_OPENING_METRIC, evaluationMetrics } from '../battle/statistics';
 import { treasureSpecs, treasureImageUrl, TREASURE_BASE_POINTS, TREASURE_MAX_POINTS, TREASURE_UPGRADE_POINTS, TREASURE_SECOND_UNLOCK_POINTS } from '../battle/treasures';
 
 let SKILLS = {};
@@ -46,7 +46,16 @@ const evaluationWorkerCount = computed({
     get: () => props.workerCount,
     set: count => emit('update:workerCount', count)
 });
-const evaluationMetric = ref(DEFAULT_EVALUATION_METRIC);
+const normalMetric = ref(DEFAULT_EVALUATION_METRIC);
+const openingMetric = ref(DEFAULT_OPENING_METRIC);
+const metricLabels = computed(() => evaluationMetrics(props.earlyGameMode));
+const evaluationMetric = computed({
+    get: () => props.earlyGameMode ? openingMetric.value : normalMetric.value,
+    set: key => {
+        const selection = props.earlyGameMode ? openingMetric : normalMetric;
+        selection.value = key;
+    }
+});
 const presetName = ref('');
 const presetMessage = ref('');
 const presetEvaluation = ref({});
@@ -437,7 +446,8 @@ const startOptimization = preset => {
             battlesPerOpponent: evaluationBattleCount.value,
             workerCount: evaluationWorkerCount.value,
             metric: evaluationMetric.value,
-            ownCamp: camp.value,
+            openingMode: props.earlyGameMode,
+            ownCamp: props.earlyGameMode ? 'blue' : camp.value,
             heroPool: JSON.parse(JSON.stringify(heroPool.value))
         };
     } catch (error) {
@@ -473,7 +483,7 @@ const scoreEnvironment = (preset, evaluation = null) => {
             return;
         }
         const allOpponents = environmentSnapshot();
-        const opponents = evaluation === 'opening' || evaluation === 'treasure' || evaluation === 'army'
+        const opponents = (props.earlyGameMode && evaluation) || evaluation === 'treasure' || evaluation === 'army'
             ? allOpponents
             : allOpponents.filter(entry => !sameRosterAndSpeed(build, entry.build));
         const excluded = allOpponents.length - opponents.length;
@@ -483,7 +493,7 @@ const scoreEnvironment = (preset, evaluation = null) => {
         }
         emit('score-environment', {
             name: preset.name, build, opponents, excluded, evaluation, battlesPerOpponent,
-            ...(props.earlyGameMode && { landLevel: environmentLandLevel.value }),
+            ...(props.earlyGameMode && { landLevel: environmentLandLevel.value, openingMode: true }),
             ...(evaluation && { metric: evaluationMetric.value, workerCount: evaluationWorkerCount.value }),
             ...(evaluation === 'army' && { ownCamp: camp.value }),
             ...(evaluation === 'hero' && { heroPool: JSON.parse(JSON.stringify(heroPool.value)) })
@@ -963,7 +973,7 @@ const resetHeroPoints = () => {
                     <input ref="importInput" class="preset-file" type="file" accept=".json,application/json" aria-label="选择构筑 JSON" @change="importBuilds">
                 </div>
                 <details class="evaluation-settings">
-                    <summary>测评设置 <span>{{ evaluationBattleCount }} 场 / 队 · {{ BATTLE_METRICS[evaluationMetric] }} · {{ evaluationWorkerCount }} Worker</span></summary>
+                    <summary>测评设置 <span>{{ evaluationBattleCount }} 场 / 队 · {{ metricLabels[evaluationMetric] }} · {{ evaluationWorkerCount }} Worker</span></summary>
                     <div class="my-builds-actions">
                     <label class="evaluation-count">
                         测评场数
@@ -973,7 +983,7 @@ const resetHeroPoints = () => {
                     <label class="evaluation-metric">
                         测评指标
                         <select v-model="evaluationMetric">
-                            <option v-for="(label, key) in BATTLE_METRICS" :key="key" :value="key">{{ label }}</option>
+                            <option v-for="(label, key) in metricLabels" :key="key" :value="key">{{ label }}</option>
                         </select>
                     </label>
                     <label class="evaluation-worker-count">

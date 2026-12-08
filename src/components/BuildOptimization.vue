@@ -1,11 +1,11 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
-import { prepareBuildEvaluation, prepareEnvironmentComparison, ENVIRONMENT_BATTLES, EVALUATION_LABELS } from '../battle/buildEvaluation';
+import { prepareBuildEvaluation, prepareEnvironmentComparison, ENVIRONMENT_BATTLES, REPLACEMENT_EVALUATION_LABELS } from '../battle/buildEvaluation';
 import { runEvaluation } from '../battle/runEvaluation';
 import { ARMY_OPTIONS } from '../battle/armyEvaluation';
 import { __HEROS__ } from '../battle/heros';
 import { __SKILLS__ } from '../battle/skills';
-import { BATTLE_METRICS, scoreLabel } from '../battle/statistics';
+import { evaluationMetrics, evaluationScoreLabel, evaluationDeltaLabel, lowerMetricIsBetter } from '../battle/statistics';
 import { treasureSpecs } from '../battle/treasures';
 import { HERO_ATTRIBUTES } from '../heroPool';
 
@@ -15,6 +15,8 @@ const { context } = props;
 const dialog = ref(null);
 const stage = ref('choose');
 const evaluation = ref('skill');
+const metric = ref(context.metric);
+const metricLabels = evaluationMetrics(context.openingMode);
 const current = shallowRef(context.build);
 const initialScore = shallowRef(null);
 const currentScore = shallowRef(null);
@@ -39,13 +41,12 @@ const skillName = id => __SKILLS__.find(skill => skill.id === Number(id))?.name 
 const roster = computed(() => current.value.heros.map(hero => heroName(hero.id)).join(' · '));
 const scores = computed(() => {
     const comparison = proposal.value?.score;
-    return Object.entries(BATTLE_METRICS).map(([key, label]) => {
+    return Object.entries(metricLabels).map(([key, label]) => {
         const original = initialScore.value?.[key];
         const accepted = currentScore.value?.[key];
         const trial = comparison?.[key];
         const latest = comparison ? trial : accepted;
-        const delta = original == null || latest == null ? null : latest === original ? 0 : latest - original;
-        return { key, label, original, accepted, trial, delta };
+        return { key, label, original, accepted, trial, latest };
     });
 });
 const round = computed(() => kept.value + 1);
@@ -115,11 +116,12 @@ async function run(label, prepare, receive) {
 }
 
 function evaluate() {
-    run(EVALUATION_LABELS[evaluation.value], () => prepareBuildEvaluation({
-        ...context, build: current.value, evaluation: evaluation.value, excluded: 0
+    const direction = lowerMetricIsBetter(metric.value) ? -1 : 1;
+    run(REPLACEMENT_EVALUATION_LABELS[evaluation.value], () => prepareBuildEvaluation({
+        ...context, build: current.value, evaluation: evaluation.value, metric: metric.value, excluded: 0
     }), (report, plan) => {
         const best = report.results.flatMap(slot => slot.replacements.map(option => ({ slot, option })))
-            .sort((a, b) => b.option.score - a.option.score).slice(0, 3);
+            .sort((a, b) => a.option.score === b.option.score ? 0 : direction * (b.option.score - a.option.score)).slice(0, 3);
         if (!best.length) {
             notice.value = report.baseline === null
                 ? '当前构筑的所选指标无法计算，请换一种测评指标后重新开始。'
@@ -128,7 +130,10 @@ function evaluate() {
         }
         suggestions.value = best.map(({ slot, option }) => {
             const build = plan.getBuild(option.buildIndex);
-            return { key: option.buildIndex, build, score: option.score, ...describeChange(slot, option, build) };
+            const changes = Object.entries(metricLabels).map(([key, label]) => ({
+                key, label, value: option.metrics[key], baseline: report.baselineMetrics[key]
+            }));
+            return { key: option.buildIndex, build, changes, ...describeChange(slot, option, build) };
         });
         stage.value = 'suggest';
     });
@@ -137,7 +142,8 @@ function evaluate() {
 function compare(suggestion) {
     const needsInitial = !initialScore.value;
     const builds = needsInitial ? [context.build, suggestion.build] : [suggestion.build];
-    run('环境强度对比', () => prepareEnvironmentComparison(builds, context.opponents, context.ownCamp), results => {
+    run(context.openingMode ? '开荒表现对比' : '环境强度对比',
+        () => prepareEnvironmentComparison(builds, context.opponents, context.ownCamp, context.openingMode), results => {
         if (needsInitial) initialScore.value = results[0];
         proposal.value = { suggestion, score: results.at(-1) };
         stage.value = 'compare';
@@ -190,10 +196,9 @@ function save() {
     }
 }
 
-function formatDelta(value) {
-    if (value === null) return '—';
-    if (value === 0) return '0.00';
-    return `${value > 0 ? '+' : '−'}${scoreLabel(Math.abs(value))}`;
+function changeClass(key, value, baseline) {
+    if (value == null || baseline == null || value === baseline) return '';
+    return (value < baseline) === lowerMetricIsBetter(key) ? 'gain' : 'loss';
 }
 </script>
 
@@ -222,26 +227,37 @@ function formatDelta(value) {
                 <h3>第 {{ round }} 轮 · 选择测评</h3>
                 <fieldset class="evaluation-choices">
                     <legend class="sr-only">测评类型</legend>
-                    <label v-for="(label, key) in EVALUATION_LABELS" :key="key" :class="{ selected: evaluation === key }">
+                    <label v-for="(label, key) in REPLACEMENT_EVALUATION_LABELS" :key="key" :class="{ selected: evaluation === key }">
                         <input v-model="evaluation" type="radio" name="optimization-evaluation" :value="key">
                         {{ label }}
                     </label>
                 </fieldset>
-                <p class="muted">按{{ BATTLE_METRICS[context.metric] }}推荐最多 3 个方案。每个方案对每支环境队伍模拟 {{ context.battlesPerOpponent }} 场。</p>
+                <label class="metric-choice">测评指标
+                    <select v-model="metric">
+                        <option v-for="(label, key) in metricLabels" :key="key" :value="key">{{ label }}</option>
+                    </select>
+                </label>
+                <p class="muted">按{{ metricLabels[metric] }}推荐最多 3 个方案。每个方案对每支环境队伍模拟 {{ context.battlesPerOpponent }} 场。</p>
                 <button class="primary" type="button" @click="evaluate">开始测评</button>
             </template>
 
             <template v-else-if="stage === 'suggest'">
-                <h3>第 {{ round }} 轮 · {{ EVALUATION_LABELS[evaluation] }}建议</h3>
+                <h3>第 {{ round }} 轮 · {{ REPLACEMENT_EVALUATION_LABELS[evaluation] }}建议</h3>
+                <p class="muted">按{{ metricLabels[metric] }}排序，变化均相对于本轮原阵容。</p>
                 <ul class="suggestions">
                     <li v-for="suggestion in suggestions" :key="suggestion.key">
                         <div>
                             <strong>{{ suggestion.position }}</strong>
                             <p class="muted">原配置 · {{ suggestion.before }}</p>
                             <p>建议 · {{ suggestion.after }}</p>
+                            <ul class="metric-changes">
+                                <li v-for="row in suggestion.changes" :key="row.key" :class="{ 'selected-metric': row.key === metric }">
+                                    {{ row.label }} {{ evaluationScoreLabel(row.key, row.value) }}
+                                    <span :class="changeClass(row.key, row.value, row.baseline)">（{{ evaluationDeltaLabel(row.key, row.value, row.baseline) }}）</span>
+                                </li>
+                            </ul>
                         </div>
                         <div class="suggestion-action">
-                            <span>{{ BATTLE_METRICS[context.metric] }} {{ scoreLabel(suggestion.score) }}</span>
                             <button class="primary" type="button" @click="compare(suggestion)">对比此方案</button>
                         </div>
                     </li>
@@ -250,7 +266,7 @@ function formatDelta(value) {
             </template>
 
             <template v-else-if="stage === 'compare'">
-                <h3>第 {{ round }} 轮 · 环境强度对比</h3>
+                <h3>第 {{ round }} 轮 · {{ context.openingMode ? '开荒表现对比' : '环境强度对比' }}</h3>
                 <p>{{ proposal.suggestion.position }}：{{ proposal.suggestion.before }} → {{ proposal.suggestion.after }}</p>
             </template>
 
@@ -271,12 +287,12 @@ function formatDelta(value) {
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="row in scores" :key="row.key" :class="{ highlighted: row.key === context.metric }">
+                        <tr v-for="row in scores" :key="row.key" :class="{ highlighted: row.key === metric }">
                             <th scope="row">{{ row.label }}</th>
-                            <td>{{ scoreLabel(row.original) }}</td>
-                            <td v-if="currentScore">{{ scoreLabel(row.accepted) }}</td>
-                            <td v-if="proposal">{{ scoreLabel(row.trial) }}</td>
-                            <td :class="{ gain: row.delta > 0, loss: row.delta < 0 }">{{ formatDelta(row.delta) }}</td>
+                            <td>{{ evaluationScoreLabel(row.key, row.original) }}</td>
+                            <td v-if="currentScore">{{ evaluationScoreLabel(row.key, row.accepted) }}</td>
+                            <td v-if="proposal">{{ evaluationScoreLabel(row.key, row.trial) }}</td>
+                            <td :class="changeClass(row.key, row.latest, row.original)">{{ evaluationDeltaLabel(row.key, row.latest, row.original) }}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -345,10 +361,12 @@ button:focus-visible, input:focus-visible, .selected:focus-within { outline: 2px
 .evaluation-choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 10px; border: 0; padding: 0; }
 .evaluation-choices label { display: flex; align-items: center; gap: 5px; padding: 9px; border: 1px solid #635e51; border-radius: 6px; cursor: pointer; }
 .evaluation-choices .selected { border-color: #d7b977; background: #3b3425; }
-.evaluation-choices + p { margin-bottom: 12px; }
+.metric-choice { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.metric-choice select { font: inherit; color: inherit; background: #30333a; border: 1px solid #635e51; padding: 4px; }
+.metric-choice + p, h3 + p.muted { margin-bottom: 12px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .suggestions { list-style: none; display: grid; gap: 8px; margin: 0 0 12px; padding: 0; }
-.suggestions li {
+.suggestions > li {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -358,6 +376,8 @@ button:focus-visible, input:focus-visible, .selected:focus-within { outline: 2px
     border-radius: 7px;
     background: #262930;
 }
+.metric-changes { list-style: none; padding: 0; margin-top: 8px; font-size: 14px; }
+.selected-metric { font-weight: 650; }
 .suggestion-action { display: grid; justify-items: end; gap: 6px; flex-shrink: 0; }
 .comparison { margin-top: 18px; overflow-x: auto; }
 table { width: 100%; min-width: 420px; border-collapse: collapse; text-align: right; font-variant-numeric: tabular-nums; }
@@ -373,7 +393,7 @@ progress { width: 100%; accent-color: #e7ca89; }
 @media (max-width: 580px) {
     .optimization-header, .optimization-body { padding: 14px; }
     .evaluation-choices { grid-template-columns: repeat(2, 1fr); }
-    .suggestions li { display: grid; }
+    .suggestions > li { display: grid; }
     .suggestion-action { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }
     table { min-width: 0; font-size: 13px; }
     th, td { padding: 7px 4px; }
