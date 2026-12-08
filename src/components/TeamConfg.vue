@@ -8,7 +8,7 @@ import { BOW_TRAITS } from '../battle/bowTraits';
 import { INFANTRY_TRAITS } from '../battle/infantryTraits';
 import { CAVALRY_TRAITS } from '../battle/cavalryTraits';
 import { keepTwoDecimal } from "../uilts"
-import { PRESET_STORAGE_KEY, EARLY_GAME_PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
+import { PRESET_STORAGE_KEY, EARLY_GAME_PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
 import { sameRosterAndSpeed } from '../battle/environmentScore';
 import { hasSimaFamilyTitle, simaFamilyTitle } from '../battle/teamTitles';
 import { MAX_EVALUATION_WORKERS } from '../battle/buildEvaluation';
@@ -189,9 +189,17 @@ const loadEnvironment = (key, fallback) => {
 };
 const environments = ref({
     [ENVIRONMENT_STORAGE_KEY]: loadEnvironment(ENVIRONMENT_STORAGE_KEY, []),
-    [EARLY_GAME_ENVIRONMENT_STORAGE_KEY]: loadEnvironment(EARLY_GAME_ENVIRONMENT_STORAGE_KEY, defaultEarlyGameEnvironment())
+    [EARLY_GAME_ENVIRONMENT_STORAGE_KEY]: loadEnvironment(EARLY_GAME_ENVIRONMENT_STORAGE_KEY, defaultEarlyGameEnvironment()),
+    [LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY]: loadEnvironment(LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, [])
 });
-const environmentKey = computed(() => props.earlyGameMode ? EARLY_GAME_ENVIRONMENT_STORAGE_KEY : ENVIRONMENT_STORAGE_KEY);
+const environmentLandLevel = ref(5);
+watch(() => props.earlyGameMode, enabled => {
+    if (enabled) environmentLandLevel.value = 5;
+});
+const environmentKey = computed(() => {
+    if (!props.earlyGameMode) return ENVIRONMENT_STORAGE_KEY;
+    return environmentLandLevel.value === 4 ? LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY : EARLY_GAME_ENVIRONMENT_STORAGE_KEY;
+});
 const environmentTeams = computed(() => environments.value[environmentKey.value]);
 watch(environmentKey, key => {
     environmentMessage.value = environmentReadErrors[key] ?? '';
@@ -454,6 +462,7 @@ const scoreEnvironment = (preset, evaluation = null) => {
         }
         emit('score-environment', {
             name: preset.name, build, opponents, excluded, evaluation, battlesPerOpponent,
+            ...(props.earlyGameMode && { landLevel: environmentLandLevel.value }),
             ...(evaluation && { metric: evaluationMetric.value, workerCount: evaluationWorkerCount.value }),
             ...(evaluation === 'army' && { ownCamp: camp.value }),
             ...(evaluation === 'hero' && { heroPool: JSON.parse(JSON.stringify(heroPool.value)) })
@@ -980,6 +989,10 @@ const resetHeroPoints = () => {
             </details>
             <details class="environment-teams">
                 <summary class="my-builds-heading"><strong>环境队伍</strong><span>共 {{ environmentTeams.length }} 支 · 可设置权重 1–100</span></summary>
+                <div v-if="earlyGameMode" class="environment-land-tabs" role="group" aria-label="环境队伍地块等级">
+                    <button v-for="level in [5, 4]" :key="level" type="button"
+                        :aria-pressed="environmentLandLevel === level" @click="environmentLandLevel = level">{{ level }}级地</button>
+                </div>
                 <div class="environment-actions library-create">
                     <input v-model="environmentName" maxlength="60" placeholder="环境队伍名称" aria-label="新环境队伍名称" @keyup.enter="addEnvironmentTeam">
                     <select v-model="environmentSource" aria-label="环境队伍来源">
@@ -3035,6 +3048,10 @@ const resetHeroPoints = () => {
 .environment-teams label input { width: 60px; }
 .environment-teams button { cursor: pointer; padding: 5px 10px; color: #f6e8bd; background: #4c402e; border: 1px solid #a88956; border-radius: 3px; }
 .environment-teams button:hover { background: #6a5535; }
+.environment-land-tabs { display: flex; gap: 6px; margin: 8px 0; }
+.environment-land-tabs button { background: #282929; }
+.environment-land-tabs button[aria-pressed="true"] { color: #1f180e; background: #e7cd93; border-color: #e7cd93; font-weight: 600; }
+.environment-land-tabs button:focus-visible { outline: 2px solid #ead6a0; outline-offset: 2px; }
 .environment-teams .environment-file { display: none; }
 .environment-message { margin: 5px 0; color: #78dfa4; }
 .environment-empty { color: #bab9ae; }
