@@ -217,6 +217,11 @@ const dianWeiGuard = {
 };
 
 export const __HEROS__ = [
+    {
+        id: 1211, name: '于禁', camp: 2, star: 5, cost: 30, army: 2, limit: 2, skill: 1296, portraitId: '02',
+        attrs: { atk: 85, def: 90, int: 62, spd: 43, des: 20 },
+        attrs_grow: { atk: 2.00, def: 2.10, int: 0.80, spd: 0.58, des: 1.40 }
+    },
     {   
         id:1001,
         name: "太史慈",

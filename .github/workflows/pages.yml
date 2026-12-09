@@ -43,6 +43,7 @@ jobs:
       - run: node verify-damage-labels.mjs
       - run: node verify-sima-family-title.mjs
       - run: node verify-tianzizhaoling.mjs
+      - run: node verify-yujin.mjs
       - run: npm run build
       - uses: actions/upload-pages-artifact@v4
         with:

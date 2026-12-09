@@ -1610,6 +1610,10 @@ export class BattleHero {
         if (jihuo) hitModifiers.push({ name: jihuo.skill.name, value: jihuo.value, hero: jihuo.source });
         const passiveHitModifiers = commandSnapshot ? [] : hitModifiers;
         if ([1, 2, 3, 4].includes(damageInfo.type)) {
+            const reduction = this.Storage.dangdiZhijueReduction;
+            if (reduction) passiveHitModifiers.push(reduction);
+            const vulnerability = this.Storage.dangdiZhijueVulnerability;
+            if (vulnerability) passiveHitModifiers.push(...vulnerability.values());
             const protection = this.Storage.jiuchiRoulin;
             const penalty = attacker.Storage.jiuchiRoulin;
             const round = this.Manger.Round;

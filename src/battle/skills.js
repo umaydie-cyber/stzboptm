@@ -3898,6 +3898,28 @@ export const __SKILLS__ = [
     createDangyangSkill(1128, '当阳桥', 40, 10),
     createDangyangSkill(1129, '当阳桥觉', 48.3, 12.8, true),
     {
+        id: 1296, name: '当敌制决',
+        desc: '开战时获得25%至50%减伤。每次实际受到伤害时，按自身战斗防御为伤害来源叠加一层易伤，持续到战斗结束。满级时，80点防御对应每层8%易伤，每增加40点防御，每层多1个百分点。',
+        level: 'S', type: 1, target: 1, target_type: 'self', limit: 5, rate: '--', study: false, armies: [1, 2, 3],
+        callskill(self) {
+            if (self.blocksCommandEffect(this)) return;
+            const { Record: record } = self.Manger;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const reduction = keepTwoDecimal(25 * scale);
+            self.Storage.dangdiZhijueReduction = { name: this.name, value: -reduction, hero: self };
+            record.pushRecord(self, `发动【${this.name}】，受到的伤害降低${reduction}%`);
+            self.addHook('实际受伤后', this.name, (_damage, _info, attacker) => {
+                if (!attacker || attacker === self || attacker.Arms <= 0 || attacker.blocksCommandEffect(this)) return;
+                const value = keepTwoDecimal((8 + 0.025 * (self.Attrs.def - 80)) * scale / 2);
+                const effects = attacker.Storage.dangdiZhijueVulnerability ??= new Map();
+                const total = keepTwoDecimal((effects.get(self)?.value ?? 0) + value);
+                effects.set(self, { name: this.name, value: total, hero: self });
+                record.pushActionRecord(self, attacker, `的【${this.name}】使`,
+                    `受到的伤害提高${value}%（累计${total}%），持续至战斗结束`, 1);
+            }, this, self, 'buff', false);
+        }
+    },
+    {
         id: 1127, name: '以诱待来',
         desc: '受到任何伤害后，有50%基础几率挑衅伤害来源，使其下次行动时普通攻击自己，持续1回合。每次受到处于挑衅状态的武将造成的伤害时，恢复自身兵力（恢复率150%）。',
         level: 'A', type: 4, target: 1, target_type: 'self', limit: 5, rate: '--', study: true,

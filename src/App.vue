@@ -59,9 +59,12 @@ watch(evaluationWorkerCount, count => {
 const showBattleRecord = ref(false);
 const battleCardImage = (id, animated) =>
     `/stzboptm/assets/card/${getHeroPortraitId(id)}.${isPortraitCard(id) ? 'png' : animated ? 'webp' : 'jpg'}`;
-const recordCardImage = hero => hero
-	? `/stzboptm/assets/card/${getHeroPortraitId(hero.Id)}${isPortraitCard(hero.Id) ? '.png' : '_long.jpg'}`
-	: '';
+const recordCardImage = hero => {
+	if (!hero) return '';
+	const portraitId = getHeroPortraitId(hero.Id);
+	const extension = isPortraitCard(hero.Id) ? '.png' : portraitId === '02' ? '.jpg' : '_long.jpg';
+	return `/stzboptm/assets/card/${portraitId}${extension}`;
+};
 const showStatistics = ref(false);
 const simulation = ref(null);
 const simulationProgress = ref(0);
