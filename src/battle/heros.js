@@ -2306,6 +2306,9 @@ export const __HEROS__ = [
     }
 ]
 
+export const regularHeroes = __HEROS__.filter(hero =>
+    !hero.landGuard && hero.star !== 4 && hero.id !== cavalryLuBu.id && hero.id !== dengAi.id);
+
 const portraitAliases = new Map(__HEROS__.filter(hero => hero.portraitId).map(hero => [hero.id, hero.portraitId]));
 
 export const getHeroPortraitId = id => portraitAliases.get(Number(id)) ?? id;

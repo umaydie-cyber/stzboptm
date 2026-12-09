@@ -1,4 +1,4 @@
-import { __HEROS__ } from './heros';
+import { __HEROS__, regularHeroes } from './heros';
 import { __SKILLS__, skillSupportsArmy, hasZhenjiCuifengConflict, canEquipZhenjiCuifengSkill } from './skills';
 import { weightedEnvironmentScore } from './environmentScore';
 import { createHeroConfig, HERO_ATTRIBUTES, heroAttributePoints } from '../heroPool';
@@ -58,7 +58,7 @@ function evaluationSlots(build, evaluation, heroPool) {
 
     const roster = new Set(build.heros.map(hero => Number(hero.id)));
     if (evaluation === 'hero') {
-        const replacements = __HEROS__.filter(hero => !roster.has(hero.id) && heroPool[hero.id]?.enabled !== false)
+        const replacements = regularHeroes.filter(hero => !roster.has(hero.id) && heroPool[hero.id]?.enabled !== false)
             .flatMap(({ id, skill }) => {
                 const config = heroPool[id]?.config ?? createHeroConfig(id);
                 return heroAllocationVariants(config).map(variant => ({ id, skill, config, ...variant }));

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, toRefs, computed, shallowRef, watch } from 'vue'
-import { __HEROS__, getHeroPortraitId, isPortraitCard } from '../battle/heros';
+import { __HEROS__, getHeroPortraitId, isPortraitCard, regularHeroes } from '../battle/heros';
 import { __SKILLS__, skillSupportsArmy, canEquipZhenjiCuifengSkill, hasZhenjiCuifengConflict } from '../battle/skills';
 import { filterSkillGroups } from '../skillSearch';
 import { ARMY_OPTIONS, armyTypesForHero, effectiveArmy, withArmyChoice } from '../battle/armys';
@@ -646,8 +646,10 @@ const heroCampOptions = [{ id: 1, name: '蜀' }, { id: 2, name: '魏' }, { id: 3
     { id: 4, name: '汉' }, { id: 5, name: '群' }, { id: 6, name: '晋' }];
 const visibleHeroes = computed(() => {
     const query = heroSearch.value.trim();
-    const heroes = __HEROS__.filter(hero =>
-        Boolean(hero.landGuard) === (canBrowseLandGuards.value && showLandGuards.value) &&
+    const pool = canBrowseLandGuards.value && showLandGuards.value
+        ? __HEROS__.filter(hero => hero.landGuard)
+        : regularHeroes;
+    const heroes = pool.filter(hero =>
         (!query || hero.name.includes(query)) &&
         (!selectedHeroArmies.value.length || selectedHeroArmies.value.includes(hero.army)) &&
         (!selectedHeroCamps.value.length || selectedHeroCamps.value.includes(hero.camp)));

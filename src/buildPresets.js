@@ -1,4 +1,4 @@
-import { __HEROS__ } from './battle/heros';
+import { __HEROS__, regularHeroes } from './battle/heros';
 import { __SKILLS__, BIRUI_ZHIQI_ID, hasZhenjiCuifengConflict, isZhenjiCuifengSkill } from './battle/skills';
 import { effectiveArmy } from './battle/armys';
 import { infantryTypesForHero } from './battle/infantryTypes';
@@ -18,6 +18,7 @@ export const LEVEL_SIX_ENVIRONMENT_STORAGE_KEY = 'stzboptm.levelSixEnvironmentTe
 export const LEVEL_SEVEN_CITY_ENVIRONMENT_STORAGE_KEY = 'stzboptm.levelSevenCityEnvironmentTeams.v1';
 export const LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY = 'stzboptm.levelSevenEnvironmentTeams.v1';
 const heroIds = new Set(__HEROS__.map(hero => hero.id));
+const regularHeroIds = new Set(regularHeroes.map(hero => hero.id));
 const landGuards = new Map(__HEROS__.filter(hero => hero.landGuard).map(hero => [hero.id, hero.landGuard]));
 const skillIds = new Set(__SKILLS__.map(skill => skill.id));
 const camps = ['swift', 'iron', 'strategy', 'martial'];
@@ -156,18 +157,19 @@ export function parseHeroPool(text, { allowLegacy = false } = {}) {
     else if (data.version !== 1) throw new Error('武将池 JSON 版本无效');
     if (!plain(heroes)) throw new Error('武将池 JSON 格式无效');
 
-    return Object.fromEntries(Object.entries(heroes).map(([id, entry]) => {
+    return Object.fromEntries(Object.entries(heroes).flatMap(([id, entry]) => {
         if (!plain(entry) || typeof entry.enabled !== 'boolean' || !validHeroStats(entry.config) ||
             String(Number(entry.config.id)) !== id) {
             throw new Error(`武将 ${id} 的配置无效`);
         }
+        if (!regularHeroIds.has(Number(id))) return [];
         const { config } = entry;
         validateHeroTroops(config);
         const defaults = createHeroConfig(Number(id));
         const normalized = Object.fromEntries(Object.keys(defaults).map(key => [key, config[key] ?? defaults[key]]));
         for (const key of ['id', 'level', 'up', 'arms']) normalized[key] = Number(normalized[key]);
         normalized.extraAttrsAlloc = Object.fromEntries(attributes.map(key => [key, Number(config.extraAttrsAlloc[key])]));
-        return [id, { enabled: entry.enabled, config: normalized }];
+        return [[id, { enabled: entry.enabled, config: normalized }]];
     }));
 }
 
