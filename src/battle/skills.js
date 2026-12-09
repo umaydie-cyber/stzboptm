@@ -481,7 +481,7 @@ export const __SKILLS__ = [
             const base = Math.round(68 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
             self.addHook('实际受伤后', this.name, (_damage, info) => {
-                if (self.Arms <= 0 || info.type !== 2 || !getRandomBool(self.getRealSkillRate(90))) return;
+                if (self.Arms <= 0 || info?.type !== 2 || !getRandomBool(self.getRealSkillRate(90))) return;
                 const rate = clacSkillAdditionRate(base, base / 150, self.Attrs.int, keepTwoDecimal);
                 self.revocer(calcRecoverAtRate(self.Arms, rate), self, this.name);
             }, this, self);
@@ -1331,7 +1331,7 @@ export const __SKILLS__ = [
                     manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '无法恢复兵力，持续2回合', 1);
                 }
                 const tag = target.addHook('实际受伤后', '受攻击触发动摇', (_damage, info) => {
-                    if (manager.Round !== round || info.type !== 1 || target.Arms <= 0 || self.Arms <= 0) return;
+                    if (manager.Round !== round || info?.type !== 1 || target.Arms <= 0 || self.Arms <= 0) return;
                     if (getRandomBool(self.getRealSkillRate(80))) {
                         target.beHurt(self, { type: 3, rate: shakenRate, kind: '动摇', activeTargetRedirected: true }, this);
                     }
@@ -6725,7 +6725,7 @@ export const __SKILLS__ = [
                 applyNextDamageModifier(strongestEnemy, penalty, ['attackDamageSub', 'inteDamageSub']);
             }, this, self, 'other', false);
             self.addHook('实际受伤后', '始计受伤洞察', (_damage, info) => {
-                if (manager.Round > 4 || self.Arms <= 0 || ![1, 2].includes(info.type)) return;
+                if (manager.Round > 4 || self.Arms <= 0 || ![1, 2].includes(info?.type)) return;
                 self.grantInsight(this, manager.Round);
                 manager.Record.pushRecord(self, `的【${this.name}】使自身进入洞察，持续本回合`, 1);
             }, this, self, 'other', false);

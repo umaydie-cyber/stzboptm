@@ -22,6 +22,8 @@ try {
     const enemy = new BattleHero(config, 'red', manager, 100);
     manager.BlueTeam = { hero: allies };
     manager.RedTeam = { hero: [enemy] };
+    const shiji = __SKILLS__.find(item => item.id === 1013);
+    shiji.callskill(allies[1]);
     skill.callskill(allies[0]);
     allies[0].Attrs.int = 80;
     manager.Round = 3;
@@ -39,6 +41,9 @@ try {
     }
     assert.ok(messages.some(message => message.includes('分担攻击伤害')));
     assert.ok(messages.some(message => message.includes('分担策略伤害')));
+    assert.equal(allies[1].Storage.insight, undefined, '同心分担不触发始计洞察');
+    allies[1].beHurt(enemy, { type: 1, rate: 100 }, null, 100);
+    assert.equal(allies[1].Storage.insight?.untilRound, manager.Round, '直接受到攻击仍触发始计洞察');
     manager.Round = 4;
     assert.notEqual(allies[0].Storage.maliangSharedRound, manager.Round);
     console.log('Verified Ma Liang data, round buff, damage reduction and typed shared damage');

@@ -33,6 +33,8 @@ try {
     assert.equal(ally.Arms, 9420); // 白衣渡江等预计算指挥伤害也被玉玺承接。
     assert.equal(source.Storage.yuxiAbsorbed, 420);
 
+    const shiji = __SKILLS__.find(item => item.id === 1013);
+    shiji.callskill(source);
     manager.Round = 2;
     source.Storage.maliangReduction = { round: 2, value: 9999, source: ally };
     const previous = source.Storage.yuxiAbsorbed;
@@ -41,6 +43,7 @@ try {
         Math.round(previous * 0.5));
     assert.equal(source.Arms, 9878); // 210伤害再次承接88，袁术受到122。
     assert.equal(source.Storage.yuxiAbsorbed, 88);
+    assert.equal(source.Storage.insight, undefined, '玉玺结算不触发始计洞察');
     source.Attrs.def = 220;
     skill.callskill(source);
     assert.equal(ally.Storage.yuxi.rate, 43);

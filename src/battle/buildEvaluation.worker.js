@@ -59,6 +59,7 @@ self.onmessage = ({ data: { index, config, battlesPerOpponent, ownCamp, collectS
             } : matchupScore(totals, battlesPerOpponent)
         });
     } catch (error) {
+        console.error('评测批次执行失败', { index, config }, error);
         self.postMessage({ error: error.message });
     }
 };
