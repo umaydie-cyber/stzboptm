@@ -6804,15 +6804,14 @@ export const __SKILLS__ = [
                 }
             }
 
-            let subskill2 = () => {
-                // 援护友军
-                if (getRandomBool(self.getRealSkillRate(50))) {
-
-                }
-            }
-
             self.addHook("受伤时", "受伤时效果", subskill, this, self);
-            self.addHook("回合开始时", "回合开始时效果", subskill2, this, self);
+            if (!['中军', '前锋'].includes(self.Posname)) return;
+            self.addHook('回合开始时', '援护友军', () => {
+                const { Manger: manager } = self;
+                if (manager.Round < 1 || self.Arms <= 0 || !getRandomBool(self.getRealSkillRate(50))) return;
+                self.Storage.leishiGuard = { round: manager.Round, skill: this };
+                manager.Record.pushRecord(self, `的【${this.name}】援护友军全体，持续1回合`, 1);
+            }, this, self);
         }
     },
 

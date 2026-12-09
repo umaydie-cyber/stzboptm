@@ -1188,10 +1188,13 @@ export class BattleHero {
             this.Manger.Record.pushRecord(hero, `的【${guard.skill.name}】援护${target.Name}，代其承受普通攻击`, 1);
             return hero;
         }
-        if (round > 2 || target.Posname !== '大营') return target;
-        const guard = team.find(hero => hero !== target && hero.Arms > 0 && hero.Treasure?.id === 'dajiang');
+        const leishi = team.find(hero => hero !== target && hero.Arms > 0 && hero.Storage.leishiGuard?.round === round);
+        const guard = leishi ?? (round <= 2 && target.Posname === '大营'
+            ? team.find(hero => hero !== target && hero.Arms > 0 && hero.Treasure?.id === 'dajiang')
+            : null);
         if (!guard) return target;
-        this.Manger.Record.pushRecord(guard, `的【大将·护主】援护${target.Name}，代其承受普通攻击`, 1);
+        const skillName = leishi ? leishi.Storage.leishiGuard.skill.name : '大将·护主';
+        this.Manger.Record.pushRecord(guard, `的【${skillName}】援护${target.Name}，代其承受普通攻击`, 1);
         return guard;
     }
 
