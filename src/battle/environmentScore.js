@@ -61,7 +61,16 @@ export function weightedEnvironmentScore(rows) {
     return Object.fromEntries(Object.keys(BATTLE_METRICS).map(key => [key, average(key)]));
 }
 
-export function simulateMatchupBatch(config, totals, count, ownCamp = 'blue') {
+function openingEffectiveKills(enemy, city) {
+    if (!city) return enemy.total - enemy.arms;
+    if (enemy.hero.some(hero => hero.Posname === '大营' && hero.Arms <= 0)) return enemy.total;
+    return enemy.hero.reduce((kills, hero) => {
+        const survivors = hero.Arms > 0 ? hero.Arms + hero.HurtArms : 0;
+        return kills + hero.OriginAttrs.arms - survivors;
+    }, 0);
+}
+
+export function simulateMatchupBatch(config, totals, count, ownCamp = 'blue', city = false) {
     const originalLog = console.log;
     console.log = () => {};
     try {
@@ -75,6 +84,7 @@ export function simulateMatchupBatch(config, totals, count, ownCamp = 'blue') {
             totals.enemyWounded += enemy.hurtArms;
             totals.enemyDead += enemy.total - enemy.arms - enemy.hurtArms;
             if (totals.heroDeaths) {
+                totals.effectiveKills += openingEffectiveKills(enemy, city);
                 let anyHeroDied = false;
                 own.hero.forEach((hero, index) => {
                     if (hero.Arms > 0) return;

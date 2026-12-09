@@ -1,5 +1,5 @@
 export const ELEPHANT_CAVALRY = {
-    id: 'elephant', name: '象兵', image: '/stzboptm/assets/cavalry/elephant.png', heroId: 1050,
+    id: 'elephant', name: '象兵', image: '/stzboptm/assets/cavalry/elephant.png', heroIds: [1050, 1256],
     desc: '野性：不受敌我双方指挥战法影响，受到所有伤害降低10%'
 };
 
@@ -20,4 +20,4 @@ export const CAVALRY_TYPES = [
 ];
 
 export const cavalryTypesForHero = heroId => CAVALRY_TYPES.filter(type =>
-    type.heroId == null || type.heroId === Number(heroId));
+    type.heroIds == null || type.heroIds.includes(Number(heroId)));

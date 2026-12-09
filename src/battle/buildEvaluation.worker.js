@@ -20,7 +20,7 @@ function simulateWithStatistics(config, count) {
     return summarizeBattles(battles);
 }
 
-self.onmessage = ({ data: { index, config, battlesPerOpponent, ownCamp, collectStatistics, collectHeroDeaths } }) => {
+self.onmessage = ({ data: { index, config, battlesPerOpponent, ownCamp, collectStatistics, collectHeroDeaths, city } }) => {
     try {
         if (collectStatistics) {
             self.postMessage({ index, advanced: battlesPerOpponent, row: simulateWithStatistics(config, battlesPerOpponent) });
@@ -31,12 +31,13 @@ self.onmessage = ({ data: { index, config, battlesPerOpponent, ownCamp, collectS
             totals.heroDeaths = config[ownCamp].heros.map(() => 0);
             totals.battlesWithHeroDeaths = 0;
             totals.defeats = 0;
+            totals.effectiveKills = 0;
         }
         let reported = 0;
         let lastUpdate = performance.now();
         for (let completed = 0; completed < battlesPerOpponent;) {
             const count = Math.min(25, battlesPerOpponent - completed);
-            simulateMatchupBatch(config, totals, count, ownCamp);
+            simulateMatchupBatch(config, totals, count, ownCamp, city);
             completed += count;
             const now = performance.now();
             if (completed < battlesPerOpponent && now - lastUpdate >= 150) {
@@ -51,7 +52,7 @@ self.onmessage = ({ data: { index, config, battlesPerOpponent, ownCamp, collectS
             row: collectHeroDeaths ? {
                 count: battlesPerOpponent,
                 ownDead: totals.ownDead / battlesPerOpponent,
-                effectiveKills: (totals.enemyWounded + totals.enemyDead) / battlesPerOpponent,
+                effectiveKills: totals.effectiveKills / battlesPerOpponent,
                 heroDeathRates: totals.heroDeaths.map(count => count / battlesPerOpponent),
                 anyHeroDeathRate: totals.battlesWithHeroDeaths / battlesPerOpponent,
                 defeatRate: totals.defeats / battlesPerOpponent

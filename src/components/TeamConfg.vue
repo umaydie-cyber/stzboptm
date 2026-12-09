@@ -8,7 +8,7 @@ import { BOW_TRAITS } from '../battle/bowTraits';
 import { INFANTRY_TRAITS } from '../battle/infantryTraits';
 import { CAVALRY_TRAITS } from '../battle/cavalryTraits';
 import { keepTwoDecimal } from "../uilts"
-import { PRESET_STORAGE_KEY, EARLY_GAME_PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, LEVEL_SIX_ENVIRONMENT_STORAGE_KEY, LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
+import { PRESET_STORAGE_KEY, EARLY_GAME_PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, LEVEL_SIX_ENVIRONMENT_STORAGE_KEY, LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY, LEVEL_SEVEN_CITY_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
 import { sameRosterAndSpeed } from '../battle/environmentScore';
 import { bannerCavalryTitle, hasBannerCavalryTitle, hasSimaFamilyTitle, simaFamilyTitle } from '../battle/teamTitles';
 import { MAX_EVALUATION_WORKERS } from '../battle/buildEvaluation';
@@ -163,7 +163,11 @@ const levelFourGuardLineups = [
 ];
 const landEnvironments = [
     {
-        level: 7, key: LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY,
+        level: 'city-7', label: '7级城', city: true, key: LEVEL_SEVEN_CITY_ENVIRONMENT_STORAGE_KEY,
+        lineups: [[1213, 1214, 1215], [1218, 1219, 1220], [1223, 1224, 1225], [1227, 1228, 1229], [1232, 1233, 1234], [1236, 1237, 1238], [1242, 1243, 1244], [1247, 1248, 1249], [1251, 1252, 1253], [1254, 1255, 1256], [1257, 1258, 1260], [1261, 1262, 1263], [1264, 1265, 1267], [1268, 1269, 1270], [1271, 1272, 1274], [1275, 1276, 1277], [1278, 1279, 1280], [1281, 1282, 1283], [1284, 1286, 1287]]
+    },
+    {
+        level: 7, label: '7级地', key: LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY,
         lineups: [
             [1173, 1174, 1175], [1176, 1177, 1178], [1179, 1180, 1181],
             [1182, 1183, 1178], [1184, 1185, 1186], [1187, 1188, 1189], [1190, 1191, 1192],
@@ -172,7 +176,7 @@ const landEnvironments = [
         ]
     },
     {
-        level: 6, key: LEVEL_SIX_ENVIRONMENT_STORAGE_KEY,
+        level: 6, label: '6级地', key: LEVEL_SIX_ENVIRONMENT_STORAGE_KEY,
         lineups: [
             [1137, 1138, 1139], [1140, 1141, 1142], [1143, 1144, 1145],
             [1146, 1147, 1148], [1149, 1150, 1151], [1152, 1153, 1154],
@@ -180,8 +184,8 @@ const landEnvironments = [
             [1164, 1165, 1166], [1167, 1168, 1169], [1170, 1171, 1172]
         ]
     },
-    { level: 5, key: EARLY_GAME_ENVIRONMENT_STORAGE_KEY, lineups: earlyGameGuardLineups },
-    { level: 4, key: LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, lineups: levelFourGuardLineups }
+    { level: 5, label: '5级地', key: EARLY_GAME_ENVIRONMENT_STORAGE_KEY, lineups: earlyGameGuardLineups },
+    { level: 4, label: '4级地', key: LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, lineups: levelFourGuardLineups }
 ];
 const guardLineupsByKey = Object.fromEntries(landEnvironments.map(({ key, lineups }) => [key, lineups]));
 const rosterName = (heros, separator = ' · ') => heros.map(({ id }) => HEROS[id]?.name || '未知武将').join(separator);
@@ -261,10 +265,8 @@ watch(() => props.earlyGameMode, enabled => {
     pointEvaluation.value = null;
     pointEvaluationError.value = '';
 });
-const environmentKey = computed(() => {
-    if (!props.earlyGameMode) return ENVIRONMENT_STORAGE_KEY;
-    return landEnvironments.find(({ level }) => level === environmentLandLevel.value).key;
-});
+const selectedLandEnvironment = computed(() => landEnvironments.find(({ level }) => level === environmentLandLevel.value));
+const environmentKey = computed(() => props.earlyGameMode ? selectedLandEnvironment.value.key : ENVIRONMENT_STORAGE_KEY);
 const environmentTeams = computed(() => environments.value[environmentKey.value]);
 watch(environmentKey, key => {
     environmentMessage.value = environmentReadErrors[key] ?? '';
@@ -463,8 +465,12 @@ const copyBuildToEnvironment = preset => {
         }
     } catch (error) { presetMessage.value = `加入环境队伍失败：${error.message}`; }
 };
-const environmentSnapshot = (entries = environmentTeams.value) => entries.map(entry => ({
-    id: entry.id, name: entry.name, weight: validateEnvironmentWeight(entry.weight), build: validateBuild(entry.build)
+const environmentSnapshot = (
+    entries = environmentTeams.value,
+    city = props.earlyGameMode && selectedLandEnvironment.value.city
+) => entries.map(entry => ({
+    id: entry.id, name: entry.name, weight: validateEnvironmentWeight(entry.weight), build: validateBuild(entry.build),
+    city: Boolean(city)
 }));
 
 const startPointEvaluation = () => {
@@ -478,9 +484,9 @@ const startPointEvaluation = () => {
         pointEvaluation.value = {
             sourceCamp, build,
             landLevel: environmentLandLevel.value,
-            environments: landEnvironments.map(({ level, key }) => ({
-                level,
-                opponents: environmentSnapshot(environments.value[key])
+            environments: landEnvironments.map(({ level, label, key, city = false }) => ({
+                level, label,
+                opponents: environmentSnapshot(environments.value[key], city)
             })),
             battlesPerOpponent: evaluationBattleCount.value,
             workerCount: evaluationWorkerCount.value,
@@ -565,7 +571,7 @@ const scoreEnvironment = (preset, evaluation = null) => {
         }
         emit('score-environment', {
             name: preset.name, build, opponents, excluded, evaluation, battlesPerOpponent,
-            ...(props.earlyGameMode && { landLevel: environmentLandLevel.value, openingMode: true }),
+            ...(props.earlyGameMode && { environmentLabel: selectedLandEnvironment.value.label, openingMode: true }),
             ...(evaluation && { metric: evaluationMetric.value, workerCount: evaluationWorkerCount.value }),
             ...(evaluation === 'army' && { ownCamp: camp.value }),
             ...(evaluation === 'hero' && { heroPool: JSON.parse(JSON.stringify(heroPool.value)) })
@@ -585,9 +591,9 @@ const guardTeamInfo = computed(() => {
     if (teamBonusHeroCount.value !== 0) return '';
     const guards = team.value[camp.value].heros.map(hero => HEROS[hero.id].landGuard);
     if (!guards.length) return '';
-    const { landLevel, attributeBonus } = guards[0];
-    if (!guards.every(guard => guard.landLevel === landLevel)) return '开荒守军';
-    return `${landLevel}级地守军${attributeBonus ? ` · 全属性 +${attributeBonus}` : ''}`;
+    const { landLevel, city, attributeBonus } = guards[0];
+    if (!guards.every(guard => guard.landLevel === landLevel && guard.city === city)) return '开荒守军';
+    return `${landLevel}级${city ? '城' : '地'}守军${attributeBonus ? ` · 全属性 +${attributeBonus}` : ''}`;
 });
 const currentGeneralPlatformLevel = computed(() => {
     const level = Number(team.value[camp.value].generalPlatformLevel ?? 10);
@@ -1106,8 +1112,8 @@ const resetHeroPoints = () => {
             <details class="environment-teams">
                 <summary class="my-builds-heading"><strong>环境队伍</strong><span>共 {{ environmentTeams.length }} 支 · 可设置权重 1–100</span></summary>
                 <div v-if="earlyGameMode" class="environment-land-tabs" role="group" aria-label="环境队伍地块等级">
-                    <button v-for="{ level } in landEnvironments" :key="level" type="button"
-                        :aria-pressed="environmentLandLevel === level" @click="environmentLandLevel = level">{{ level }}级地</button>
+                    <button v-for="{ level, label } in landEnvironments" :key="level" type="button"
+                        :aria-pressed="environmentLandLevel === level" @click="environmentLandLevel = level">{{ label }}</button>
                 </div>
                 <div class="environment-actions library-create">
                     <input v-model="environmentName" maxlength="60" placeholder="环境队伍名称" aria-label="新环境队伍名称" @keyup.enter="addEnvironmentTeam">
@@ -1322,7 +1328,7 @@ const resetHeroPoints = () => {
                 <div class="level">
                     Lv<span>.{{ hero.landGuard?.heroLevel ?? (editingHeroPool ? heroPool[hero.id]?.config?.level ?? defaultHeroLevel : defaultHeroLevel) }}</span>
                 </div>
-                <div v-if="hero.landGuard" class="pool-disabled">{{ hero.landGuard.landLevel }}级地守军</div>
+                <div v-if="hero.landGuard" class="pool-disabled">{{ hero.landGuard.landLevel }}级{{ hero.landGuard.city ? '城' : '地' }}守军</div>
                 <div v-else-if="editingHeroPool && heroPool[hero.id]?.enabled === false" class="pool-disabled">测评禁用</div>
                 <div class="juexing"></div>
                 <div class="stars">
@@ -1371,7 +1377,11 @@ const resetHeroPoints = () => {
                 </div>
             </div>
             <section v-if="configuredGuard" class="heroinfo land-guard-details">
-                <h3>{{ configuredGuard.landLevel }}级地守军</h3>
+                <h3>{{ configuredGuard.landLevel }}级{{ configuredGuard.city ? '城' : '地' }}守军</h3>
+                <p v-if="configuredGuard.city && heroArmy">
+                    {{ ARMY_OPTIONS[heroArmy].types.find(type => type.id === HeroConfig[ARMY_OPTIONS[heroArmy].typeKey])?.name }}
+                    · {{ ARMY_OPTIONS[heroArmy].traits.filter(trait => HeroConfig[ARMY_OPTIONS[heroArmy].traitsKey].includes(trait.id)).map(trait => trait.name).join('、') }}
+                </p>
                 <p><template v-if="configuredGuard.attributeBonus">全属性 +{{ configuredGuard.attributeBonus }} · </template>战法 {{ configuredGuard.skillLevel }} 级</p>
                 <template v-for="(id, index) in [configuredHero.skill, ...HeroConfig.equipskill].filter(Boolean)" :key="id">
                     <p>{{ index === 0 ? '主战法' : '携带战法' }} · {{ SKILLS[id].name }} · Lv.{{ configuredGuard.skillLevel }}</p>

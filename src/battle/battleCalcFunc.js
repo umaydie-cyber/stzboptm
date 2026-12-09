@@ -285,6 +285,13 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
             if (!damageInfo.ignoreTaoyuan && taoyuan && target.Manger.Round >= 1 && target.Manger.Round <= 3 && taoyuan.remaining > 0) special('桃源问津', -9999, target);
         }
     }
+    const huoshou = attacker.Storage.huoshouChongfeng;
+    if (huoshou && type === 1 && (damageInfo.isBasicAttack || damageInfo.isSplitAttack || damageInfo.isCounterattack)) {
+        special('火兽冲锋', huoshou.basicBonus);
+        if (huoshou.nextBonus && damageInfo.isBasicAttack && !damageInfo.isSplitAttack && !damageInfo.isCounterattack) {
+            special('火兽冲锋·下次普攻', huoshou.nextBonus);
+        }
+    }
     if (damageInfo.isBasicAttack && !damageInfo.isSplitAttack && attacker.Storage.madaiAttackStacks) {
         const layers = attacker.Storage.madaiAttackStacks;
         special('奉令护蜀', layers * 35 + Math.floor(Math.max(0, attacker.Attrs.atk - 80) / 5) * layers, attacker);

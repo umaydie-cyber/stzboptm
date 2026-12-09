@@ -110,9 +110,9 @@ function prepareMatchups(builds, opponents, battlesPerOpponent, ownCamp, complet
         total,
         job(index) {
             const candidate = builds[Math.floor(index / opponentCount)];
-            const opponent = opponents[index % opponentCount].build;
+            const { build: opponent, city } = opponents[index % opponentCount];
             const config = ownCamp === 'red' ? { blue: opponent, red: candidate } : { blue: candidate, red: opponent };
-            return { index, config, battlesPerOpponent, ownCamp, collectHeroDeaths };
+            return { index, config, battlesPerOpponent, ownCamp, collectHeroDeaths, city };
         },
         record(index, row) {
             const buildIndex = Math.floor(index / opponentCount);
@@ -146,6 +146,7 @@ function prepareOpeningEvaluation(build, opponents, battlesPerOpponent) {
         });
         report = {
             battlesPerOpponent,
+            city: opponents.every(opponent => opponent.city),
             heroes: build.heros.map(hero => hero.id),
             rows,
             overall: combineOpeningScores(rows, row => row.weight)

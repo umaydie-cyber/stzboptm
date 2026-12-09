@@ -33,7 +33,8 @@ const featuredCount = 5;
 let controller;
 
 const hero = computed(() => context.build.heros[heroIndex.value]);
-const opponents = computed(() => context.environments.find(environment => environment.level === landLevel.value).opponents);
+const selectedEnvironment = computed(() => context.environments.find(environment => environment.level === landLevel.value));
+const opponents = computed(() => selectedEnvironment.value.opponents);
 const points = computed(() => heroAttributePoints(hero.value.level));
 const validStep = computed(() => Number.isSafeInteger(pointStep.value) &&
     pointStep.value >= 1 && pointStep.value <= points.value);
@@ -114,7 +115,7 @@ function buildReportText(result) {
         `- 士气 ${build.morale} · 点将台 ${build.generalPlatformLevel}级 · 纵横${build.zongheng ? '开启' : '关闭'}`,
         `- 四大营等级：疾风 ${swift} · 铁壁 ${iron} · 军机 ${strategy} · 尚武 ${martial}`,
         `- 研判武将：${positions[selected.index]} ${selected.name}（Lv.${selected.hero.level}）`,
-        `- 开荒环境：${landLevel.value}级地 · ${result.opponents.length} 支环境队伍`,
+        `- 开荒环境：${selectedEnvironment.value.label} · ${result.opponents.length} 支环境队伍`,
         `- 加点范围：共 ${points.value} 点，按 ${pointStep.value} 点步长枚举攻击、防御、谋略、速度的所有满点组合`,
         ...(remainder.value ? [`- 余点：${remainder.value} 点，分别尝试补到四种属性中的任意一种`] : []),
         `- 模拟规模：${variantCount.value} 种点法（含当前点法）× ${result.opponents.length} 支队伍 × ${battles.value} 场，共 ${total.value.toLocaleString()} 场`,
@@ -170,7 +171,7 @@ async function copyReport() {
                 </label>
                 <label>环境
                     <select v-model="landLevel">
-                        <option v-for="{ level } in context.environments" :key="level" :value="level">{{ level }}级地</option>
+                        <option v-for="{ level, label } in context.environments" :key="level" :value="level">{{ label }}</option>
                     </select>
                 </label>
                 <label>排名指标
@@ -211,7 +212,7 @@ async function copyReport() {
         <p v-if="error" role="alert">{{ error }}</p>
 
         <div v-if="report" class="results">
-            <h3>{{ landLevel }}级地总体推荐</h3>
+            <h3>{{ selectedEnvironment.label }}总体推荐</h3>
             <p>按环境队伍权重汇总 · {{ OPENING_METRICS[metric] }}{{ lowerMetricIsBetter(metric) ? '越低越好' : '越高越好' }}</p>
             <p>当前点法 {{ formatPoints(report.baseline.points) }} · {{ formatScore(report.baseline.score) }}</p>
             <p v-if="isWorse(best.score, report.baseline.score)">本次模拟中，当前点法的总体表现优于所有满点组合。</p>

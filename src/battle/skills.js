@@ -18,8 +18,8 @@ import { BattleHero } from "./battleHero";
 
 const DINGZUO_DOUBLING_INT = 100;
 const WEIZHEN_DAMAGE_DOUBLING_SPEED = 400;
-const commandRecipients = (heroes, skill) => heroes.filter(hero => !hero.CommandImmune || !hero.blocksCommandEffect(skill));
-const effectTargets = (hero, range, count, type, skill) => commandRecipients(hero.getTarget(range, count, type), skill);
+const commandRecipients = (heroes, skill, source) => heroes.filter(hero => !hero.blocksCommandEffect(skill, source));
+const effectTargets = (hero, range, count, type, skill) => commandRecipients(hero.getTarget(range, count, type), skill, hero);
 export const ZHENJI_CUIFENG_IDS = new Set([1132, 1133, 1134, 1135, 1136]);
 export const isZhenjiCuifengSkill = id => ZHENJI_CUIFENG_IDS.has(Number(id));
 export const hasZhenjiCuifengConflict = build =>
@@ -271,12 +271,12 @@ const STRATEGY_ACTIVE_SKILLS = [
     { ...duquan, id: 1231, level: 'C', study: false },
     {
         id: 1273, name: '焰焚箕轸', level: 'A', rate: 50, limit: 4, targets: [2, 3],
-        base: 119, firstLevelBase: 59.5, grow: 119 / 150, effect: 'burn', ready: true, study: false,
+        base: 119, firstLevelBase: 59.5, grow: 119 / 150, effect: 'burn', ready: true, study: true,
         desc: '准备1回合，对距离4内随机2至3名敌军发动策略攻击，并使其燃烧1回合。两段基础伤害率均为59.5%（1级）、99.2%（7级）或119.0%（10级），受谋略影响。'
     },
     {
         id: 1274, name: '水淹七军', level: 'B', rate: 50, limit: 3, targets: 2,
-        base: 205, firstLevelBase: 102.5, grow: 205 / 150, effect: 'attackDown', ready: true, study: false,
+        base: 205, firstLevelBase: 102.5, grow: 205 / 150, effect: 'attackDown', ready: true, study: true,
         desc: '准备1回合，对距离3内最多2名敌军发动策略攻击，并使其攻击降低2回合。基础伤害率和降幅分别为102.5%和5.0点（1级）、170.8%和8.3点（7级）、205.0%和10.0点（10级），均受谋略影响。'
     },
     {
@@ -332,7 +332,7 @@ const tianzizhaoling = {
             const enemies = self.getTarget(this.limit, Infinity).filter(hero => hero.BattleCamp !== self.BattleCamp);
             if (!enemies.length) return;
             const target = enemies[getRandomInt(0, enemies.length - 1)];
-            if (target.blocksCommandEffect(this)) return;
+            if (target.blocksCommandEffect(this, self)) return;
 
             const round = manager.Round;
             const strategyScale = Math.max(0, 1 + (self.Attrs.int - 80) * 0.005);
@@ -406,7 +406,7 @@ export const __SKILLS__ = [
     {
         id: 1295, name: '移花接木',
         desc: '移除自身有害效果，提高防御，并援护距离2内其他友军，代其承受普通攻击，持续2回合。7级基础发动率36.7%，防御提高41.7点。',
-        level: 'C', type: 2, target: 1, target_type: 'self', limit: 2, rate: 40, study: false,
+        level: 'C', type: 2, target: 1, target_type: 'self', limit: 2, rate: 40, study: true,
         rateAtLevel: level => Math.round((30 + (level - 1) * 10 / 9) * 10) / 10,
         callskill(self, currentRate, forced = false, range = this.limit) {
             if (!forced && !getRandomBool(currentRate)) return false;
@@ -517,9 +517,989 @@ export const __SKILLS__ = [
         }
     },
     {
+        id: 1333, name: '掎角之势',
+        desc: '基础发动率40%。对距离3内敌军分别发动一次攻击和一次策略攻击，两段独立选敌。攻击伤害率90.0%至180.0%，策略基础伤害率71.5%至143.0%，以80点谋略为基准，每额外150点谋略增加一个基础伤害率。',
+        level: 'A', type: 2, target: 1, target_type: 'enemy', limit: 3, rate: 40, study: true,
+        causesAttackDamage: true, causesStrategyDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const [attackTarget] = self.getTarget(range, this.target);
+            if (!attackTarget) return false;
+            const { Manger: manager } = self;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const attackRate = Math.round(900 * scale) / 10;
+            const base = 71.5 * scale;
+            const strategyRate = clacSkillAdditionRate(base, base / 150, self.Attrs.int, keepTwoDecimal);
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            attackTarget.beHurt(self, { type: 1, rate: attackRate }, this);
+            if (!manager.Over && self.Arms > 0) {
+                const [strategyTarget] = self.getTarget(range, this.target);
+                if (strategyTarget) strategyTarget.beHurt(self, { type: 2, rate: strategyRate }, this);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1332, name: '火兽冲锋',
+        desc: '自身普攻伤害提高40.0%至80.0%。每回合行动前有50%基础概率攻击距离4内的1名敌军（伤害率80.0%至160.0%），并使下一次普攻伤害额外提高80.0%至160.0%。',
+        level: 'A', type: 4, target: 1, target_type: 'enemy', limit: 4, rate: '--', study: false, armies: [3],
+        causesAttackDamage: true,
+        callskill(self) {
+            const { Manger: manager } = self;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const rate = Math.round(800 * scale) / 10;
+            const basicBonus = Math.round(400 * scale) / 10;
+            const effect = { basicBonus, nextBonus: 0 };
+            self.Storage.huoshouChongfeng = effect;
+            manager.Record.pushRecord(self, `发动【${this.name}】，普攻伤害提高${basicBonus}%`);
+            self.addHook('行动前', this.name, () => {
+                if (manager.Round < 1 || manager.Over || self.Arms <= 0 || !getRandomBool(self.getRealSkillRate(50))) return;
+                const [target] = self.getTarget(this.limit, this.target);
+                if (!target) return;
+                manager.Record.pushActionRecord(self, target, `的【${this.name}】对`, `发动攻击（伤害率${rate}%）`, 1);
+                target.beHurt(self, { type: 1, rate }, this);
+                if (manager.Over || self.Arms <= 0) return;
+                effect.nextBonus = rate;
+                manager.Record.pushRecord(self, `的【${this.name}】使下一次普攻伤害额外提高${rate}%`, 1);
+            }, this, self);
+        }
+    },
+    {
+        id: 1331, name: '近攻',
+        desc: '基础发动率30%。对距离3内最近的敌军发动一次攻击，伤害率100.0%至200.0%。',
+        level: 'C', type: 2, target: 1, target_type: 'enemy', limit: 3, rate: 30, study: true, armies: [2, 3],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const [target] = self.getTarget(range, this.target, 1, { nearest: true });
+            if (!target) return false;
+            const rate = Math.round(1000 * (1 + ((this.battleLevel ?? 10) - 1) / 9)) / 10;
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
+            target.beHurt(self, { type: 1, rate }, this);
+            return true;
+        }
+    },
+    {
+        id: 1330, name: '二夫之勇',
+        desc: '基础发动率35%。攻击距离4内最多2名敌军（伤害率70.0%至140.0%），随后使其造成的主动战法伤害降低25.0%至50.0%，受到的主动战法伤害提高12.5%至25.0%，持续2回合。',
+        level: 'B', type: 2, target: 2, target_type: 'enemy', limit: 4, rate: 35, study: false, armies: [3],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const targets = self.getTarget(range, this.target);
+            if (!targets.length) return false;
+            const { Manger: manager } = self;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const rate = Math.round(700 * scale) / 10;
+            const reduction = Math.round(250 * scale) / 10;
+            const vulnerability = Math.round(125 * scale) / 10;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const target of targets) {
+                if (manager.Over || self.Arms <= 0) break;
+                if (target.Arms <= 0) continue;
+                target.beHurt(self, { type: 1, rate }, this);
+                if (manager.Over || target.Arms <= 0) continue;
+                target.addState('activeDamageSub', reduction, 2, this, self);
+                target.addState('beActiveDamageAdd', vulnerability, 2, this, self);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1329, name: '北疆白马',
+        desc: '前3回合，使距离3内我军全体骑兵的攻击提高18.0至36.0点，速度提高25.0至50.0点。',
+        level: 'C', type: 1, target: 3, target_type: 'team', limit: 3, rate: '--', study: false, armies: [3],
+        callskill(self) {
+            const { Manger: manager } = self;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const atk = Math.round(180 * scale) / 10;
+            const spd = Math.round(250 * scale) / 10;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            const cavalry = self.getTarget(this.limit, Infinity, 2).filter(ally => ally.BisicArm === 3);
+            for (const ally of commandRecipients(cavalry, this, self)) {
+                const remove = ally.applyAttributeIncrease(this, { atk, spd });
+                if (!remove) continue;
+                manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`, `攻击提高${atk}点、速度提高${spd}点，持续前3回合`, 1);
+                const tag = ally.addHook('速度排序前', this.name, () => {
+                    if (manager.Round < 4) return;
+                    remove();
+                    ally.clearHook('速度排序前', tag);
+                }, this, self);
+            }
+        }
+    },
+    {
+        id: 1328, name: '将倾之柱',
+        desc: '基础发动率35%。对距离3内最多2名敌军发动策略攻击（基础伤害率42.5%至85.0%，受谋略影响），并使自身受到的攻击与策略攻击伤害降低24.5%至49.0%（受防御影响），持续2回合。以80点对应属性为基准，每额外150点增加一个基础值。',
+        level: 'B', type: 2, target: 2, target_type: 'enemy', limit: 3, rate: 35, study: false, armies: [3],
+        causesStrategyDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const enemies = self.getTarget(range, this.target);
+            if (!enemies.length) return false;
+            const manager = self.Manger;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const damageBase = 42.5 * scale;
+            const reductionBase = 24.5 * scale;
+            const rate = clacSkillAdditionRate(damageBase, damageBase / 150, self.Attrs.int, keepTwoDecimal);
+            const reduction = clacSkillAdditionRate(reductionBase, reductionBase / 150, self.Attrs.def, keepTwoDecimal);
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const enemy of enemies) {
+                if (manager.Over || self.Arms <= 0) break;
+                enemy.beHurt(self, { type: 2, rate }, this);
+            }
+            if (!manager.Over && self.Arms > 0) {
+                self.addState('beAttackDamageSub', reduction, 2, this, self);
+                self.addState('beInteDamageSub', reduction, 2, this, self);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1327, name: '诱敌',
+        desc: '基础发动率25.0%至35.0%。挑衅距离2内1名敌军，并使其攻击降低19.5至39.0点，持续2回合。以80点谋略为基准，每额外150点谋略增加一个基础降幅。',
+        level: 'D', type: 2, target: 1, target_type: 'enemy', limit: 2, rate: 35, study: true,
+        rateAtLevel: level => Math.round((25 + (level - 1) * 10 / 9) * 10) / 10,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const [target] = self.getTarget(range, this.target);
+            if (!target) return false;
+            const base = 19.5 * (1 + ((this.battleLevel ?? 10) - 1) / 9);
+            const reduction = clacSkillAdditionRate(base, base / 150, self.Attrs.int, keepTwoDecimal);
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】`);
+            if (!target.tryQiqinDefense('控制', self)) target.applyTaunt(self, this, 2);
+            reduceAttributesTemporarily(target, self, this, { atk: reduction }, 2);
+            record.pushActionRecord(self, target, `的【${this.name}】使`, `攻击降低${reduction}点，持续2回合`, 1);
+            return true;
+        }
+    },
+    {
+        id: 1326, name: '长驱直入',
+        desc: '前3回合使距离3内最多2名我军的防御提高11.5至23.0点，每回合分别以35.0%至70.0%的基础概率获得先手。以80点谋略为基准，每额外150点谋略增加一个基础防御值。',
+        level: 'C', type: 1, target: 2, target_type: 'team', limit: 3, rate: '--', study: true,
+        callskill(self) {
+            const manager = self.Manger;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const chance = Math.round(350 * scale) / 10;
+            const base = 11.5 * scale;
+            const defense = clacSkillAdditionRate(base, base / 150, self.Attrs.int, keepTwoDecimal);
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
+                const removeDefense = ally.applyAttributeIncrease(this, { def: defense });
+                if (removeDefense) {
+                    manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`, `防御提高${defense}点，持续前3回合`, 1);
+                }
+                const tag = ally.addHook('速度排序前', this.name, () => {
+                    const round = manager.Round;
+                    if (round >= 4) {
+                        removeDefense?.();
+                        ally.clearHook('速度排序前', tag);
+                        return;
+                    }
+                    if (round < 1 || ally.Arms <= 0 || !getRandomBool(self.getRealSkillRate(chance))) return;
+                    if (ally.State.firstAction.rounds < round) {
+                        ally.State.firstAction = { rounds: round, from: { hero: self, skill: this } };
+                        manager.Record.pushRecord(ally, `因【${this.name}】获得本回合先手`, 1);
+                    }
+                }, this, self);
+            }
+        }
+    },
+    {
+        id: 1325, name: '四世三公',
+        desc: '基础发动率35%。使我军全体各自对距离5内随机1名敌军发动一次攻击（伤害率75.0%至150.0%），每名武将独立选敌。',
+        level: 'B', type: 2, target: 1, target_type: 'enemy', limit: 5, rate: 35, study: false, armies: [2],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const manager = self.Manger;
+            const rate = Math.round(750 * (1 + ((this.battleLevel ?? 10) - 1) / 9)) / 10;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            const team = self.BattleCamp === 'blue' ? manager.BlueTeam : manager.RedTeam;
+            for (const ally of team.hero) {
+                if (manager.Over) break;
+                if (ally.Arms <= 0) continue;
+                const [target] = ally.getTarget(range, this.target);
+                if (!target) continue;
+                manager.Record.pushActionRecord(ally, target, `受【${this.name}】影响对`, `发动攻击（伤害率${rate}%）`, 1);
+                target.beHurt(ally, { type: 1, rate }, this);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1324, name: '银龙冲阵',
+        desc: '基础发动率50%。对距离5内随机敌军发动2次攻击（伤害率75.0%至150.0%），每段独立选敌。使每次发动中首个实际受到伤害的目标所受攻击和策略伤害提高10.0%至20.0%，持续至战斗结束，最多叠加3次。以80点攻击为基准，每额外150点攻击增加一个基础增幅。',
+        level: 'S', type: 2, target: 1, target_type: 'enemy', limit: 5, rate: 50, study: false, armies: [2],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const manager = self.Manger;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const rate = Math.round(750 * scale) / 10;
+            const base = 10 * scale;
+            const bonus = Math.max(0, clacSkillAdditionRate(base, base / 150, self.Attrs.atk, keepTwoDecimal));
+            let damaged = false;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (let hit = 0; hit < 2 && !manager.Over && self.Arms > 0; hit++) {
+                const [target] = self.getTarget(range, this.target);
+                if (!target) break;
+                let damagedTarget;
+                const damage = target.beHurt(self, { type: 1, rate }, this, null, (loss, recipient) => {
+                    damagedTarget = recipient;
+                    manager.Record.pushRecord(recipient, `损失 ${loss} 兵力(${recipient.Arms})`, 1);
+                }) ?? 0;
+                if (damage <= 0 || damaged || !damagedTarget) continue;
+                damaged = true;
+                if (manager.Over || damagedTarget.Arms <= 0 || bonus <= 0) continue;
+                for (const name of ['beAttackDamageAdd', 'beInteDamageAdd']) {
+                    const current = damagedTarget.getState(name, this.type, true);
+                    if ((current?.yinlongLayers ?? 0) >= 3) continue;
+                    const state = damagedTarget.addState(name, bonus, -1, this, self, true);
+                    if (state) state.yinlongLayers = (state.yinlongLayers ?? 0) + 1;
+                }
+            }
+            return true;
+        }
+    },
+    {
+        id: 1323, name: '藤甲突击',
+        desc: '不受敌方指挥战法影响。每回合首次成功发动主动战法后，攻击距离4内至多2名敌军（伤害率50.0%至100.0%），并使其下次造成的攻击或策略攻击伤害降低25.0%至50.0%。',
+        level: 'B', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false, armies: [2],
+        ignoresEnemyCommands: true, causesAttackDamage: true,
+        callskill(self) {
+            const { Manger: manager } = self;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const rate = Math.round(500 * scale) / 10;
+            const value = Math.round(250 * scale) / 10;
+            let lastRound = 0;
+            manager.Record.pushRecord(self, `发动【${this.name}】，免疫敌方指挥战法`);
+            self.addHook('战法成功发动后', this.name, skill => {
+                if (skill.type !== 2 || manager.Round <= lastRound || manager.Over || self.Arms <= 0) return;
+                lastRound = manager.Round;
+                const enemies = self.getTarget(4, 2);
+                if (!enemies.length) return;
+                manager.Record.pushRecord(self, `触发【${this.name}】`);
+                for (const enemy of enemies) {
+                    if (manager.Over || self.Arms <= 0) break;
+                    enemy.beHurt(self, { type: 1, rate }, this);
+                    if (enemy.Arms <= 0 || (enemy.Storage.rattanAssault?.value ?? 0) >= value) continue;
+                    enemy.Storage.rattanAssault = { value, source: self, skill: this };
+                    manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, `下次攻击或策略攻击伤害降低${value}%`, 1);
+                }
+            }, this, self);
+        }
+    },
+    {
+        id: 1322, name: '虎痴嗔怒',
+        desc: '基础发动率35%。使距离4内攻击最高的敌军武将攻击、防御、谋略、速度降低18.5%至37.0%，持续2回合，并对其发动一次攻击（伤害率150.0%至300.0%）。降幅以80点攻击为基准，每额外150点攻击增加一个基础值。',
+        level: 'B', type: 2, target: 1, target_type: 'enemy', limit: 4, rate: 35, study: false, armies: [2],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const [target] = self.getTarget(range, Infinity).sort((a, b) => b.Attrs.atk - a.Attrs.atk);
+            if (!target) return false;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const base = 18.5 * scale;
+            const percent = Math.min(100, Math.max(0, clacSkillAdditionRate(base, base / 150, self.Attrs.atk, keepTwoDecimal)));
+            const values = Object.fromEntries(['atk', 'def', 'int', 'spd'].map(key =>
+                [key, keepTwoDecimal(Math.max(0, target.Attrs[key]) * percent / 100)]));
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            reduceAttributesTemporarily(target, self, this, values, 2);
+            manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, `攻击、防御、谋略和速度降低${percent}%，持续2回合`, 1);
+            target.beHurt(self, { type: 1, rate: Math.round(1500 * scale) / 10 }, this);
+            return true;
+        }
+    },
+    {
+        id: 1321, name: '中宫追玺',
+        desc: '战斗开始后，使距离2内我军全体受到的攻击和策略伤害各降低30.0%至60.0%。每次实际受到攻击或策略攻击伤害后，仅使对应减伤降低初始值的1/5，各自最多降低5次。',
+        level: 'C', type: 1, target: 3, target_type: 'team', limit: 2, rate: '--', study: false, armies: [2],
+        callskill(self) {
+            const record = self.Manger.Record;
+            const reduction = Math.round(300 * (1 + ((this.battleLevel ?? 10) - 1) / 9)) / 10;
+            record.pushRecord(self, `发动【${this.name}】`);
+            for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
+                const attack = ally.addState('beAttackDamageSub', reduction, -1, this, self);
+                const strategy = ally.addState('beInteDamageSub', reduction, -1, this, self);
+                if (!attack && !strategy) continue;
+                ally.addHook('实际受伤后', this.name, (_damage, info) => {
+                    const state = info?.type === 1 ? attack : info?.type === 2 ? strategy : null;
+                    if (!state?.value) return;
+                    const name = info.type === 1 ? 'beAttackDamageSub' : 'beInteDamageSub';
+                    if (ally.getState(name, this.type, true) !== state) return;
+                    state.value = keepTwoDecimal(state.value - reduction / 5);
+                    const label = info.type === 1 ? '攻击' : '策略';
+                    record.pushRecord(ally, `的【${this.name}】${label}减伤降低至${state.value}%`, 1);
+                    if (state.value === 0) ally.delState(name, this);
+                }, this, self);
+            }
+        }
+    },
+    {
+        id: 1320, name: '千里单骑',
+        desc: '基础发动率50%。普通攻击后追击原目标（攻击伤害率100.0%至200.0%），并按本次实际伤害恢复自身伤兵。',
+        level: 'B', type: 3, target: 1, target_type: 'enemy', limit: 0, rate: 50, study: false, armies: [3],
+        causesAttackDamage: true,
+        callskill(self, target) {
+            if (self.Manger.Over || self.Arms <= 0 || !target || target.Arms <= 0) return;
+            const rate = Math.round(1000 * (1 + ((this.battleLevel ?? 10) - 1) / 9)) / 10;
+            self.Manger.Record.pushRecord(self, `的攻击发动【${this.name}】`);
+            const damage = target.beHurt(self, { type: 1, rate }, this) ?? 0;
+            if (damage > 0 && self.Arms > 0) self.revocer(damage, self, this.name);
+        }
+    },
+    {
+        id: 1319, name: '攻心',
+        desc: '基础发动率40%。普通攻击后对原目标发动策略攻击（基础伤害率53.0%至106.0%），并按本次实际伤害恢复自身伤兵。以80点谋略为基准，每额外150点谋略增加一个基础伤害率。',
+        level: 'B', type: 3, target: 1, target_type: 'enemy', limit: 0, rate: 40, study: true,
+        causesStrategyDamage: true,
+        callskill(self, target) {
+            if (self.Manger.Over || self.Arms <= 0 || !target || target.Arms <= 0) return;
+            const base = 53 * (1 + ((this.battleLevel ?? 10) - 1) / 9);
+            const rate = clacSkillAdditionRate(base, base / 150, self.Attrs.int, keepTwoDecimal);
+            self.Manger.Record.pushRecord(self, `的攻击发动【${this.name}】`);
+            const damage = target.beHurt(self, { type: 2, rate }, this) ?? 0;
+            if (damage > 0 && self.Arms > 0) self.revocer(damage, self, this.name);
+        }
+    },
+    {
+        id: 1318, name: '重谋',
+        desc: '基础发动率35%。使距离3内1名我军武将的谋略提高8.4至16.8点，防御提高9.0至18.0点，持续3回合。两项均以80点谋略为基准，每额外150点谋略增加一个基础值。',
+        level: 'C', type: 2, target: 1, target_type: 'team', limit: 3, rate: 35, study: false, armies: [2],
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const [target] = self.getTarget(range, this.target, 2);
+            if (!target) return false;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const intelligence = self.Attrs.int;
+            const int = clacSkillAdditionRate(8.4 * scale, 8.4 * scale / 150, intelligence, keepTwoDecimal);
+            const def = clacSkillAdditionRate(9 * scale, 9 * scale / 150, intelligence, keepTwoDecimal);
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】`);
+            if (changeAttributesTemporarily(target, self, this, { int, def }, 3, 'buff', true)) {
+                record.pushActionRecord(self, target, `的【${this.name}】使`, `谋略提高${int}点、防御提高${def}点，持续3回合`, 1);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1317, name: '激昂',
+        desc: '每回合有30%基础概率使自身造成的攻击与策略伤害提高30.0%至60.0%，持续本回合。',
+        level: 'C', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: true,
+        callskill(self) {
+            const { Manger: manager } = self;
+            const bonus = Math.round(300 * (1 + ((this.battleLevel ?? 10) - 1) / 9)) / 10;
+            const stateNames = ['attackDamageAdd', 'inteDamageAdd'];
+            const applied = new Map();
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            self.addHook('回合开始时', this.name, () => {
+                if (manager.Round < 1 || self.Arms <= 0 || !getRandomBool(self.getRealSkillRate(30))) return;
+                for (const name of stateNames) {
+                    const state = self.addState(name, bonus, -1, this, self);
+                    if (state) applied.set(name, state);
+                }
+            }, this, self);
+            self.addHook('回合结束时', this.name, () => {
+                for (const [name, state] of applied) {
+                    if (self.getState(name, this.type, true) === state) self.delState(name, this);
+                }
+                applied.clear();
+            }, this, self);
+        }
+    },
+    {
+        id: 1316, name: '衡众',
+        desc: '基础发动率35%。为距离3内至多2名友军随机施加同一种效果：造成的攻击伤害提高，或受到的攻击伤害降低。持续3回合，首回合为6.0%至12.0%，之后每回合增加同等幅度。',
+        level: 'B', type: 2, target: 2, target_type: 'friend', limit: 3, rate: 35, study: false, armies: [2],
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const allies = self.getTarget(range, this.target, 3);
+            if (!allies.length) return false;
+            const { Manger: manager } = self;
+            const firstRound = manager.Round;
+            const base = 6 * (1 + ((this.battleLevel ?? 10) - 1) / 9);
+            const increase = getRandomBool(50);
+            const name = increase ? 'attackDamageAdd' : 'beAttackDamageSub';
+            const label = increase ? '造成的攻击伤害提高' : '受到的攻击伤害降低';
+            const roundValue = rounds => Math.round(base * rounds * 10) / 10;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const ally of allies) {
+                const state = ally.addState(name, roundValue(1), -1, this, self);
+                if (!state) continue;
+                const tag = ally.addHook('回合开始时', this.name, () => {
+                    const elapsed = manager.Round - firstRound;
+                    const active = ally.getState(name, this.type, true) === state;
+                    if (!active || elapsed >= 3) {
+                        if (active) ally.delState(name, this);
+                        ally.clearHook('回合开始时', tag);
+                        return;
+                    }
+                    state.value = roundValue(elapsed + 1);
+                    manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`, `${label}${state.value}%`, 1);
+                }, this, self);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1315, name: '霸王渡江',
+        desc: '战斗中无法发动主动战法。每回合行动时有40%基础概率，对距离5内的敌军发动3次攻击，每次独立选取目标，伤害率75.0%至150.0%。每次攻击造成伤害后，基础发动率提高3个百分点，最多叠加5次。',
+        level: 'A', type: 4, target: 1, target_type: 'enemy', limit: 5, rate: '--', study: false, armies: [3],
+        preventsActiveSkills: true, causesAttackDamage: true,
+        callskill(self) {
+            const { Manger: manager } = self;
+            const record = manager.Record;
+            const level = this.battleLevel ?? 10;
+            const rate = Math.round(750 * (1 + (level - 1) / 9)) / 10;
+            let stacks = 0;
+            record.pushRecord(self, `的【${this.name}】生效，本场战斗无法发动主动战法`);
+            self.addHook('造成伤害后', this.name, (_attacker, _target, info, _skill, damage) => {
+                if (info.type !== 1 || damage <= 0 || stacks >= 5) return;
+                stacks++;
+                record.pushRecord(self, `的【${this.name}】基础发动率提高至${40 + 3 * stacks}%`, 1);
+            }, this, self);
+            self.addHook('行动时', this.name, () => {
+                if (manager.Round < 1 || manager.Over || self.Arms <= 0) return;
+                const chance = self.getRealSkillRate(40 + 3 * stacks);
+                if (!getRandomBool(chance)) return;
+                record.pushRecord(self, `触发【${this.name}】（发动率${chance}%）`);
+                for (let hit = 0; hit < 3 && !manager.Over && self.Arms > 0; hit++) {
+                    const [enemy] = self.getTarget(this.limit, 1);
+                    if (!enemy) break;
+                    enemy.beHurt(self, { type: 1, rate }, this);
+                }
+            }, this, self);
+        }
+    },
+    {
+        id: 1314, name: '六宫无怨',
+        desc: '前3回合使距离3内我军群体（2至3名）受到的攻击和策略伤害降低13.0%至26.0%。以80点谋略为基准，每额外150点增加一个基础值。同时使自身及距离3内1名友军在首回合获得洞察。',
+        level: 'B', type: 1, target: [2, 3], target_type: 'team', limit: 3, rate: '--', study: false, armies: [1],
+        callskill(self) {
+            const manager = self.Manger;
+            const base = 13 * (1 + ((this.battleLevel ?? 10) - 1) / 9);
+            const reduction = clacSkillAdditionRate(base, base / 150, self.Attrs.int, keepTwoDecimal);
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const ally of effectTargets(self, this.limit, getRandomInt(...this.target), 2, this)) {
+                ally.addState('beAttackDamageSub', reduction, 3, this, self);
+                ally.addState('beInteDamageSub', reduction, 3, this, self);
+            }
+            const [ally] = self.getTarget(this.limit, 1, 3);
+            for (const target of commandRecipients(ally ? [self, ally] : [self], this)) {
+                target.grantInsight(this, 1);
+                manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '首回合获得洞察', 1);
+            }
+        }
+    },
+    {
+        id: 1313, name: '枪阵',
+        desc: '发动率35%。准备1回合，对距离3内至多2名敌军各发动一次攻击（伤害率87.5%至175.0%），随后使其防御降低15至30点，持续2回合。',
+        level: 'B', type: 2, target: 2, target_type: 'enemy', limit: 3, rate: 35, study: true, ready: true, armies: [2],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!skillSupportsArmy(this, self.BisicArm)) return false;
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const manager = self.Manger;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const rate = Math.round(875 * scale) / 10;
+            const defenseLoss = Math.round(150 * scale) / 10;
+            const execute = () => {
+                for (const enemy of self.getTarget(range, this.target)) {
+                    if (manager.Over || self.Arms <= 0) break;
+                    enemy.beHurt(self, { type: 1, rate }, this);
+                    if (manager.Over || enemy.Arms <= 0) continue;
+                    reduceAttributesTemporarily(enemy, self, this, { def: defenseLoss }, 2);
+                    manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, `防御降低${defenseLoss}点，持续2回合`, 1);
+                }
+            };
+            if (!forced) return self.addReadySkill(this, 1, execute);
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            execute();
+            return true;
+        }
+    },
+    {
+        id: 1312, name: '双艳',
+        desc: '基础发动率25%至40%。使距离5内最多2名敌军暴走，并分别以50.0%至100.0%的基础概率使其普通攻击距离降低1，持续2回合。',
+        level: 'A', type: 2, target: 2, target_type: 'enemy', limit: 5, rate: 40, study: false, armies: [2],
+        rateAtLevel: level => Math.round((25 + (level - 1) * 15 / 9) * 10) / 10,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const targets = self.getTarget(range, this.target);
+            if (!targets.length) return false;
+            const manager = self.Manger;
+            const chance = Math.round(50 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
+            const expiresRound = manager.Round + 2;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const target of targets) {
+                if (target.State.rage.rounds < 2) {
+                    const rage = { rounds: 2, from: { hero: self, skill: this } };
+                    target.State.rage = rage;
+                    if (target.State.rage === rage) {
+                        target.StateFlag.rage = false;
+                        manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入暴走，持续2回合', 1);
+                    }
+                }
+
+                if (!getRandomBool(self.getRealSkillRate(chance))) continue;
+                target.tryChengyuDebuff('special', self);
+                const current = target.Storage.shuangyanRangePenalty;
+                if (current) {
+                    current.expiresRound = expiresRound;
+                } else {
+                    const penalty = { expiresRound };
+                    target.Storage.shuangyanRangePenalty = penalty;
+                    target.Limit--;
+                    const restore = () => {
+                        if (target.Storage.shuangyanRangePenalty !== penalty) return;
+                        target.Limit++;
+                        delete target.Storage.shuangyanRangePenalty;
+                    };
+                    const tag = target.addHook('速度排序前', '普攻距离降低到期', () => {
+                        if (manager.Round < penalty.expiresRound) return;
+                        restore();
+                        target.clearHook('速度排序前', tag);
+                    }, this, self, 'debuff', true, restore);
+                }
+                manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '普通攻击距离降低1，持续2回合', 1);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1308, name: '蜀中老将',
+        desc: '基础发动率30%。使距离3内我军全体攻击提高15.0至30.0点，持续2回合。',
+        level: 'C', type: 2, target: 3, target_type: 'team', limit: 3, rate: 30, study: false, armies: [1],
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const bonus = Math.round(15 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】`);
+            for (const ally of self.getTarget(range, this.target, 2)) {
+                if (changeAttributesTemporarily(ally, self, this, { atk: bonus }, 2, 'buff', true)) {
+                    record.pushActionRecord(self, ally, `的【${this.name}】使`, `攻击提高${bonus}点，持续2回合`, 1);
+                }
+            }
+            return true;
+        }
+    },
+    {
+        id: 1309, name: '谨言',
+        desc: '基础发动率30%。使距离3内最多2名其他友军受到策略攻击的伤害降低8.0%至16.0%，持续2回合。以80点谋略为基准，每额外150点谋略增加一个基础值。',
+        level: 'D', type: 2, target: 2, target_type: 'friend', limit: 3, rate: 30, study: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const allies = self.getTarget(range, this.target, 3);
+            if (!allies.length) return false;
+            const manager = self.Manger;
+            const base = Math.round(8 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
+            const reduction = clacSkillAdditionRate(base, base / 150, self.Attrs.int, keepTwoDecimal);
+            const expiresRound = manager.Round + 2;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const ally of allies) {
+                const effect = ally.addState('beInteDamageSub', reduction, 2, this, self);
+                if (!effect) continue;
+                const tag = ally.addHook('速度排序前', '策略减伤到期', () => {
+                    if (manager.Round < expiresRound) return;
+                    if (ally.getState('beInteDamageSub', this.type, true) === effect) ally.delState('beInteDamageSub', this, 1);
+                    ally.clearHook('速度排序前', tag);
+                }, this, self, 'other', false);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1310, name: '险途暗渡',
+        desc: '基础发动率45%。攻击距离4内最多2名敌军，伤害率80.0%至160.0%，并施加1回合动摇，伤害率40.0%至80.0%，同时使其士气降低5.0至10.0。',
+        level: 'A', type: 2, target: 2, target_type: 'enemy', limit: 4, rate: 45, study: false, armies: [2],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const targets = self.getTarget(range, this.target);
+            if (!targets.length) return false;
+            const manager = self.Manger;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const rate = Math.round(80 * scale * 10) / 10;
+            const shakenRate = Math.round(40 * scale * 10) / 10;
+            const moraleLoss = Math.round(5 * scale * 10) / 10;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const target of targets) {
+                if (manager.Over || self.Arms <= 0) break;
+                if (target.Arms <= 0) continue;
+                target.beHurt(self, { type: 1, rate }, this);
+                if (manager.Over || self.Arms <= 0 || target.Arms <= 0) continue;
+                target.applyContinuousDamage('动摇', self, this, shakenRate, 1, false, null, { atAction: true });
+                target.Morale = Math.max(0, keepTwoDecimal(target.Morale - moraleLoss));
+                manager.Record.pushActionRecord(self, target, `的【${this.name}】使`,
+                    `士气降低${moraleLoss}（当前${target.Morale}）`, 1);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1311, name: '黄天余音',
+        desc: '基础发动率120%。吸取距离4内1名敌军的攻击、防御、谋略和速度，持续1回合。10级时，80点谋略下各吸取26点，每额外50点谋略多吸取10点。自身获得吸取值，1名其他友军获得其120%。',
+        level: 'A', type: 2, target: 1, target_type: 'enemy', limit: 4, rate: 120, study: false, armies: [2],
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const [target] = self.getTarget(range, this.target);
+            if (!target) return false;
+            const [ally] = self.getTarget(range, 1, 3);
+            const scale = (1 + ((this.battleLevel ?? 10) - 1) / 9) / 2;
+            const amount = keepTwoDecimal((26 + (self.Attrs.int - 80) * 0.2) * scale);
+            const allyAmount = keepTwoDecimal(amount * 1.2);
+            const values = { atk: amount, def: amount, int: amount, spd: amount };
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】`);
+            reduceAttributesTemporarily(target, self, this, values, 1);
+            record.pushActionRecord(self, target, `的【${this.name}】使`, `攻、防、谋、速各降低${amount}点，持续1回合`, 1);
+            if (changeAttributesTemporarily(self, self, this, values, 1, 'buff', true)) {
+                record.pushRecord(self, `的【${this.name}】使攻、防、谋、速各提高${amount}点，持续1回合`, 1);
+            }
+            if (ally && changeAttributesTemporarily(ally, self, this,
+                { atk: allyAmount, def: allyAmount, int: allyAmount, spd: allyAmount }, 1, 'buff', true)) {
+                record.pushActionRecord(self, ally, `的【${this.name}】使`, `攻、防、谋、速各提高${allyAmount}点，持续1回合`, 1);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1307, name: '先登死士',
+        desc: '基础发动率40%。自身谋略降低30点，获得洞察，并在受到普通攻击时反击。反击伤害率87.5%至175.0%，效果持续2回合。',
+        level: 'C', type: 2, target: 1, target_type: 'self', limit: 1, rate: 40, study: false, armies: [2],
+        callskill(self, currentRate, forced = false) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const manager = self.Manger;
+            const endRound = manager.Round + 2;
+            const counterRate = Math.round(87.5 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            self.grantInsight(this, endRound - 1);
+            self.Storage.xiandengCounter = { skill: this, counterRate, endRound };
+            const clearCounter = () => { delete self.Storage.xiandengCounter; };
+            const counterTag = self.addHook('速度排序前', '反击到期', () => {
+                if (manager.Round < endRound) return;
+                clearCounter();
+                self.clearHook('速度排序前', counterTag);
+            }, this, self, 'buff', true, clearCounter);
+
+            const currentPenalty = self.Storage.xiandengIntPenalty;
+            if (currentPenalty) {
+                currentPenalty.endRound = endRound;
+            } else {
+                const penalty = { endRound };
+                self.Storage.xiandengIntPenalty = penalty;
+                self.Attrs.int = keepTwoDecimal(self.Attrs.int - 30);
+                const clearPenalty = () => {
+                    if (self.Storage.xiandengIntPenalty !== penalty) return;
+                    self.Attrs.int = keepTwoDecimal(self.Attrs.int + 30);
+                    delete self.Storage.xiandengIntPenalty;
+                };
+                const penaltyTag = self.addHook('速度排序前', '谋略降低到期', () => {
+                    if (manager.Round < penalty.endRound) return;
+                    clearPenalty();
+                    self.clearHook('速度排序前', penaltyTag);
+                }, this, self, 'debuff', true, clearPenalty);
+            }
+            manager.Record.pushRecord(self,
+                `的【${this.name}】使自身谋略降低30点，获得洞察与反击（伤害率${counterRate}%），持续2回合`, 1);
+            return true;
+        }
+    },
+    {
+        id: 1305, name: '存嗣流愿',
+        desc: '基础发动率30%至40%。以自身一定兵力为代价，使距离5内最多2名其他友军各规避下一次攻击或策略攻击。',
+        level: 'B', type: 2, target: 2, target_type: 'friend', limit: 5, rate: 40, study: false, armies: [1],
+        rateAtLevel: level => Math.round((30 + (level - 1) * 10 / 9) * 10) / 10,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const allies = self.getTarget(range, this.target, 3);
+            if (!allies.length) return false;
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】`);
+            payTroopCost(self, this);
+            for (const ally of allies) {
+                if (ally.Storage.cunsiEvasion) continue;
+                ally.Storage.cunsiEvasion = true;
+                record.pushActionRecord(self, ally, `的【${this.name}】使`, '获得1次规避', 1);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1306, name: '措手不及',
+        desc: '第4至6回合，距离4内的2名敌军每回合各以50.0%至80.0%的基础概率陷入怯战，无法普通攻击，概率受士气影响。',
+        level: 'B', type: 1, target: 2, target_type: 'enemy', limit: 4, rate: '--', study: true,
+        callskill(self) {
+            const manager = self.Manger;
+            const base = Math.round((50 + ((this.battleLevel ?? 10) - 1) * 30 / 9) * 10) / 10;
+            const targets = effectTargets(self, this.limit, this.target, 1, this);
+            manager.Record.pushRecord(self, `发动【${this.name}】，目标：${targets.map(target => target.Name).join('、')}`);
+            for (const target of targets) {
+                target.addHook('回合开始时', '逐回合怯战判定', () => {
+                    if (manager.Round < 4 || manager.Round > 6) return;
+                    const chance = self.getRealSkillRate(base);
+                    const triggered = getRandomBool(chance);
+                    manager.Record.pushRecord(target, `的【${this.name}】怯战判定（${chance}%）：${triggered ? '成功' : '失败'}`, 1);
+                    if (!triggered || (target.State.attackLimit.rounds > 0 && target.State.attackLimit.from.skill !== this)) return;
+                    const attackLimit = { rounds: 1, from: { hero: self, skill: this } };
+                    target.State.attackLimit = attackLimit;
+                    if (target.State.attackLimit !== attackLimit) return;
+                    target.StateFlag.attackLimit = false;
+                    manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入怯战1回合', 1);
+                }, this, self, 'debuff');
+            }
+        }
+    },
+    {
+        id: 1303, name: '金吾飞将',
+        desc: '基础发动率35%。先攻击距离5内一名处于混乱或暴走的敌军，再独立选择一名敌军进行攻击并使其混乱2回合。两段伤害率均为137.5%至275.0%。',
+        level: 'S', type: 2, target: 1, target_type: 'enemy', limit: 5, rate: 35, study: false, armies: [3],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const candidates = self.getTarget(range, Infinity);
+            if (!candidates.length) return false;
+            const controlled = candidates.filter(target => target.State.confusion.rounds > 0 || target.State.rage.rounds > 0);
+            const rate = Math.round(137.5 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            if (controlled.length) {
+                controlled[getRandomInt(0, controlled.length - 1)].beHurt(self, { type: 1, rate }, this);
+            }
+            if (manager.Over || self.Arms <= 0) return true;
+            const [target] = self.getTarget(range, this.target);
+            if (!target) return true;
+            target.beHurt(self, { type: 1, rate }, this);
+            if (!manager.Over && target.Arms > 0 && target.State.confusion.rounds < 2) {
+                const confusion = { rounds: 2, from: { hero: self, skill: this } };
+                target.State.confusion = confusion;
+                if (target.State.confusion === confusion) {
+                    target.StateFlag.confusion = false;
+                    manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入混乱，持续2回合', 1);
+                }
+            }
+            return true;
+        }
+    },
+    {
+        id: 1304, name: '疾风迅雷',
+        desc: '获得全程先手。第3回合起，普通攻击命中后有20.0%至40.0%的基础概率使目标混乱1回合。',
+        level: 'B', type: 1, target: 1, target_type: 'self', limit: 1, rate: '--', study: true,
+        callskill(self) {
+            if (self.blocksCommandEffect(this)) return;
+            const chance = Math.round(20 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
+            const manager = self.Manger;
+            self.State.firstAction = { rounds: Infinity, from: { hero: self, skill: this } };
+            manager.Record.pushRecord(self, `发动【${this.name}】，获得全程先手`);
+            self.addHook('造成伤害后', '普攻命中判定混乱', (_attacker, target, info, _skill, damage) => {
+                if (manager.Round < 3 || !info.isBasicAttack || info.isSplitAttack || info.isCounterattack ||
+                    damage <= 0 || target.Arms <= 0 || target.State.confusion.rounds > 0 ||
+                    !getRandomBool(self.getRealSkillRate(chance))) return;
+                const confusion = { rounds: 1, from: { hero: self, skill: this } };
+                target.State.confusion = confusion;
+                if (target.State.confusion === confusion) {
+                    target.StateFlag.confusion = false;
+                    manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入混乱，持续1回合', 1);
+                }
+            }, this, self, 'other', false);
+        }
+    },
+    {
+        id: 1301, name: '将门虎女',
+        desc: '基础发动率35%。对距离5内最多2名敌军造成100.0%至200.0%攻击伤害，并使其无法恢复兵力，持续2回合。施加后本回合内，目标每次受到攻击伤害时有80%基础概率触发一次动摇，伤害率30.0%至60.0%。',
+        level: 'B', type: 2, target: 2, target_type: 'enemy', limit: 5, rate: 35, study: false, armies: [1],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const targets = self.getTarget(range, this.target);
+            if (!targets.length) return false;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const rate = Math.round(100 * scale * 10) / 10;
+            const shakenRate = Math.round(30 * scale * 10) / 10;
+            const manager = self.Manger;
+            const round = manager.Round;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const target of targets) {
+                if (manager.Over || self.Arms <= 0) break;
+                if (target.Arms <= 0) continue;
+                target.beHurt(self, { type: 1, rate }, this);
+                if (manager.Over || self.Arms <= 0 || target.Arms <= 0) continue;
+                if (applyNoRecover(target, round + 2, self, this)) {
+                    manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '无法恢复兵力，持续2回合', 1);
+                }
+                const tag = target.addHook('实际受伤后', '受攻击触发动摇', (_damage, info) => {
+                    if (manager.Round !== round || info.type !== 1 || target.Arms <= 0 || self.Arms <= 0) return;
+                    if (getRandomBool(self.getRealSkillRate(80))) {
+                        target.beHurt(self, { type: 3, rate: shakenRate, kind: '动摇', activeTargetRedirected: true }, this);
+                    }
+                }, this, self, 'debuff');
+                const expiry = target.addHook('回合结束时', '动摇触发到期', () => {
+                    target.clearHook('实际受伤后', tag);
+                    target.clearHook('回合结束时', expiry);
+                }, this, self, 'other', false);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1302, name: '定军扬威',
+        desc: '基础发动率120%。攻击距离3内随机1至2名敌军并挑衅，伤害率60.0%至120.0%。自身受到的攻击伤害降低12.5%至25.0%，以80点防御为基准，每额外150点防御增加一个基础值。',
+        level: 'A', type: 2, target: [1, 2], target_type: 'enemy', limit: 3, rate: 120, study: false, armies: [2],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const targets = self.getTarget(range, getRandomInt(...this.target));
+            if (!targets.length) return false;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const rate = Math.round(60 * scale * 10) / 10;
+            const base = Math.round(12.5 * scale * 10) / 10;
+            const reduction = clacSkillAdditionRate(base, base / 150, self.Attrs.def, keepTwoDecimal);
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const target of targets) {
+                if (manager.Over || self.Arms <= 0) break;
+                if (target.Arms <= 0) continue;
+                target.beHurt(self, { type: 1, rate }, this);
+                if (!manager.Over && target.Arms > 0 && !target.tryQiqinDefense('控制', self)) target.applyTaunt(self, this);
+            }
+            if (!manager.Over && self.Arms > 0) self.addState('beAttackDamageSub', reduction, 0, this, self);
+            return true;
+        }
+    },
+    {
+        id: 1298, name: '天下无双',
+        desc: '前4回合，自身攻击提高22.5至45.0点，攻击距离+2，并获得洞察。受到普通攻击时反击，反击伤害率100.0%至200.0%，同时挑衅敌军全体。',
+        level: 'S', type: 4, target: 1, target_type: 'self', limit: 5, rate: '--', study: false, armies: [3],
+        callskill(self) {
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const attackBonus = Math.round(22.5 * scale * 10) / 10;
+            const counterRate = Math.round(100 * scale * 10) / 10;
+            const manager = self.Manger;
+            const enemies = self.BattleCamp === 'blue' ? manager.RedTeam.hero : manager.BlueTeam.hero;
+            const removeAttackBonus = self.applyAttributeIncrease(this, { atk: attackBonus });
+            self.Limit += 2;
+            self.grantInsight(this, 4);
+            self.Storage.tianxiaWushuangCounter = { skill: this, counterRate };
+            manager.Record.pushRecord(self, `发动【${this.name}】，前4回合攻击提高${attackBonus}点、攻击距离+2，获得洞察与反击（伤害率${counterRate}%）`);
+            const tag = self.addHook('速度排序前', this.name, () => {
+                if (manager.Round < 1) return;
+                if (manager.Round <= 4 && self.Arms > 0) {
+                    for (const enemy of enemies) {
+                        if (enemy.Arms > 0) enemy.applyTaunt(self, this);
+                    }
+                    return;
+                }
+                removeAttackBonus?.();
+                self.Limit -= 2;
+                delete self.Storage.tianxiaWushuangCounter;
+                for (const enemy of enemies) {
+                    if (enemy.State.taunt.from.hero !== self || enemy.State.taunt.from.skill !== this) continue;
+                    enemy.State.taunt = { rounds: 0, from: { hero: null, skill: 0 } };
+                    enemy.StateFlag.taunt = false;
+                }
+                self.clearHook('速度排序前', tag);
+            }, this, self, 'other', false);
+        }
+    },
+    {
+        id: 1299, name: '谋定后动',
+        desc: '开始准备主战法时，有50.0%至100.0%的概率获得洞察，持续2回合。发动主动战法后，有相同的概率使距离2内最多2名我军的攻击、防御和谋略各提高27.5至55.0点，持续2回合。',
+        level: 'B', type: 4, target: 1, target_type: 'self', limit: 2, rate: '--', study: true,
+        callskill(self) {
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const chance = Math.round(50 * scale * 10) / 10;
+            const bonus = Math.round(27.5 * scale * 10) / 10;
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            self.addHook('开始准备战法时', '准备主战法获得洞察', skill => {
+                if (skill?.type !== 2 || skill.id !== self.Skill || !getRandomBool(self.getRealSkillRate(chance))) return;
+                self.grantInsight(this, manager.Round + 1);
+                manager.Record.pushRecord(self, `的【${this.name}】使自身获得洞察，持续2回合`, 1);
+            }, this, self, 'other', false);
+            self.addHook('战法成功发动后', '主动战法提升属性', skill => {
+                if (skill?.type !== 2 || !getRandomBool(self.getRealSkillRate(chance))) return;
+                for (const ally of self.getTarget(this.limit, 2, 2)) {
+                    if (changeAttributesTemporarily(ally, self, this, { atk: bonus, def: bonus, int: bonus }, 2, 'buff', true)) {
+                        manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`,
+                            `攻击、防御和谋略各提高${bonus}点，持续2回合`, 1);
+                    }
+                }
+            }, this, self, 'other', false);
+        }
+    },
+    {
+        id: 1300, name: '决绝',
+        desc: '基础发动率35%。使距离4内1名敌军犹豫，并使其受到的策略攻击伤害提高14.0%至28.0%，持续2回合。以80点谋略为基准，每额外150点谋略增加一个基础值。',
+        level: 'C', type: 2, target: 1, target_type: 'enemy', limit: 4, rate: 35, study: false, armies: [2],
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const [target] = self.getTarget(range, this.target);
+            if (!target) return false;
+            const manager = self.Manger;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const base = Math.round(14 * scale * 10) / 10;
+            const bonus = clacSkillAdditionRate(base, base / 150, self.Attrs.int, keepTwoDecimal);
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            if (target.State.activeLimit.rounds <= 0 && !target.tryQiqinDefense('控制', self)) {
+                const activeLimit = { rounds: 2, from: { hero: self, skill: this } };
+                target.State.activeLimit = activeLimit;
+                if (target.State.activeLimit === activeLimit) {
+                    target.StateFlag.activeLimit = false;
+                    manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入犹豫，持续2回合', 1);
+                }
+            }
+            const increase = target.addState('beInteDamageAdd', bonus, 2, this, self);
+            if (increase) {
+                const expiresRound = manager.Round + 2;
+                const tag = target.addHook('速度排序前', '策略易伤到期', () => {
+                    if (manager.Round < expiresRound) return;
+                    if (target.getState('beInteDamageAdd', this.type, true) === increase) {
+                        target.delState('beInteDamageAdd', this, 1);
+                    }
+                    target.clearHook('速度排序前', tag);
+                }, this, self, 'other', false);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1297, name: '麦城追殇',
+        desc: '以自身一定兵力为代价，提高主动战法伤害25.0%至50.0%，持续1回合，并对距离3内最多2名敌军发动攻击，伤害率50.0%至100.0%。',
+        level: 'C', type: 2, target: 2, target_type: 'enemy', limit: 3, rate: 35, study: false, armies: [1],
+        causesAttackDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const targets = self.getTarget(range, this.target);
+            if (!targets.length) return false;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const rate = Math.round(50 * scale * 10) / 10;
+            const bonus = Math.round(25 * scale * 10) / 10;
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            payTroopCost(self, this);
+            const damageBonus = self.addState('activeDamageAdd', bonus, 1, this, self);
+            if (damageBonus) {
+                const tag = self.addHook('速度排序前', '主动战法增伤到期', () => {
+                    if (self.getState('activeDamageAdd', this.type, true) === damageBonus) {
+                        self.delState('activeDamageAdd', this, 1);
+                    }
+                    self.clearHook('速度排序前', tag);
+                }, this, self);
+            }
+            for (const target of targets) {
+                if (manager.Over || self.Arms <= 0) break;
+                if (target.Arms > 0) target.beHurt(self, { type: 1, rate }, this);
+            }
+            return true;
+        }
+    },
+    {
         id: 1290, name: '索敌',
         desc: '基础发动率35%。先移除距离3内最多2名敌军的可驱散增益，再对其发动攻击。伤害率为37.5%（1级）、62.5%（7级）或75.0%（10级）。',
-        level: 'D', type: 2, target: 2, target_type: 'enemy', limit: 3, rate: 35, study: false,
+        level: 'D', type: 2, target: 2, target_type: 'enemy', limit: 3, rate: 35, study: true,
         causesAttackDamage: true,
         callskill(self, currentRate, forced = false, range = this.limit) {
             if (!forced && !getRandomBool(currentRate)) return false;
@@ -542,7 +1522,7 @@ export const __SKILLS__ = [
     {
         id: 1289, name: '怯心夺志',
         desc: '普通攻击后追击原目标，使其陷入犹豫1回合。基础发动率和伤害率分别为25.0%和100.0%（1级）、28.3%和166.7%（7级）或30.0%和200.0%（10级）。',
-        level: 'A', type: 3, target: 1, target_type: 'enemy', limit: 0, rate: 30, study: false,
+        level: 'A', type: 3, target: 1, target_type: 'enemy', limit: 0, rate: 30, study: true,
         rateAtLevel: level => Math.round((25 + (level - 1) * 5 / 9) * 10) / 10,
         causesAttackDamage: true,
         callskill(self, target) {
@@ -601,7 +1581,7 @@ export const __SKILLS__ = [
     {
         id: 1286, name: '连环',
         desc: '基础发动率45%。准备1回合，先对距离4内最远的敌军单体发动策略攻击，再在有效距离内重新随机选择一名敌军发动策略攻击。7级两段基础伤害率为110.0%和165.0%，均以80点谋略为基准，每额外150点谋略增加一个基础值。',
-        level: 'B', type: 2, target: 1, target_type: 'enemy', limit: 4, rate: 45, study: false, ready: true,
+        level: 'B', type: 2, target: 1, target_type: 'enemy', limit: 4, rate: 45, study: true, ready: true,
         causesStrategyDamage: true,
         callskill(self, currentRate, forced = false, range = this.limit) {
             if (!forced && !getRandomBool(currentRate)) return false;
@@ -693,7 +1673,7 @@ export const __SKILLS__ = [
     {
         id: 1282, name: '合流',
         desc: '基础发动率40%。为自身和距离3内1名友军恢复兵力。基础恢复率为65.5%（1级）、109.2%（7级）或131.0%（10级），以80点谋略为基准，每额外150点谋略增加一个基础恢复率。',
-        level: 'B', type: 2, target: 1, target_type: 'self', limit: 3, rate: 40, study: false,
+        level: 'B', type: 2, target: 1, target_type: 'self', limit: 3, rate: 40, study: true,
         callskill(self, currentRate, forced = false, range = this.limit) {
             if (!forced && !getRandomBool(currentRate)) return false;
             const level = this.battleLevel ?? 10;
@@ -928,7 +1908,7 @@ export const __SKILLS__ = [
     {
         id: 1267, name: '远攻秘策',
         desc: '使自身攻击、谋略各提高16.7点（7级）或20.0点（10级），普通攻击距离+1，持续整场。距离3内的其他友军前3回合也获得相同效果。',
-        level: 'B', type: 1, target: 1, target_type: 'self', limit: 3, rate: '--', study: false,
+        level: 'B', type: 1, target: 1, target_type: 'self', limit: 3, rate: '--', study: true,
         callskill(self) {
             const bonus = Math.round(10 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
             const manager = self.Manger;
@@ -1418,7 +2398,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1246, name: '衣带密诏',
-        desc: '基础发动率40%。使距离2内1名友军提高攻击并休整2回合。7级基础攻击提高15.7点，基础恢复率66.7%。两项均以80点谋略为基准，每额外150点谋略增加一个基础值。',
+        desc: '基础发动率40%。使距离2内1名友军提高攻击并休整2回合。7级基础攻击提高15.7点，基础恢复率66.7%，10级分别为18.8点和80.0%。两项均以80点谋略为基准，每额外150点谋略增加一个基础值。',
         level: 'C', type: 2, target: 1, target_type: 'friend', limit: 2, rate: 40, study: false,
         callskill(self, currentRate, forced = false, range = this.limit) {
             if (!forced && !getRandomBool(currentRate)) return false;
@@ -1906,7 +2886,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1216, name: '犒劳',
-        desc: '基础发动率30%。使自身造成的策略攻击伤害提高，5级提高25.3%，持续2回合。',
+        desc: '基础发动率30%。使自身造成的策略攻击伤害提高17.5%至35.0%，持续2回合。',
         level: 'D', type: 2, target: 1, target_type: 'self', limit: 2, rate: 30, study: false,
         callskill(self, currentRate, forced = false) {
             if (!forced && !getRandomBool(currentRate)) return false;
@@ -2162,8 +3142,8 @@ export const __SKILLS__ = [
     },
     {
         id: 1205, name: '穷追猛打',
-        desc: '第4至7回合，使距离3内的2名我军每回合分别判定连击。基础概率46.1%（5级）或51.7%（7级），成功时本回合可进行两次普通攻击。',
-        level: 'B', type: 1, target: 2, target_type: 'team', limit: 3, rate: '--', study: false, armies: [1, 2, 3],
+        desc: '第4至7回合，使距离3内的2名我军每回合分别判定连击。基础概率35.0%（1级）、51.7%（7级）或60.0%（10级），成功时本回合可进行两次普通攻击。',
+        level: 'B', type: 1, target: 2, target_type: 'team', limit: 3, rate: '--', study: true, armies: [1, 2, 3],
         callskill(self) {
             const skillLevel = this.battleLevel ?? 10;
             const baseChance = Math.round((35 + (skillLevel - 1) * 25 / 9) * 10) / 10;
@@ -2186,7 +3166,7 @@ export const __SKILLS__ = [
     {
         id: 1204, name: '车悬',
         desc: '基础发动率40%。准备1回合，对距离3内的1名敌军发动一次攻击，伤害率256.4%（5级）、295.8%（7级）、355.0%（10级）。',
-        level: 'B', type: 2, target: 1, target_type: 'enemy', limit: 3, rate: 40, study: false, ready: true, armies: [3],
+        level: 'B', type: 2, target: 1, target_type: 'enemy', limit: 3, rate: 40, study: true, ready: true, armies: [3],
         causesAttackDamage: true,
         callskill(self, currentRate, forced = false, range = this.limit) {
             if (!skillSupportsArmy(this, self.BisicArm)) return false;
@@ -2217,7 +3197,7 @@ export const __SKILLS__ = [
                 const round = self.Manger.Round;
                 if (round <= 4) {
                     const ally = self.getTarget(this.limit, Infinity, 2)
-                        .filter(target => !target.blocksCommandEffect(this))
+                        .filter(target => !target.blocksCommandEffect(this, self))
                         .sort((a, b) => a.Arms - b.Arms)[0];
                     if (!ally) return;
                     const rate = clacSkillAdditionRate(recoveryBaseRate, recoveryBaseRate / 160, self.Attrs.int, keepTwoDecimal);
@@ -2226,7 +3206,7 @@ export const __SKILLS__ = [
                     return;
                 }
                 const enemy = self.getTarget(4, Infinity)
-                    .filter(target => !target.blocksCommandEffect(this))
+                    .filter(target => !target.blocksCommandEffect(this, self))
                     .sort((a, b) => a.Arms - b.Arms)[0];
                 if (!enemy) return;
                 const rate = clacSkillAdditionRate(damageBaseRate, damageBaseRate / 200, self.Attrs.int, keepTwoDecimal);
@@ -3442,7 +4422,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1151, name: '强弓连射',
-        desc: '基础发动率25%。对距离4内的1名敌军攻击2次，5级每次伤害率65.0%。随后以44.4%概率对同一目标追加最多2次攻击，每次伤害率50.6%。',
+        desc: '基础发动率25%。对距离4内的1名敌军攻击2次，每次伤害率45.0%至90.0%。随后以40.0%至50.0%概率对同一目标追加最多2次攻击，每次伤害率35.0%至70.0%。',
         level: 'B', type: 2, target: 1, target_type: 'enemy', limit: 4, rate: 25, study: false, armies: [1],
         causesAttackDamage: true,
         callskill(self, currentRate, forced = false, range = this.limit) {
@@ -3487,10 +4467,11 @@ export const __SKILLS__ = [
     },
     {
         id: 1149, name: '空城',
-        desc: '战斗开始后的前2回合，每次受到伤害时先独立判定规避，成功则免疫该次伤害。基础规避概率53.3%（5级）或60.0%（7级）。',
-        level: 'B', type: 1, target: 1, target_type: 'self', limit: 1, rate: '--', study: false,
+        desc: '战斗开始后的前2回合，每次受到伤害时先独立判定规避，成功则免疫该次伤害。基础规避概率40.0%（1级）、60.0%（7级）或70.0%（10级）。',
+        level: 'B', type: 1, target: 1, target_type: 'self', limit: 1, rate: '--', study: true,
         callskill(self) {
             const skillLevel = this.battleLevel ?? 10;
+            if (self.blocksCommandEffect(this)) return;
             const chance = Math.round((40 + (skillLevel - 1) * 30 / 9) * 10) / 10;
             self.Storage.kongchengEvasionChance = chance;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），前2回合每次受到伤害时有${chance.toFixed(1)}%概率规避`);
@@ -3887,7 +4868,7 @@ export const __SKILLS__ = [
             self.Storage.dangdiZhijueReduction = { name: this.name, value: -reduction, hero: self };
             record.pushRecord(self, `发动【${this.name}】，受到的伤害降低${reduction}%`);
             self.addHook('实际受伤后', this.name, (_damage, _info, attacker) => {
-                if (!attacker || attacker === self || attacker.Arms <= 0 || attacker.blocksCommandEffect(this)) return;
+                if (!attacker || attacker === self || attacker.Arms <= 0 || attacker.blocksCommandEffect(this, self)) return;
                 const value = keepTwoDecimal((8 + 0.025 * (self.Attrs.def - 80)) * scale / 2);
                 const effects = attacker.Storage.dangdiZhijueVulnerability ??= new Map();
                 const total = keepTwoDecimal((effects.get(self)?.value ?? 0) + value);
@@ -3941,7 +4922,7 @@ export const __SKILLS__ = [
                 for (const enemy of enemies) {
                     if (manager.Over || self.Arms <= 0) break;
                     if (enemy.Arms <= 0 || !(enemy.State.confusion.rounds > 0 || enemy.isRage())) continue;
-                    if (enemy.blocksCommandEffect(this)) continue;
+                    if (enemy.blocksCommandEffect(this, self)) continue;
                     manager.Record.pushActionRecord(self, enemy, `的【${this.name}】对`, '发动策略攻击', 1);
                     enemy.beHurt(self, { type: 2, rate }, this);
                 }
@@ -4038,17 +5019,20 @@ export const __SKILLS__ = [
     },
     {
         id: 1122, name: '夔吼象踏',
-        desc: '战斗中自身进入分兵状态（伤害率60%），每回合对距离4内的敌军单体发动一次策略攻击（伤害率70.2%，受谋略影响）。',
+        desc: '战斗中自身进入分兵状态（伤害率30.0%至60.0%），每回合对距离4内的敌军单体发动一次策略攻击（基础伤害率35.1%至70.2%，受谋略影响）。',
         level: 'S', type: 4, target: 1, target_type: 'self', limit: 4, rate: '--', study: false, armies: [3],
         callskill(self) {
             const { Manger: manager } = self;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
-            self.applySplitAttack(60, Infinity, this, self);
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const splitRate = Math.round(300 * scale) / 10;
+            const strategyRate = Math.round(351 * scale) / 10;
+            self.applySplitAttack(splitRate, Infinity, this, self);
             self.addHook('行动时', this.name, () => {
                 if (manager.Round < 1 || self.Arms <= 0) return;
                 const [target] = self.getTarget(this.limit, 1);
                 if (!target) return;
-                const rate = 70.2 + 0.69 * (self.Attrs.int - 80);
+                const rate = strategyRate + 0.69 * (self.Attrs.int - 80);
                 manager.Record.pushActionRecord(self, target, `的【${this.name}】对`, '发动策略攻击', 1);
                 target.beHurt(self, { type: 2, rate }, this);
             }, this, self);
@@ -4056,13 +5040,15 @@ export const __SKILLS__ = [
     },
     {
         id: 1121, name: '道行险阻',
-        desc: '使距离4内的敌军单体防御降低50（受攻击影响）、谋略降低50（受谋略影响），持续1回合。目标下次行动前，先对其发动策略攻击（伤害率150%，受谋略影响），再发动一次攻击（伤害率150%）。',
+        desc: '使距离4内的敌军单体防御降低25至50点（受攻击影响）、谋略降低25至50点（受谋略影响），持续1回合。目标下次行动前，先对其发动策略攻击（基础伤害率75.0%至150.0%，受谋略影响），再发动一次攻击（伤害率75.0%至150.0%）。',
         level: 'A', type: 2, target: 1, target_type: 'enemy', limit: 4, rate: 40, study: true,
-        callskill(self, currentRate) {
-            if (!getRandomBool(currentRate)) return false;
+        causesAttackDamage: true,
+        causesStrategyDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
             const { Manger: manager } = self;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
-            const [target] = self.getTarget(this.limit, this.target);
+            const [target] = self.getTarget(range, this.target);
             if (!target) return true;
 
             const current = target.Storage.daoxing;
@@ -4072,9 +5058,12 @@ export const __SKILLS__ = [
             }
             current?.remove();
             target.tryChengyuDebuff('special', self);
-            const defenseDown = keepTwoDecimal(50 + 0.30 * (self.Attrs.atk - 80));
-            const intelligenceDown = keepTwoDecimal(50 + 0.30 * (self.Attrs.int - 80));
-            const damageRate = 150 + 1.575 * (self.Attrs.int - 80);
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const baseReduction = Math.round(25 * scale * 10) / 10;
+            const attackRate = Math.round(75 * scale * 10) / 10;
+            const defenseDown = keepTwoDecimal(baseReduction + 0.30 * (self.Attrs.atk - 80));
+            const intelligenceDown = keepTwoDecimal(baseReduction + 0.30 * (self.Attrs.int - 80));
+            const damageRate = attackRate + 1.575 * (self.Attrs.int - 80);
             target.Attrs.def = keepTwoDecimal(target.Attrs.def - defenseDown);
             target.Attrs.int = keepTwoDecimal(target.Attrs.int - intelligenceDown);
             manager.Record.pushActionRecord(self, target, `的【${this.name}】使`,
@@ -4090,7 +5079,7 @@ export const __SKILLS__ = [
                 effect.triggered = true;
                 manager.Record.pushRecord(self, `的【${this.name}】在${target.Name}行动前结算`, 1);
                 target.beHurt(self, { type: 2, rate: damageRate }, this);
-                if (!manager.Over && target.Arms > 0) target.beHurt(self, { type: 1, rate: 150 }, this);
+                if (!manager.Over && target.Arms > 0) target.beHurt(self, { type: 1, rate: attackRate }, this);
             }, this, self, 'debuff', true, remove);
 
             function remove() {
@@ -4278,17 +5267,20 @@ export const __SKILLS__ = [
     },
     {
         id: 1114, name: '巾帼战阵',
-        desc: '使自身造成的攻击伤害提高40%，并对距离4内的2名敌军发动一次攻击（伤害率120%）。自身无法进行普通攻击。',
+        desc: '使自身造成的攻击伤害提高20.0%至40.0%，并对距离4内的2名敌军发动一次攻击（伤害率60.0%至120.0%）。自身无法进行普通攻击。',
         level: 'S', type: 2, target: 2, target_type: 'enemy', limit: 4, rate: 120, study: false,
         preventsBasicAttack: true,
         callskill(self, currentRate) {
             if (!getRandomBool(currentRate)) return false;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
             // 下次行动开始时由常规增伤状态结算移除，可再次发动后重新获得。
-            self.addState('attackDamageAdd', 40, 0, this, self);
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const bonus = Math.round(20 * scale * 10) / 10;
+            const rate = Math.round(60 * scale * 10) / 10;
+            self.addState('attackDamageAdd', bonus, 0, this, self);
             for (const enemy of self.getTarget(this.limit, this.target)) {
                 if (self.Manger.Over || self.Arms <= 0) break;
-                if (enemy.Arms > 0) enemy.beHurt(self, { type: 1, rate: 120 }, this);
+                if (enemy.Arms > 0) enemy.beHurt(self, { type: 1, rate }, this);
             }
             return true;
         }
@@ -4388,7 +5380,7 @@ export const __SKILLS__ = [
                     ally.Storage.danqiEvasion = true;
                     manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`, `获得1次规避（第${triggers}/7次触发）`, 1);
                 }
-                if (enemy.blocksCommandEffect(this)) return;
+                if (enemy.blocksCommandEffect(this, self)) return;
                 const value = 25 + (self.Attrs.def - 80) * 0.125;
                 const reduction = { round: manager.Round, value, source: self };
                 enemy.tryChengyuDebuff('special', self);
@@ -4549,13 +5541,14 @@ export const __SKILLS__ = [
     {
         id: 1097, name: '樊渊泅囚',
         ready: true,
-        desc: '1回合准备，对敌军全体发动一次猛攻（伤害率190.0%），并使其陷入犹豫状态，持续1回合',
+        desc: '1回合准备，对敌军全体发动一次猛攻（伤害率95.0%至190.0%），并使其陷入犹豫状态，持续1回合',
         level: 'S', type: 2, target: 3, target_type: 'enemy', limit: 5, rate: 40, study: false,
         callskill: function (self, currentRate) {
             if (!getRandomBool(currentRate)) return false;
+            const rate = Math.round(950 * (1 + ((this.battleLevel ?? 10) - 1) / 9)) / 10;
             return self.addReadySkill(this, 1, () => {
                 for (const target of self.getTarget(this.limit, 3)) {
-                    target.beHurt(self, { type: 1, rate: 190 }, this);
+                    target.beHurt(self, { type: 1, rate }, this);
                     if (target.Arms <= 0) continue;
                     if (target.State.activeLimit.rounds > 0) {
                         self.Manger.Record.pushRecord(target, '已存在犹豫效果', 1);
@@ -4640,7 +5633,7 @@ export const __SKILLS__ = [
         callskill: function (self) {
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
             const allies = commandRecipients(self.BattleCamp === 'blue' ? self.Manger.BlueTeam.hero : self.Manger.RedTeam.hero, this);
-            const enemies = commandRecipients(self.BattleCamp === 'blue' ? self.Manger.RedTeam.hero : self.Manger.BlueTeam.hero, this);
+            const enemies = commandRecipients(self.BattleCamp === 'blue' ? self.Manger.RedTeam.hero : self.Manger.BlueTeam.hero, this, self);
             for (const ally of allies) ally.Storage.chengyuDefense = { source: self, skill: this };
             for (const enemy of enemies) enemy.Storage.chengyuOffense = { source: self, skill: this };
         }
@@ -4760,15 +5753,16 @@ export const __SKILLS__ = [
     },
     {
         id: 1086, name: "奇佐鬼谋",
-        desc: "使自身和友军单体谋略属性提高22.0%，并使敌军群体随机陷入混乱、暴走、怯战、犹豫状态中的1种，持续2回合",
+        desc: "使自身和友军单体谋略属性提高11.0%至22.0%，并使敌军群体随机陷入混乱、暴走、怯战、犹豫状态中的1种，持续2回合",
         level: "S", type: 2, target: 2, target_type: "enemy", limit: 5, rate: 35, study: false,
         callskill: function (self, currentRate) {
             if (!getRandomBool(currentRate)) return false;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
-            const allies = [self, ...self.getTarget(5, 1, 3)];
+            const allies = [self, ...self.getTarget(this.limit, 1, 3)];
+            const rate = Math.round(110 * (1 + ((this.battleLevel ?? 10) - 1) / 9)) / 1000;
             for (const ally of allies) {
                 const existingBonus = ally.Storage.attributeIncreases?.get(`${this.type}:int`)?.value ?? 0;
-                const bonus = keepTwoDecimal((ally.Attrs.int - existingBonus) * 0.22);
+                const bonus = keepTwoDecimal((ally.Attrs.int - existingBonus) * rate);
                 const restore = ally.applyAttributeIncrease(this, { int: bonus }, { refresh: true });
                 if (!restore) continue;
                 const expiresRound = self.Manger.Round + 1;
@@ -4919,7 +5913,7 @@ export const __SKILLS__ = [
             }
             for (const ally of recipients) {
                 ally.addHook('普通攻击后', '计险远近普攻叠层', target => {
-                    if (!target || target.Arms <= 0 || target.blocksCommandEffect(this)) return;
+                    if (!target || target.Arms <= 0 || target.blocksCommandEffect(this, self)) return;
                     const round = self.Manger.Round;
                     const previous = target.Storage.jixianVulnerability;
                     target.Storage.jixianVulnerability = { round, stacks: (previous?.round === round ? previous.stacks : 0) + 1 };
@@ -4961,7 +5955,7 @@ export const __SKILLS__ = [
             const baseRate = 45 + ((this.battleLevel ?? 10) - 1) * 5;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】，目标：${targets.map(target => target.Name).join('、')}`);
             for (const target of targets) {
-                if (target.blocksCommandEffect(this)) continue;
+                if (target.blocksCommandEffect(this, self)) continue;
                 target.addHook('回合开始时', '战必断金逐回合怯战', () => {
                     const round = self.Manger.Round;
                     if (round < 1 || round > 3 || target.Arms <= 0) return;
@@ -5242,36 +6236,14 @@ export const __SKILLS__ = [
     },
 
     {
-        id: 1003,
-        name: "血溅黄沙",
-        desc: "以无法发动主动战法为代价，使自身进行攻击时的伤害提高120.0%",
-        level: "S",
-        type: 4,
-        target: 1,
-        target_type: "self",
-        limit: 0,
-        rate: "--",
-        study: false,
-        callskill: function (self) {
-            let manger = self.Manger;
-            if (manger.Round == "-1") {
-                self.Manger.Record.pushRecord(self, `的战法【${this.name}】生效`);
-                // 使自身无法发动主动战法 持续到战斗结束
-                self.State.activeLimit.rounds = -1
-                self.State.activeLimit.from = {
-                    hero: self,
-                    skill: this
-                }
-                self.Manger.Record.pushRecord(self, '的无法发动主动战法效果已施加', 1);
-                // 增加攻击伤害120%
-                self.State.attackDamageAdd.passive = {
-                    value: 120,
-                    rounds: -1,
-                    from: this,
-                    hero: self
-                }
-                self.Manger.Record.pushRecord(self, '造成的攻击伤害提高120%', 1);
-            }
+        id: 1003, name: '血溅黄沙',
+        desc: '自身无法发动主动战法，造成的攻击伤害提高60.0%至120.0%，持续整场战斗。',
+        level: 'S', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false, armies: [3],
+        preventsActiveSkills: true,
+        callskill(self) {
+            const bonus = Math.round(600 * (1 + ((this.battleLevel ?? 10) - 1) / 9)) / 10;
+            self.Manger.Record.pushRecord(self, `的【${this.name}】生效，本场战斗无法发动主动战法`);
+            self.addState('attackDamageAdd', bonus, -1, this, self);
         }
     },
 
@@ -5355,35 +6327,27 @@ export const __SKILLS__ = [
     },
 
     {
-        id: 1006,
-        name: "钝兵挫锐",
-        desc: "普通攻击后，对攻击目标再次发动猛攻(伤害率200.0%)，并使其无法进行普通攻击，持续1回合",
-        level: "A",
-        type: 3,
-        target: 1,
-        target_type: "enemy",
-        limit: 0,
-        rate: 30,
-        study: true,
-        callskill: function (self, target) {
-            self.Manger.Record.pushRecord(self, '的攻击发动【钝兵挫锐】');
-            target.beHurt(self, {
-                type: 2,
-                rate: 200,
-            });
-
-            if (!target.isAttackLimit()) {
-                target.State.attackLimit = {
-                    rounds: 1,
-                    from: {
-                        hero: self,
-                        skill: this
-                    }
-                }
-                self.Manger.Record.pushActionRecord(self, target, '的【钝兵挫锐】使', '陷入怯战1回合', 1);
-            } else {
-                self.Manger.Record.pushRecord(target, '已存在怯战效果', 1);
+        id: 1006, name: '钝兵挫锐',
+        desc: '普通攻击后追击原目标（攻击伤害率100.0%至200.0%），并施加1回合怯战。基础发动率25.0%至30.0%。',
+        level: 'A', type: 3, target: 1, target_type: 'enemy', limit: 0, rate: 30, study: true,
+        rateAtLevel: level => Math.round((25 + (level - 1) * 5 / 9) * 10) / 10,
+        causesAttackDamage: true,
+        callskill(self, target) {
+            if (self.Manger.Over || self.Arms <= 0 || !target || target.Arms <= 0) return;
+            const rate = Math.round(1000 * (1 + ((this.battleLevel ?? 10) - 1) / 9)) / 10;
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `的攻击发动【${this.name}】`);
+            target.beHurt(self, { type: 1, rate }, this);
+            if (manager.Over || target.Arms <= 0) return;
+            if (target.isAttackLimit()) {
+                manager.Record.pushRecord(target, '已存在怯战效果', 1);
+                return;
             }
+            const attackLimit = { rounds: 1, from: { hero: self, skill: this } };
+            target.State.attackLimit = attackLimit;
+            if (target.State.attackLimit !== attackLimit) return;
+            target.StateFlag.attackLimit = false;
+            manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入怯战1回合', 1);
         }
     },
 
@@ -5592,7 +6556,7 @@ export const __SKILLS__ = [
                         }
                     });
                     // 速度最快友军执行效果 暂时没考虑暴走
-                    if (spdhero && !spdhero.blocksCommandEffect(this)) {
+                    if (spdhero && !spdhero.blocksCommandEffect(this, self)) {
                         self.Manger.Record.pushActionRecord(spdhero, self, '执行来自', '的【奇兵拒北】效果');
                         targets.forEach(e => {
                             if ((e.Posname == '大营' || e.Posname == '中军') && e.Arms > 0) {
@@ -5722,53 +6686,49 @@ export const __SKILLS__ = [
     },
 
     {
-        id: 1013,
-        name: "始计",
-        desc: "战斗前4回合，在自身行动前，使我军大营下一次攻击或策略攻击时的伤害提高20.0%（受谋略属性影响），敌方兵力最多单体下一次攻击或策略攻击时的伤害降低30.0%（受谋略属性影响），并在自身受到攻击或策略攻击伤害后，于本回合内进入洞察状态，免疫混乱、犹豫、怯战、暴走和挑衅效果",
-        level: "S",
-        type: 1,
-        target: 1,
-        target_type: "self",
-        limit: 0,
-        rate: "--",
-        study: true,
-        callskill: function (self) {
-            let manger = self.Manger;
-            if (manger.Round == 0) {
-                self.Manger.Record.pushRecord(self, '发动【始计】');
-                let addRate = clacSkillAdditionRate(20, 0.15, self.Attrs.int);
-                let subRate = clacSkillAdditionRate(30, 0.25, self.Attrs.int);
+        id: 1013, name: '始计',
+        desc: '前4回合，自身行动前使我军大营下一次伤害提高10.0%至20.0%，使敌军兵力最多的单体下一次伤害降低15.0%至30.0%，均受谋略影响。自身受到攻击或策略攻击伤害后获得本回合洞察。',
+        level: 'S', type: 1, target: 1, target_type: 'self', limit: 5, rate: '--', study: true,
+        callskill(self) {
+            if (self.blocksCommandEffect(this)) return;
+            const manager = self.Manger;
+            const allies = self.BattleCamp === 'blue' ? manager.BlueTeam.hero : manager.RedTeam.hero;
+            const enemies = self.BattleCamp === 'blue' ? manager.RedTeam.hero : manager.BlueTeam.hero;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const bonus = clacSkillAdditionRate(10 * scale, 0.15, self.Attrs.int);
+            const penalty = clacSkillAdditionRate(15 * scale, 0.25, self.Attrs.int);
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
 
-                let stateName = self.getStateName("attackDamageAdd");
-                let stateName2 = self.getStateName("inteDamageAdd");
-
-                let delAddRate = (attacker) => {
-                    let obj = attacker.getState("attackDamageAdd", this.type, true);
-                    if (obj.from == this && obj.hero == self) {
-                        attacker.delState("attackDamageAdd", this, true);
-                        attacker.delState("inteDamageAdd", this, true);
-                        // self.Manger.Record.pushActionRecord(attacker, self, `来自`, `【${this.name}】的${stateName}效果消失了`, 1);
-                        // self.Manger.Record.pushActionRecord(attacker, self, `来自`, `【${this.name}】的${stateName2}效果消失了`, 1);
+            const applyNextDamageModifier = (target, amount, stateNames) => {
+                if (!target || target.Arms <= 0 || target.blocksCommandEffect(this, self)) return;
+                const effects = stateNames.map(name => {
+                    const current = target.getState(name, this.type, true);
+                    const effect = current?.from === this && current.hero === self
+                        ? current : target.addState(name, amount, 1, this, self, false, 2);
+                    return [name, effect];
+                });
+                if (!effects.some(([, effect]) => effect)) return;
+                const tag = target.addHook('造成伤害后', stateNames[0], (_attacker, _defender, info) => {
+                    if (![1, 2, 3, 4].includes(info.type)) return;
+                    for (const [name, effect] of effects) {
+                        if (effect && target.getState(name, this.type, true) === effect) target.delState(name, this, 1);
                     }
-                    attacker.clearHook("攻击后", makeSkillTag(self, this, "攻击后移除增伤"));
-                }
+                    target.clearHook('造成伤害后', tag);
+                }, this, self, 'other', false);
+            };
 
-                let subskill = () => {
-                    if (manger.Round > 4) return;
-                    self.Manger.SortSpdHeros.forEach(e => {
-                        //TODO 考虑暴走
-                        if (e.BattleCamp == self.BattleCamp && e.Posname == '大营') {
-                            let ret = e.addState("attackDamageAdd", addRate, 1, this, self, false, 2);
-                            let ret2 = e.addState("inteDamageAdd", addRate, 1, this, self, false, 2);
-                            // if (ret) self.Manger.Record.pushActionRecord(self, e, `【${this.name}】使`, `造成的${stateName}${ret.value}%`);
-                            // if (ret2) self.Manger.Record.pushActionRecord(self, e, `【${this.name}】使`, `造成的${stateName2}${ret2.value}%`);
-                            e.addHook("攻击后", "攻击后移除增伤", delAddRate, this, self, "other");
-                        }
-                    })
-                }
-                self.addHook("行动前", "行动前添加攻击伤害增加", subskill, this, self);
-                //TODO 敌方最高兵力施加造成伤害降低 & 自身受到攻击后洞察
-            }
+            self.addHook('行动前', '始计施加增减伤', () => {
+                if (manager.Round > 4) return;
+                const camp = allies.find(ally => ally.Posname === '大营');
+                const strongestEnemy = enemies.reduce((best, enemy) => enemy.Arms > (best?.Arms ?? 0) ? enemy : best, null);
+                applyNextDamageModifier(camp, bonus, ['attackDamageAdd', 'inteDamageAdd']);
+                applyNextDamageModifier(strongestEnemy, penalty, ['attackDamageSub', 'inteDamageSub']);
+            }, this, self, 'other', false);
+            self.addHook('实际受伤后', '始计受伤洞察', (_damage, info) => {
+                if (manager.Round > 4 || self.Arms <= 0 || ![1, 2].includes(info.type)) return;
+                self.grantInsight(this, manager.Round);
+                manager.Record.pushRecord(self, `的【${this.name}】使自身进入洞察，持续本回合`, 1);
+            }, this, self, 'other', false);
         }
     },
 
@@ -5875,9 +6835,10 @@ export const __SKILLS__ = [
             } else {
                 team = commandRecipients(self.Manger.BlueTeam.hero, this);
             }
-            let revocerRate = 80;
+            const levelScale = (1 + ((this.battleLevel ?? 10) - 1) / 9) / 2;
+            const revocerRate = 80 * levelScale;
             let revocerRateAdd = 0.75;
-            let damageSubRate = 20.4;
+            const damageSubRate = 20.4 * levelScale;
             let damageSubRateAdd = 0.13;
             let recover = calcRecover(self, revocerRate, revocerRateAdd, 1, self.Attrs.int);
             let damageReduction = clacSkillAdditionRate(damageSubRate, damageSubRateAdd, self.Attrs.int);
@@ -5885,7 +6846,7 @@ export const __SKILLS__ = [
 
             team.forEach(e => {
                 let subskill = () => {
-                    if (getRandomBool(self.getRealSkillRate(50))) {
+                    if (self.Manger.Round <= 3 && getRandomBool(self.getRealSkillRate(50))) {
                         e.revocer(recover, self, '金匮要略');
                     }
                 }
@@ -5931,7 +6892,7 @@ export const __SKILLS__ = [
     {
         id: 1018,
         name: "大赏三军",
-        desc: "战斗开始后前3回合，使我军群体进行攻击和策略攻击时的伤害提高30.0%（受谋略属性影响）",
+        desc: "战斗开始后前3回合，使我军群体进行攻击和策略攻击时的伤害提高15.0%至30.0%（受谋略属性影响）",
         level: "S",
         type: 1,
         target: 2,
@@ -5941,7 +6902,7 @@ export const __SKILLS__ = [
         study: true,
         callskill: function (self) {
             self.Manger.Record.pushRecord(self, '发动【大赏三军】')
-            let damageAddRate = 30;
+            const damageAddRate = 15 * (1 + ((this.battleLevel ?? 10) - 1) / 9);
             let damageAddRateAdd = 0.15;
 
             let team = effectTargets(self, 3, 2, 2, this);
@@ -5992,8 +6953,8 @@ export const __SKILLS__ = [
         study: true,
         callskill: function (self) {
             self.Manger.Record.pushRecord(self, '发动【避其锋芒】')
-            let damageSubRate = 30;
-            let damageSubRateAdd = 0.15;
+            const damageSubRate = 15 * (1 + ((this.battleLevel ?? 10) - 1) / 9);
+            const damageSubRateAdd = 0.15;
 
             let team = effectTargets(self, 3, 2, 2, this);
 
@@ -6086,7 +7047,7 @@ export const __SKILLS__ = [
             const reductionRate = (3 + ((this.battleLevel ?? 10) - 1) * 3 / 9) / 100;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             const enemies = self.BattleCamp === 'blue' ? manager.RedTeam.hero : manager.BlueTeam.hero;
-            for (const enemy of commandRecipients(enemies.filter(hero => hero.Arms > 0), this)) {
+            for (const enemy of commandRecipients(enemies.filter(hero => hero.Arms > 0), this, self)) {
                 let perRound;
                 let lastRound = 0;
                 enemy.addHook('速度排序前', '明其虚实逐回合降谋略', () => {
@@ -6132,12 +7093,15 @@ export const __SKILLS__ = [
     {
         id: 1068,
         name: "不动如山",
-        desc: "战斗中，行动时移除自身所有有害效果，同时防御属性提高100，谋略属性提高25",
+        desc: "战斗中，行动时移除自身所有有害效果，同时防御属性提高50至100点，谋略属性提高12.5至25点",
         level: "A", type: 4, target: 1, target_type: "self", limit: 1, rate: "--", study: false,
         callskill: function (self) {
-            self.applyAttributeIncrease(this, { def: 100 });
-            self.applyAttributeIncrease(this, { int: 25 }, { origin: true });
-            self.Manger.Record.pushRecord(self, `发动【${this.name}】，防御提高100，谋略提高25`);
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const defense = Math.round(50 * scale * 10) / 10;
+            const intelligence = Math.round(12.5 * scale * 10) / 10;
+            self.applyAttributeIncrease(this, { def: defense });
+            self.applyAttributeIncrease(this, { int: intelligence }, { origin: true });
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】，防御提高${defense}，谋略提高${intelligence}`);
             self.Storage.budongrushan = this;
         }
     },
@@ -6204,7 +7168,7 @@ export const __SKILLS__ = [
             for (const ally of allies) {
                 ally.addHook('造成伤害后', '心战为上伤害效果', (attacker, target, info, sourceSkill, damage) => {
                     if (attacker !== ally || !damage || attacker.BattleCamp === target.BattleCamp) return;
-                    if (moraleTriggers < 9 && !target.blocksCommandEffect(this)) {
+                    if (moraleTriggers < 9 && !target.blocksCommandEffect(this, self)) {
                         moraleTriggers++;
                         target.Morale = Math.max(0, target.Morale - 5);
                         self.Manger.Record.pushActionRecord(attacker, target, `受【${this.name}】影响，使`, `士气降低5点（${moraleTriggers}/9，当前${target.Morale}）`, 1);
@@ -6252,7 +7216,7 @@ export const __SKILLS__ = [
             let scheduledRound = null;
             let effectRound = null;
             for (const enemy of enemies) {
-                if (enemy.CommandImmune) continue;
+                if (enemy.blocksCommandEffect(this, self)) continue;
                 enemy.addHook('造成伤害后', '正始之变累计伤害', (attacker, target, info, sourceSkill, damage) => {
                     if (scheduledRound !== null || !damage) return;
                     if (++hits >= 15) {
@@ -6583,7 +7547,7 @@ export const __SKILLS__ = [
     {
         id: 1028, //ID
         name: "魏武之世", //名称
-        desc: "在本场战斗中，使敌军全体攻击属性、防御属性、谋略属性、速度属性下降15.0%（受谋略属性影响），并使我军全体攻击距离+1", //描述
+        desc: "在本场战斗中，使敌军全体攻击属性、防御属性、谋略属性、速度属性下降7.5%至15.0%（受谋略属性影响），并使我军全体攻击距离+1", //描述
         level: "S", //战法级别
         type: 1, //战法类型 1=指挥 2=主动 3=追击 4=被动
         target: 3, //目标数量
@@ -6593,9 +7557,10 @@ export const __SKILLS__ = [
         study: false, //战法是否可学习
         callskill: function (self) {
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
-            let enemy = commandRecipients(self.BattleCamp == "blue" ? self.Manger.RedTeam.hero : self.Manger.BlueTeam.hero, this);
+            let enemy = commandRecipients(self.BattleCamp == "blue" ? self.Manger.RedTeam.hero : self.Manger.BlueTeam.hero, this, self);
             let friendly = commandRecipients(self.BattleCamp == "blue" ? self.Manger.BlueTeam.hero : self.Manger.RedTeam.hero, this);
-            let subrate = clacSkillAdditionRate(15, 0.045, self.Attrs.int);
+            const base = 7.5 * (1 + ((this.battleLevel ?? 10) - 1) / 9);
+            const subrate = clacSkillAdditionRate(base, 0.045, self.Attrs.int, keepTwoDecimal);
             const attrNames = { atk: '攻击', def: '防御', int: '谋略', spd: '速度' };
 
             enemy.forEach(e => {
@@ -6685,7 +7650,7 @@ export const __SKILLS__ = [
         study: false, //战法是否可学习
         callskill: function (self) {
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
-            let enemy = commandRecipients(self.BattleCamp == "blue" ? self.Manger.RedTeam.hero : self.Manger.BlueTeam.hero, this);
+            let enemy = commandRecipients(self.BattleCamp == "blue" ? self.Manger.RedTeam.hero : self.Manger.BlueTeam.hero, this, self);
             let value = clacSkillAdditionRate(140, 0.8, self.Attrs.int);
             self.Storage[this.id] = {
                 hero: {}
@@ -6767,7 +7732,7 @@ export const __SKILLS__ = [
     {
         id: 1032,
         name: "深谋远虑",
-        desc: "使自身进行策略攻击的伤害提高11.0%，此效果每回合开始时额外叠加一次，持续直到战斗结束",
+        desc: "使自身进行策略攻击的伤害提高5.5%至11.0%，每回合开始时额外叠加一次，持续至战斗结束。",
         level: "A",
         type: 4,
         target: 1,
@@ -6776,7 +7741,7 @@ export const __SKILLS__ = [
         rate: "--",
         study: true,
         callskill: function (self) {
-            let value = 11;
+            const value = Math.round(5.5 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
             if (self.Manger.Round == "-1") {
                 self.Manger.Record.pushRecord(self, `的战法【${this.name}】生效`);
                 self.addState("inteDamageAdd", value, -1, this, self, true)
@@ -6817,7 +7782,7 @@ export const __SKILLS__ = [
         name: "妖术",
         ready: true,
         desc: "1回合准备，使敌军群体（随机2目标）陷入暴走，普通攻击及攻击战法无差别选择目标，持续2次实际行动。",
-        level: "A",
+        level: "S",
         type: 2,
         target: 2,
         target_type: "enemy",
@@ -6887,11 +7852,12 @@ export const __SKILLS__ = [
     {
         id: 1037,
         name: "虎豹督军",
-        desc: "战斗开始后首回合，使我军群体（2～3人）进行攻击的伤害提高50.0%（以80攻击属性为基准，每高1点攻击提高0.2个百分点），此效果每回合降低首回合增伤的1/8",
-        level: "S", type: 1, target: [2, 3], target_type: "team", limit: 3, rate: "--", study: false,
+        desc: "首回合使距离3内的2至3名我军造成的攻击伤害提高25.0%至50.0%（以80点攻击为基准，每额外1点攻击提高0.2个百分点），以后每回合降低首回合增伤的1/8。",
+        level: "A", type: 1, target: [2, 3], target_type: "team", limit: 3, rate: "--", study: false, armies: [3],
         callskill: function (self) {
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
-            const firstRoundBonus = keepTwoDecimal(50 + (self.Attrs.atk - 80) * 0.2);
+            const base = Math.round(25 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
+            const firstRoundBonus = keepTwoDecimal(base + (self.Attrs.atk - 80) * 0.2);
             const targetCount = getRandomInt(2, 3);
             effectTargets(self, this.limit, targetCount, 2, this).forEach(target => {
                 const state = target.addState('attackDamageAdd', firstRoundBonus, -1, this, self);
@@ -7169,7 +8135,7 @@ export const __SKILLS__ = [
                 if (index < 0) return;
                 const ratio = (15 + 5 * (self.Manger.Round - 1)) / 100 * scale;
                 for (const neighbor of [enemies[index - 1], enemies[index + 1]]) {
-                    if (!neighbor || neighbor.Arms <= 0 || self.Manger.Over || neighbor.blocksCommandEffect(this)) continue;
+                    if (!neighbor || neighbor.Arms <= 0 || self.Manger.Over || neighbor.blocksCommandEffect(this, self)) continue;
                     const sourceName = sourceSkill?.name || '策略伤害';
                     const sourceText = attacker === self
                         ? `【${sourceName}】`
@@ -7198,7 +8164,7 @@ export const __SKILLS__ = [
                     if (ally) ally.revocer(calcRecover(self, 150, 1.472, 2), self, this.name);
                 }, this, self);
                 const reduceDamage = getRandomBool(50);
-                if (target.blocksCommandEffect(this)) return;
+                if (target.blocksCommandEffect(this, self)) return;
                 self.Manger.Record.pushActionRecord(self, target, `的【${this.name}】使`, '本回合陷入负面状态');
                 if (reduceDamage) {
                     // 战法施加-9999%；伤害计算会把最终增伤乘子钳制到0.1。
