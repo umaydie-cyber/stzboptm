@@ -2381,7 +2381,7 @@ export const __SKILLS__ = [
         }
     },
     {
-        id: 1247, name: '重整旗鼓',
+        id: 1335, name: '重整旗鼓',
         desc: '距离3内的2名我军从第5回合起每回合恢复兵力。7级基础恢复率116.7%，以80点谋略为基准，每额外150点谋略增加一个基础值。',
         level: 'S', type: 1, target: 2, target_type: 'team', limit: 3, rate: '--', study: false,
         callskill(self) {
@@ -2397,7 +2397,7 @@ export const __SKILLS__ = [
         }
     },
     {
-        id: 1246, name: '衣带密诏',
+        id: 1334, name: '衣带密诏',
         desc: '基础发动率40%。使距离2内1名友军提高攻击并休整2回合。7级基础攻击提高15.7点，基础恢复率66.7%，10级分别为18.8点和80.0%。两项均以80点谋略为基准，每额外150点谋略增加一个基础值。',
         level: 'C', type: 2, target: 1, target_type: 'friend', limit: 2, rate: 40, study: false,
         callskill(self, currentRate, forced = false, range = this.limit) {

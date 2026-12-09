@@ -20,6 +20,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - run: node verify-build-presets.mjs
       - run: node verify-bow-types.mjs
       - run: node verify-infantry-types.mjs
       - run: node verify-cavalry-types.mjs

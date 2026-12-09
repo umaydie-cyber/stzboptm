@@ -364,7 +364,7 @@ const qiaoSisters = {
 };
 
 const emperorXianArcher = {
-    id: 1250, name: '献帝', camp: 4, star: 4, cost: 25, army: 1, limit: 3, skill: 1246, portraitId: '02',
+    id: 1250, name: '献帝', camp: 4, star: 4, cost: 25, army: 1, limit: 3, skill: 1334, portraitId: '02',
     attrs: { atk: 35, def: 81, int: 81, spd: 41, des: 9 },
     attrs_grow: { atk: 0.38, def: 1.14, int: 0.79, spd: 0.45, des: 0.41 }
 };
@@ -1745,7 +1745,7 @@ export const __HEROS__ = [
         ...emperorXianArcher, id: 1137, infantryConversion: 'guard', portraitId: 1081,
         landGuard: {
             landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
-            troops: { infantryType: 'guard' }, equipskill: [1247, 1023]
+            troops: { infantryType: 'guard' }, equipskill: [1335, 1023]
         }
     },
     {
@@ -1925,7 +1925,7 @@ export const __HEROS__ = [
         attrs_grow: { atk: 0.81, def: 0.93, int: 1.23, spd: 0.44, des: 0.82 },
         landGuard: {
             landLevel: 6, heroLevel: 28, arms: 6600, attributeBonus: 0, skillLevel: 7,
-            troops: { bowType: 'crossbow' }, equipskill: [1247, 0]
+            troops: { bowType: 'crossbow' }, equipskill: [1335, 0]
         }
     },
     {
