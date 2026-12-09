@@ -12,7 +12,8 @@ try {
     Name: name, Camp: camp, BattleCamp: 'blue', Arms: 1000,
     Skills: { 1: { id: 1, type: 2, limit: 3 } }, Storage: {}, State: {},
     hooks: {}, addHook(event, _name, callback) { this.hooks[event] = callback; },
-    getRealSkillRate(rate) { return rate; }, getDamageStateValue() { return 0; }
+    getRealSkillRate(rate) { return rate; }, getDamageStateValue() { return 0; },
+    blocksCommandEffect() { return false; }
   });
   const owner = makeHero('施术者', 1);
   const ally = makeHero('友军', 2);

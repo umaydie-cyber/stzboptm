@@ -11,8 +11,8 @@ try {
     const { armyTypesForHero, withArmyChoice } = await vite.ssrLoadModule('/src/battle/armys.js');
     const { prepareBuildEvaluation } = await vite.ssrLoadModule('/src/battle/buildEvaluation.js');
     const { sameRosterAndSpeed } = await vite.ssrLoadModule('/src/battle/environmentScore.js');
-    const bow = __HEROS__.find(hero => hero.army === 1);
-    const horse = __HEROS__.find(hero => hero.army === 3);
+    const bow = __HEROS__.find(hero => hero.id === 1017);
+    const horse = __HEROS__.find(hero => hero.id === 1016);
     const config = (id, bowType = 'basic') => ({ id, bowType, level: 40, up: 5, arms: 10000,
         equipskill: [0, 0], extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 } });
     const battle = { Round: 1, Over: false, Record: { pushRecord() {} } };
@@ -24,8 +24,8 @@ try {
     assert.equal(longbow.BasicLimit, basic.BasicLimit + 1);
     assert.equal(deadly.BasicLimit, basic.BasicLimit - 1);
     for (const attr of ['atk', 'def', 'int']) {
-        assert.equal(deadly.Attrs[attr], basic.Attrs[attr] + 18);
-        assert.equal(deadly.OriginAttrs[attr], basic.OriginAttrs[attr] + 18);
+        assert(Math.abs(deadly.Attrs[attr] - basic.Attrs[attr] - 18) < 1e-9);
+        assert(Math.abs(deadly.OriginAttrs[attr] - basic.OriginAttrs[attr] - 18) < 1e-9);
     }
     const faster = { Attrs: { spd: longbow.Attrs.spd + 100 }, State: { firstAction: { rounds: 0 } } };
     const order = { Round: 1, BlueTeam: { hero: [longbow] }, RedTeam: { hero: [faster] } };
@@ -50,7 +50,7 @@ try {
     const traitHero = new BattleHero(traitConfig, 'blue', battle, 100);
     traitHero.Posname = '前锋';
     traitHero.applyBowTraitPositionBonuses();
-    assert.equal(traitHero.Attrs.def, longbow.Attrs.def + 24);
+    assert(Math.abs(traitHero.Attrs.def - longbow.Attrs.def - 24) < 1e-9);
     traitHero.Index = 2;
     target.Index = 3;
     const traitInfo = { type: 1 };
@@ -123,7 +123,7 @@ try {
     const pangtong = new BattleHero(converted.heros[1], 'blue', battle, 100);
     assert.deepEqual([huanggai.BisicArm, pangtong.BisicArm], [1, 1]);
     assert.equal(huanggai.BasicLimit, 1);
-    assert.equal(huanggai.Attrs.int, new BattleHero(original.heros[0], 'blue', battle, 100).Attrs.int + 18);
+    assert(Math.abs(huanggai.Attrs.int - new BattleHero(original.heros[0], 'blue', battle, 100).Attrs.int - 18) < 1e-9);
     const convertedDamage = { type: 2 };
     getDamageAddition(pangtong, target, convertedDamage);
     assert(convertedDamage.damageModifiers.entries.some(entry => entry.name === '弩兵' && entry.value === 8));

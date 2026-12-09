@@ -6,7 +6,7 @@ try {
   const { __SKILLS__ } = await vite.ssrLoadModule('/src/battle/skills.js');
   const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
   const skill = __SKILLS__.find(item => item.name === '疲兵沮意');
-  const allies = Array.from({ length: 3 }, () => ({ Storage: {} }));
+  const allies = Array.from({ length: 3 }, () => ({ Storage: {}, blocksCommandEffect: () => false }));
   let selections = 0;
   const source = {
     Id: 1042, BattleCamp: 'blue', Arms: 1000, Attrs: { int: 80 },
