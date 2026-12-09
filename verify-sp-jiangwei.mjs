@@ -25,7 +25,7 @@ try {
         extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 }
     }, camp, manager, morale);
     console.log = () => {};
-    for (const [int, bonus] of [[80, 29.2], [150, 37.25], [195, 42.43], [200, 43], [250, 48.75], [300, 54.5]]) {
+    for (const [int, bonus] of [[80, 29.2], [150, 39.42], [200, 46.72], [280, 58.4], [300, 61.32]]) {
         const caster = unit(hero.id, 'blue', 99);
         const ally = unit(1030, 'blue', 100);
         const other = unit(1022, 'blue', 100);
@@ -43,7 +43,7 @@ try {
         assert.deepEqual(ally.Attrs, orig);
         Math.random = () => 0;
         assert.equal(skill.callskill(caster, 40), true);
-        assert.equal(caster.Storage.lieyingAttributes.value, bonus);
+        assert.equal(caster.Attrs.int, Number((int + bonus).toFixed(2)));
         assert.deepEqual(ally.Attrs, attributes(bonus));
         assert.equal(caster.Storage.lieyingEvades, undefined);
         assert.equal(ally.Storage.lieyingEvades, 3);
@@ -70,8 +70,8 @@ try {
         Math.random = () => 0;
         caster.Attrs.int = int + 40;
         assert.equal(skill.callskill(caster, 40), true);
-        const stronger = Number((29.2 + 0.115 * (int + 40 - 80)).toFixed(3));
-        assert(Math.abs(caster.Storage.lieyingAttributes.value - stronger) <= 0.005001);
+        const stronger = Number((29.2 + 0.146 * (int + 40 - 80)).toFixed(2));
+        assert.deepEqual(ally.Attrs, attributes(stronger));
         assert.equal(caster.Storage.lieyingEvades, 3);
         assert.equal(ally.Storage.lieyingEvades, 1);
         const beforeLast = ally.Arms;
@@ -82,15 +82,61 @@ try {
         assert(ally.Arms < beforeLast);
         manager.Round = 3;
         ally.callHook('速度排序前');
-        assert(ally.Storage.lieyingAttributes);
+        assert.deepEqual(ally.Attrs, attributes(stronger));
         manager.Round = 4;
         ally.callHook('速度排序前');
         assert.deepEqual(ally.Attrs, orig);
         assert.equal(other.Storage.lieyingEvades, 3);
         other.clearActiveBuffs();
-        assert.equal(other.Storage.lieyingAttributes, undefined);
+        assert.equal(other.Storage.attributeIncreases.size, 0);
         assert.equal(other.Storage.lieyingEvades, undefined);
     }
+    const caster = unit(hero.id, 'blue', 100);
+    const ally = unit(1030, 'blue', 100);
+    const enemy = unit(1009, 'red', 100);
+    manager.BlueTeam = { hero: [caster, ally] };
+    manager.RedTeam = { hero: [enemy] };
+    manager.Round = 1;
+    caster.Attrs.int = 280;
+    ally.Attrs.int = 400;
+    const original = { ...ally.Attrs };
+    const qizuo = __SKILLS__.find(item => item.name === '奇佐鬼谋');
+    assert.equal(skill.callskill(caster, 0, true), true);
+    assert.equal(ally.Attrs.int, 458.4);
+    assert.equal(qizuo.callskill(ally, 100), true);
+    assert.equal(ally.Attrs.int, 488);
+    assert.equal(ally.Attrs.def, Number((original.def + 58.4).toFixed(2)));
+    manager.Round = 2;
+    caster.Attrs.int = 280;
+    assert.equal(skill.callskill(caster, 0, true), true);
+    assert.equal(ally.Attrs.int, 488);
+    ally.callHook('回合结束时');
+    assert.equal(ally.Attrs.int, 400);
+    manager.Round = 3;
+    ally.callHook('速度排序前');
+    assert.deepEqual(ally.Attrs, original);
+
+    for (const type of [1, 2, 4]) {
+        const removeWeak = ally.applyAttributeIncrease({ type, id: 100 }, { atk: 10, def: 10 });
+        assert.equal(ally.applyAttributeIncrease({ type, id: 101 }, { atk: 8 }), undefined);
+        assert.equal(ally.applyAttributeIncrease({ type, id: 101 }, { atk: 10 }), undefined);
+        const removeStrong = ally.applyAttributeIncrease({ type, id: 101 }, { atk: 25 });
+        assert.equal(ally.Attrs.atk, Number((original.atk + 25).toFixed(2)));
+        removeWeak();
+        assert.equal(ally.Attrs.atk, Number((original.atk + 25).toFixed(2)));
+        assert.equal(ally.Attrs.def, original.def);
+        removeStrong();
+        assert.deepEqual(ally.Attrs, original);
+    }
+    const removals = [1, 2, 4].map(type => ally.applyAttributeIncrease({ type, id: 100 + type }, { atk: 10 * type }));
+    assert.equal(ally.Attrs.atk, Number((original.atk + 70).toFixed(2)));
+    for (const remove of removals) remove();
+    assert.deepEqual(ally.Attrs, original);
+
+    caster.Attrs.int = 280;
+    const levelOne = { ...skill, battleLevel: 1 };
+    assert(levelOne.callskill(caster, 0, true));
+    assert.equal(ally.Attrs.int, 429.2);
     originalLog('SP姜维属性、列营守险谋略成长、高昂门槛、规避次数与属性到期验证通过');
 } finally {
     Math.random = originalRandom;

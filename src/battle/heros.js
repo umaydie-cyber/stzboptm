@@ -707,7 +707,7 @@ export const __HEROS__ = [
         attrs_grow: { atk: 1.80, def: 1.86, int: 1.82, spd: 1.64, des: 1.44 }
     },
     {
-        id: 1051, name: 'SP姜维', camp: 1, star: 5, cost: 25, army: 1, limit: 3, skill: 1123,
+        id: 1051, name: 'SP姜维', camp: 1, star: 5, cost: 25, army: 1, limit: 3, skill: 1123, portraitId: 'sp-jiangwei',
         attrs: { atk: 92, def: 89, int: 91, spd: 61, des: 9 },
         attrs_grow: { atk: 1.61, def: 1.68, int: 1.21, spd: 0.82, des: 0.65 }
     },

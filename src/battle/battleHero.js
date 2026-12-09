@@ -1447,13 +1447,42 @@ export class BattleHero {
         if (loss > 0) this.callHook('实际受伤后', loss, null, source);
     }
 
+    applyAttributeIncrease(skill, values, { origin = false, refresh = false } = {}) {
+        const increases = this.Storage.attributeIncreases ??= new Map();
+        const applied = [];
+        for (const [attribute, value] of Object.entries(values)) {
+            if (!Number.isFinite(value) || value <= 0) continue;
+            const key = `${skill.type}:${attribute}`;
+            const current = increases.get(key);
+            if (current && (current.value > value ||
+                (current.value === value && !(refresh && current.skillId === skill.id)))) continue;
+            const effect = { value, origin, skillId: skill.id };
+            this.Attrs[attribute] = keepTwoDecimal(this.Attrs[attribute] + value - (current?.value ?? 0));
+            const originDelta = (origin ? value : 0) - (current?.origin ? current.value : 0);
+            if (originDelta) this.OriginAttrs[attribute] = keepTwoDecimal(this.OriginAttrs[attribute] + originDelta);
+            increases.set(key, effect);
+            applied.push([key, attribute, effect]);
+        }
+        if (!applied.length) return;
+        return () => {
+            for (const [key, attribute, effect] of applied) {
+                if (increases.get(key) !== effect) continue;
+                this.Attrs[attribute] = keepTwoDecimal(this.Attrs[attribute] - effect.value);
+                if (effect.origin) this.OriginAttrs[attribute] = keepTwoDecimal(this.OriginAttrs[attribute] - effect.value);
+                increases.delete(key);
+            }
+        };
+    }
+
     applyChijieStack(attribute) {
         const effect = this.Storage.chijieZhenxi;
         if (!effect || this.Arms <= 0 || effect.stacks[attribute] >= 4) return;
         const label = { atk: '攻击', int: '谋略', def: '防御' }[attribute];
         const bonus = effect.perStack[attribute];
         effect.stacks[attribute]++;
-        this.Attrs[attribute] = keepTwoDecimal(this.Attrs[attribute] + bonus);
+        const remove = this.applyAttributeIncrease(effect.skill, { [attribute]: bonus * effect.stacks[attribute] });
+        if (!remove) return;
+        effect.remove[attribute] = remove;
         this.Manger.Record.pushActionRecord(effect.source, this, `的【${effect.skill.name}】使`,
             `${label}提高${bonus}（当前${effect.stacks[attribute]}/4层）`, 1);
     }

@@ -218,25 +218,24 @@ function reduceAttributesTemporarily(target, source, skill, values, rounds) {
 
 function changeAttributesTemporarily(target, source, skill, values, rounds, type, refresh = false) {
     const expiresRound = target.Manger.Round + rounds;
-    const direction = type === 'debuff' ? -1 : 1;
     target.Storage.attributeReductionId = (target.Storage.attributeReductionId || 0) + 1;
-    const hookName = refresh ? `${skill.name}属性恢复` : `${skill.name}属性恢复${target.Storage.attributeReductionId}`;
-    if (refresh) {
-        const tag = makeSkillTag(source, skill, hookName);
-        target.getHookObj('回合开始时')[tag]?.cleanup?.();
-    }
-    for (const [attribute, amount] of Object.entries(values)) target.Attrs[attribute] += direction * amount;
+    const hookName = `${skill.name}属性恢复${target.Storage.attributeReductionId}`;
     let restored = false;
-    const restore = () => {
+    const restore = type === 'buff' ? target.applyAttributeIncrease(skill, values, { refresh }) : () => {
         if (restored) return;
         restored = true;
-        for (const [attribute, amount] of Object.entries(values)) target.Attrs[attribute] -= direction * amount;
+        for (const [attribute, amount] of Object.entries(values)) target.Attrs[attribute] += amount;
     };
+    if (!restore) return;
+    if (type === 'debuff') {
+        for (const [attribute, amount] of Object.entries(values)) target.Attrs[attribute] -= amount;
+    }
     const tag = target.addHook('回合开始时', hookName, () => {
         if (target.Manger.Round < expiresRound) return;
         restore();
         target.clearHook('回合开始时', tag);
     }, skill, source, type, true, restore);
+    return true;
 }
 
 const huozhi = {
@@ -566,7 +565,7 @@ export const __SKILLS__ = [
         level: 'A', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false, armies: [3],
         callskill(self) {
             const bonus = Math.round(25 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
-            self.Attrs.atk = keepTwoDecimal(self.Attrs.atk + bonus);
+            self.applyAttributeIncrease(this, { atk: bonus });
             self.State.doubleAttack = { rounds: Infinity, from: { hero: self, skill: this } };
             self.Manger.Record.pushRecord(self, `发动【${this.name}】，攻击提高${bonus}点，获得全程连击`);
         }
@@ -847,7 +846,7 @@ export const __SKILLS__ = [
         level: 'B', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false, armies: [2],
         callskill(self) {
             const bonus = Math.round(22.5 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
-            for (const attr of ['atk', 'def', 'int']) self.Attrs[attr] = keepTwoDecimal(self.Attrs[attr] + bonus);
+            self.applyAttributeIncrease(this, { atk: bonus, def: bonus, int: bonus });
             self.Manger.Record.pushRecord(self, `发动【${this.name}】，攻击、防御和谋略各提高${bonus}点`);
         }
     },
@@ -863,12 +862,12 @@ export const __SKILLS__ = [
             const counterRate = Math.round(50 * scale * 10) / 10;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
-                ally.Attrs.def = keepTwoDecimal(ally.Attrs.def + defense);
+                const removeDefense = ally.applyAttributeIncrease(this, { def: defense });
                 manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`, `防御提高${defense}点，持续前3回合`, 1);
                 const tag = ally.addHook('速度排序前', this.name, () => {
                     const round = manager.Round;
                     if (round >= 4) {
-                        ally.Attrs.def = keepTwoDecimal(ally.Attrs.def - defense);
+                        removeDefense?.();
                         ally.clearHook('速度排序前', tag);
                         return;
                     }
@@ -935,8 +934,7 @@ export const __SKILLS__ = [
             const manager = self.Manger;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             for (const ally of effectTargets(self, this.limit, 3, 2, this)) {
-                ally.Attrs.atk = keepTwoDecimal(ally.Attrs.atk + bonus);
-                ally.Attrs.int = keepTwoDecimal(ally.Attrs.int + bonus);
+                const removeIncrease = ally.applyAttributeIncrease(this, { atk: bonus, int: bonus });
                 ally.Limit++;
                 const duration = ally === self ? '整场' : '前3回合';
                 manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`,
@@ -944,8 +942,7 @@ export const __SKILLS__ = [
                 if (ally === self) continue;
                 const tag = ally.addHook('回合开始时', this.name, () => {
                     if (manager.Round < 4) return;
-                    ally.Attrs.atk = keepTwoDecimal(ally.Attrs.atk - bonus);
-                    ally.Attrs.int = keepTwoDecimal(ally.Attrs.int - bonus);
+                    removeIncrease?.();
                     ally.Limit--;
                     ally.clearHook('回合开始时', tag);
                 }, this, self);
@@ -1072,24 +1069,12 @@ export const __SKILLS__ = [
             const base = Math.round(56.5 * scale * 10) / 10;
             const rate = clacSkillAdditionRate(base, base / 200, self.Attrs.int, keepTwoDecimal);
             const recovery = calcRecoverAtRate(self.Arms, rate);
-            const endRound = manager.Round + 2;
-            const attributes = ['atk', 'def', 'int', 'spd'];
             manager.Record.pushRecord(self, `发动【${this.name}】，恢复率${rate}%`);
             for (const ally of allies) {
-                ally.Storage.shijunLedao?.();
-                for (const attr of attributes) ally.Attrs[attr] = keepTwoDecimal(ally.Attrs[attr] + bonus);
-                const restore = () => {
-                    if (ally.Storage.shijunLedao !== restore) return;
-                    for (const attr of attributes) ally.Attrs[attr] = keepTwoDecimal(ally.Attrs[attr] - bonus);
-                    delete ally.Storage.shijunLedao;
-                    ally.clearHook('回合开始时', tag);
-                };
-                const tag = ally.addHook('回合开始时', this.name, () => {
-                    if (manager.Round >= endRound) restore();
-                }, this, self, 'buff', true, restore);
-                ally.Storage.shijunLedao = restore;
-                manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`,
-                    `攻击、防御、谋略和速度各提高${bonus}点，持续2回合`, 1);
+                if (changeAttributesTemporarily(ally, self, this, { atk: bonus, def: bonus, int: bonus, spd: bonus }, 2, 'buff', true)) {
+                    manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`,
+                        `攻击、防御、谋略和速度各提高${bonus}点，持续2回合`, 1);
+                }
                 ally.revocer(recovery, self, this.name);
             }
             return true;
@@ -1248,7 +1233,7 @@ export const __SKILLS__ = [
             const bonus = Math.round(25 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
             const defenseLoss = keepTwoDecimal(self.Attrs.def * 0.5);
             const manager = self.Manger;
-            self.Attrs.int = keepTwoDecimal(self.Attrs.int + bonus);
+            self.applyAttributeIncrease(this, { int: bonus });
             self.Attrs.def = keepTwoDecimal(self.Attrs.def - defenseLoss);
             self.grantInsight(this, 4);
             manager.Record.pushRecord(self, `发动【${this.name}】，谋略提高${bonus}点，前4回合防御降低50%并获得洞察`);
@@ -1448,24 +1433,27 @@ export const __SKILLS__ = [
             const recovery = calcRecoverAtRate(self.Arms, scaled(40));
             const record = self.Manger.Record;
             record.pushRecord(self, `发动【${this.name}】`);
-            ally.Storage.yidaimizhao?.();
-            ally.Attrs.atk = keepTwoDecimal(ally.Attrs.atk + attack);
+            const removeAttack = ally.applyAttributeIncrease(this, { atk: attack }, { refresh: true });
+            const recoveryEffect = {};
+            ally.Storage.yidaimizhao = recoveryEffect;
             let remaining = 2;
             const cleanup = () => {
-                ally.Attrs.atk = keepTwoDecimal(ally.Attrs.atk - attack);
-                delete ally.Storage.yidaimizhao;
+                removeAttack?.();
+                if (ally.Storage.yidaimizhao === recoveryEffect) delete ally.Storage.yidaimizhao;
                 ally.clearHook('行动时', tag);
             };
-            const tag = ally.addHook('行动时', this.name, () => {
+            const castId = ally.Storage.yidaimizhaoCastId = (ally.Storage.yidaimizhaoCastId ?? 0) + 1;
+            const hookName = `${this.name}休整${castId}`;
+            const tag = ally.addHook('行动时', hookName, () => {
                 if (!remaining) {
                     cleanup();
                     return;
                 }
                 remaining--;
-                ally.revocer(recovery, self, this.name);
+                if (ally.Storage.yidaimizhao === recoveryEffect) ally.revocer(recovery, self, this.name);
             }, this, self, 'buff', true, cleanup);
-            ally.Storage.yidaimizhao = cleanup;
-            record.pushActionRecord(self, ally, `的【${this.name}】使`, `攻击提高${attack}点并休整2回合`, 1);
+            const effectText = removeAttack ? `攻击提高${attack}点并休整2回合` : '休整2回合';
+            record.pushActionRecord(self, ally, `的【${this.name}】使`, effectText, 1);
             return true;
         }
     },
@@ -1884,8 +1872,7 @@ export const __SKILLS__ = [
         callskill(self) {
             const skillLevel = this.battleLevel ?? 10;
             const bonus = Math.round(12 * (1 + (skillLevel - 1) / 9) * 10) / 10;
-            self.Attrs.atk = keepTwoDecimal(self.Attrs.atk + bonus);
-            self.Attrs.def = keepTwoDecimal(self.Attrs.def + bonus);
+            self.applyAttributeIncrease(this, { atk: bonus, def: bonus });
             self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），攻击和防御各提高${bonus}点`);
         }
     },
@@ -2143,18 +2130,15 @@ export const __SKILLS__ = [
             const expiresRound = manager.Round + 2;
             manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
 
-            self.Attrs.atk = keepTwoDecimal(self.Attrs.atk + attack - (self.Storage.yuyongAttack ?? 0));
-            self.Storage.yuyongAttack = attack;
-            const restoreAttack = () => {
-                self.Attrs.atk = keepTwoDecimal(self.Attrs.atk - self.Storage.yuyongAttack);
-                delete self.Storage.yuyongAttack;
-            };
-            const attackTag = self.addHook('回合结算前', '攻击提高到期', () => {
-                if (manager.Round < expiresRound) return;
-                restoreAttack();
-                self.clearHook('回合结算前', attackTag);
-            }, this, self, 'buff', true, restoreAttack);
-            manager.Record.pushRecord(self, `的【${this.name}】使攻击提高${attack}点，持续2回合`, 1);
+            const restoreAttack = self.applyAttributeIncrease(this, { atk: attack }, { refresh: true });
+            if (restoreAttack) {
+                const attackTag = self.addHook('回合结算前', '攻击提高到期', () => {
+                    if (manager.Round < expiresRound) return;
+                    restoreAttack();
+                    self.clearHook('回合结算前', attackTag);
+                }, this, self, 'buff', true, restoreAttack);
+                manager.Record.pushRecord(self, `的【${this.name}】使攻击提高${attack}点，持续2回合`, 1);
+            }
 
             const states = ['beAttackDamageAdd', 'beInteDamageAdd'];
             const applied = states.map(name => {
@@ -2281,8 +2265,7 @@ export const __SKILLS__ = [
             const state = 'beAttackDamageSub';
             record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
             for (const ally of effectTargets(self, this.limit, this.target, 3, this)) {
-                ally.Attrs.int = keepTwoDecimal(ally.Attrs.int + intelligenceBonus);
-                ally.OriginAttrs.int = keepTwoDecimal(ally.OriginAttrs.int + intelligenceBonus);
+                ally.applyAttributeIncrease(this, { int: intelligenceBonus }, { origin: true });
                 record.pushActionRecord(self, ally, `的【${this.name}】使`, `谋略提高${intelligenceBonus}点`, 1);
                 let applied;
                 ally.addHook('回合结算前', this.name, () => {
@@ -2663,13 +2646,9 @@ export const __SKILLS__ = [
             record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），恢复率${recoveryRate}%`);
             for (const ally of allies) {
                 ally.revocer(recovery, self, this.name);
-                if (ally.Arms <= 0 || ally.Storage.yiyongjunDefense) continue;
-                ally.Attrs.def = keepTwoDecimal(ally.Attrs.def + defense);
-                ally.Storage.yiyongjunDefense = true;
-                const remove = () => {
-                    ally.Attrs.def = keepTwoDecimal(ally.Attrs.def - defense);
-                    delete ally.Storage.yiyongjunDefense;
-                };
+                if (ally.Arms <= 0) continue;
+                const remove = ally.applyAttributeIncrease(this, { def: defense });
+                if (!remove) continue;
                 const tag = ally.addHook('回合开始时', this.name, () => {
                     remove();
                     ally.clearHook('回合开始时', tag);
@@ -3006,7 +2985,7 @@ export const __SKILLS__ = [
             if (!self.Storage.mangzhuangDefense) {
                 const defense = atLevel(17.5);
                 self.Storage.mangzhuangDefense = true;
-                self.Attrs.def = keepTwoDecimal(self.Attrs.def + defense);
+                self.applyAttributeIncrease(this, { def: defense });
                 record.pushRecord(self, `的防御属性提高了${defense}（${self.Attrs.def}）`, 1);
             }
             if (getRandomBool(50)) {
@@ -3031,7 +3010,7 @@ export const __SKILLS__ = [
             record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
             const cavalry = self.getTarget(this.limit, Infinity, 2).filter(ally => ally.BisicArm === 3);
             for (const ally of commandRecipients(cavalry, this)) {
-                ally.Attrs.des = keepTwoDecimal(ally.Attrs.des + siegeBonus);
+                ally.applyAttributeIncrease(this, { des: siegeBonus });
                 record.pushActionRecord(self, ally, `的【${this.name}】使`, `攻城提高${siegeBonus.toFixed(1)}`, 1);
             }
         }
@@ -3164,7 +3143,7 @@ export const __SKILLS__ = [
             const skillLevel = this.battleLevel ?? 10;
             const siegeBonus = Math.round((20 + (skillLevel - 1) * 20 / 9) * 10) / 10;
             self.grantInsight(this, Infinity);
-            self.Attrs.des = keepTwoDecimal(self.Attrs.des + siegeBonus);
+            self.applyAttributeIncrease(this, { des: siegeBonus });
             self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），全程获得洞察，攻城提高${siegeBonus}`);
         }
     },
@@ -3225,8 +3204,7 @@ export const __SKILLS__ = [
             manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
             for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
                 if (ally.BisicArm === 1) {
-                    ally.Attrs.def = keepTwoDecimal(ally.Attrs.def + defense);
-                    ally.OriginAttrs.def = keepTwoDecimal(ally.OriginAttrs.def + defense);
+                    ally.applyAttributeIncrease(this, { def: defense }, { origin: true });
                     manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`, `防御提高${defense}`, 1);
                     continue;
                 }
@@ -3625,7 +3603,7 @@ export const __SKILLS__ = [
             const skillLevel = this.battleLevel ?? 10;
             const bonus = Math.round((7.5 + (skillLevel - 1) * (15 - 7.5) / 9) * 10) / 10;
             self.Limit++;
-            self.Attrs.atk = keepTwoDecimal(self.Attrs.atk + bonus);
+            self.applyAttributeIncrease(this, { atk: bonus });
             self.Manger.Record.pushRecord(self,
                 `发动【${this.name}】（${skillLevel}级），攻击距离+1（当前${self.Limit}），攻击+${bonus}（当前${self.Attrs.atk}）`);
         }
@@ -3679,8 +3657,7 @@ export const __SKILLS__ = [
             self.addHook('实际受伤后', this.name, (damage, info) => {
                 if (self.Arms <= 0 || damage <= 0 || ![1, 3].includes(info?.type) || stacks >= 15) return;
                 stacks++;
-                self.Attrs.atk = keepTwoDecimal(self.Attrs.atk + increase);
-                self.Attrs.def = keepTwoDecimal(self.Attrs.def + increase);
+                if (!self.applyAttributeIncrease(this, { atk: increase * stacks, def: increase * stacks })) return;
                 record.pushRecord(self, `的【${this.name}】使攻击、防御各提高${increase}（${stacks}/15层）`, 1);
             }, this, self);
         }
@@ -3848,11 +3825,12 @@ export const __SKILLS__ = [
             const [splitTarget] = effectTargets(self, this.limit, 1, 2, this);
             if (splitTarget) applyZhenjiSplitEachRound(splitTarget, this, self, 100, 90);
             for (const ally of allies) {
-                ally.Attrs.atk += 10;
+                const removeAttack = ally.applyAttributeIncrease(this, { atk: 10 });
+                if (!removeAttack) continue;
                 self.Manger.Record.pushRecord(ally, `的【${this.name}】使攻击提高10点`, 1);
                 const tag = ally.addHook('速度排序前', `${this.name}攻击恢复`, () => {
                     if (self.Manger.Round < 4) return;
-                    ally.Attrs.atk -= 10;
+                    removeAttack();
                     ally.clearHook('速度排序前', tag);
                     self.Manger.Record.pushRecord(ally, `的【${this.name}】攻击提高效果消失`, 1);
                 }, this, self);
@@ -4022,35 +4000,33 @@ export const __SKILLS__ = [
     },
     {
         id: 1123, name: '列营守险',
-        desc: '使我军全体攻击、防御、速度、谋略各提高29.2（受谋略影响），持续2回合。友军全体接下来受到的3次伤害各有50%几率被规避。自身士气达到100时，规避也作用于自身。',
+        desc: '我军全体的攻击、防御、速度和谋略提高14.6～29.2点，持续2回合。以80点谋略为基准，每额外200点谋略增加一个基础值。友军接下来受到的3次伤害各有50%几率被规避。自身士气达到100时，自身也获得规避。',
         level: 'A', type: 2, target: 3, target_type: 'team', limit: 4, rate: 40, study: false, armies: [1, 2],
-        callskill(self, currentRate) {
-            if (!getRandomBool(currentRate)) return false;
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
             const { Manger: manager } = self;
-            const attributes = ['atk', 'def', 'spd', 'int'];
-            const value = keepTwoDecimal(29.2 + 0.115 * (self.Attrs.int - 80));
+            const base = Math.round(146 * (1 + ((this.battleLevel ?? 10) - 1) / 9)) / 10;
+            const value = clacSkillAdditionRate(base, base / 200, self.Attrs.int, keepTwoDecimal);
             const includesSelf = self.Morale >= 100;
+            const labels = { atk: '攻击', def: '防御', spd: '速度', int: '谋略' };
             manager.Record.pushRecord(self, `发动【${this.name}】`);
-            for (const ally of self.getTarget(this.limit, this.target, 2)) {
-                const current = ally.Storage.lieyingAttributes;
-                if (!current || current.value < value) {
-                    current?.remove();
+            for (const ally of self.getTarget(range, this.target, 2)) {
+                const before = { ...ally.Attrs };
+                const removeIncrease = ally.applyAttributeIncrease(this, { atk: value, def: value, spd: value, int: value });
+                if (removeIncrease) {
                     const expiresRound = manager.Round + 2;
-                    const effect = { value, remove };
-                    ally.Storage.lieyingAttributes = effect;
-                    for (const key of attributes) ally.Attrs[key] = keepTwoDecimal(ally.Attrs[key] + value);
-                    const tag = ally.addHook('速度排序前', this.name, () => {
+                    const hookName = `${this.name}属性到期${expiresRound}`;
+                    const tag = ally.addHook('速度排序前', hookName, () => {
                         if (manager.Round >= expiresRound) remove();
                     }, this, self, 'buff', true, remove);
 
                     function remove() {
-                        if (ally.Storage.lieyingAttributes !== effect) return;
-                        for (const key of attributes) ally.Attrs[key] = keepTwoDecimal(ally.Attrs[key] - value);
-                        delete ally.Storage.lieyingAttributes;
+                        removeIncrease();
                         ally.clearHook('速度排序前', tag);
                     }
+                    const increased = Object.keys(labels).filter(key => ally.Attrs[key] > before[key]);
                     manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`,
-                        `攻击、防御、速度、谋略各提高${value}，持续2回合`, 1);
+                        `${increased.map(key => labels[key]).join('、')}获得${value}点加成，持续2回合`, 1);
                 }
                 if ((ally !== self || includesSelf) && !ally.Storage.lieyingEvades) {
                     ally.Storage.lieyingEvades = 3;
@@ -4140,11 +4116,13 @@ export const __SKILLS__ = [
             for (const ally of effectTargets(self, this.limit, this.target, 3, this)) {
                 if (ally.Storage.chijieZhenxi) continue;
                 const stacks = { atk: 0, int: 0, def: 0 };
-                ally.Storage.chijieZhenxi = { source: self, skill: this, perStack, stacks };
+                const remove = {};
+                ally.Storage.chijieZhenxi = { source: self, skill: this, perStack, stacks, remove };
                 ally.addHook('速度排序前', this.name, () => {
                     for (const attribute of attributes) {
                         if (!stacks[attribute]) continue;
-                        ally.Attrs[attribute] = keepTwoDecimal(ally.Attrs[attribute] - stacks[attribute] * perStack[attribute]);
+                        remove[attribute]?.();
+                        delete remove[attribute];
                         stacks[attribute] = 0;
                     }
                 }, this, self);
@@ -4192,17 +4170,14 @@ export const __SKILLS__ = [
             const recoveryRate = Math.round(125 * scale * 10) / 10;
             const attributeIncrease = Math.round(25 * scale * 10) / 10;
             const reduction = Math.round(20 * scale * 10) / 10;
-            const attributes = ['atk', 'def', 'int'];
-            let attributeBonus = false;
+            let removeIncrease;
             let lastRollRound = 0;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
 
             self.addHook('行动前', this.name, () => {
                 if (manager.Round <= lastRollRound) return;
-                if (attributeBonus) {
-                    for (const attribute of attributes) self.Attrs[attribute] = keepTwoDecimal(self.Attrs[attribute] - attributeIncrease);
-                    attributeBonus = false;
-                }
+                removeIncrease?.();
+                removeIncrease = undefined;
                 delete self.Storage.bingwuReduction;
             }, this, self);
 
@@ -4212,8 +4187,7 @@ export const __SKILLS__ = [
                 const omitted = getRandomInt(0, 2);
                 if (omitted !== 0) self.revocer(calcRecoverAtRate(self.Arms, recoveryRate), self, this.name);
                 if (omitted !== 1) {
-                    for (const attribute of attributes) self.Attrs[attribute] = keepTwoDecimal(self.Attrs[attribute] + attributeIncrease);
-                    attributeBonus = true;
+                    removeIncrease = self.applyAttributeIncrease(this, { atk: attributeIncrease, def: attributeIncrease, int: attributeIncrease });
                     manager.Record.pushRecord(self, `的【${this.name}】使攻击、防御、谋略各提高${attributeIncrease}，持续1回合`, 1);
                 }
                 if (omitted !== 2) {
@@ -4793,19 +4767,11 @@ export const __SKILLS__ = [
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
             const allies = [self, ...self.getTarget(5, 1, 3)];
             for (const ally of allies) {
-                const previous = ally.Storage.qizuoguimou;
-                if (previous) previous.restore();
-                const bonus = keepTwoDecimal(ally.Attrs.int * 0.22);
-                ally.Attrs.int = keepTwoDecimal(ally.Attrs.int + bonus);
+                const existingBonus = ally.Storage.attributeIncreases?.get(`${this.type}:int`)?.value ?? 0;
+                const bonus = keepTwoDecimal((ally.Attrs.int - existingBonus) * 0.22);
+                const restore = ally.applyAttributeIncrease(this, { int: bonus }, { refresh: true });
+                if (!restore) continue;
                 const expiresRound = self.Manger.Round + 1;
-                let restored = false;
-                const restore = () => {
-                    if (restored) return;
-                    restored = true;
-                    ally.Attrs.int = keepTwoDecimal(ally.Attrs.int - bonus);
-                    if (ally.Storage.qizuoguimou?.restore === restore) delete ally.Storage.qizuoguimou;
-                };
-                ally.Storage.qizuoguimou = { restore };
                 const tag = ally.addHook('回合结束时', '奇佐鬼谋谋略恢复', () => {
                     if (self.Manger.Round < expiresRound) return;
                     restore();
@@ -4856,10 +4822,11 @@ export const __SKILLS__ = [
         callskill: function (self) {
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
             if (self.Name === '曹操') {
-                for (const attr of ['atk', 'def', 'int']) {
-                    self.Attrs[attr] = keepTwoDecimal(self.Attrs[attr] * 1.1);
-                    self.OriginAttrs[attr] = keepTwoDecimal(self.OriginAttrs[attr] * 1.1);
-                }
+                const values = Object.fromEntries(['atk', 'def', 'int'].map(attr => {
+                    const current = self.Storage.attributeIncreases?.get(`${this.type}:${attr}`)?.value ?? 0;
+                    return [attr, keepTwoDecimal((self.Attrs[attr] - current) * 0.1)];
+                }));
+                self.applyAttributeIncrease(this, values, { origin: true });
                 self.Manger.Record.pushRecord(self, `的【${this.name}】使攻击、防御、谋略提升10%`, 1);
             }
             self.addHook('速度排序前', '枭雄逐回合洞察', () => {
@@ -4942,7 +4909,7 @@ export const __SKILLS__ = [
             const front = recipients.find(hero => hero.Posname === '前锋');
             if (rear) rear.Storage.jixianIgnoreEvasion = true;
             if (middle) {
-                for (const attr of ['atk', 'def', 'int']) middle.Attrs[attr] = keepTwoDecimal(middle.Attrs[attr] + 20);
+                middle.applyAttributeIncrease(this, { atk: 20, def: 20, int: 20 });
                 self.Manger.Record.pushRecord(middle, `受【${this.name}】影响，攻击、防御、谋略各增加20`, 1);
             }
             if (front) {
@@ -5367,11 +5334,11 @@ export const __SKILLS__ = [
                 }
 
                 const bonus = Math.round(15 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
-                self.Attrs.atk = keepTwoDecimal(self.Attrs.atk + bonus);
+                const removeAttack = self.applyAttributeIncrease(this, { atk: bonus });
                 manger.Record.pushRecord(self, `[${self.Name}] 的攻击属性提高了${bonus}(${self.Attrs.atk})`, 1);
                 const tag = self.addHook('速度排序前', this.name, () => {
                     if (manger.Round < 4) return;
-                    self.Attrs.atk = keepTwoDecimal(self.Attrs.atk - bonus);
+                    removeAttack?.();
                     self.clearHook('速度排序前', tag);
                 }, this, self);
 
@@ -5480,12 +5447,12 @@ export const __SKILLS__ = [
             let spdadd = 41 + Math.floor((self.Attrs.int - 80) / 5);
 
             team.forEach(e => {
-                e.Attrs.spd = keepTwoDecimal(spdadd + e.Attrs.spd);
+                const removeSpeed = e.applyAttributeIncrease(this, { spd: spdadd });
                 self.Manger.Record.pushRecord(e, `的速度属性提高了${spdadd}(${e.Attrs.spd})`, 1);
 
                 const expireTag = e.addHook("速度排序前", "移除其疾如风速度加成", () => {
                     if (self.Manger.Round < 4) return;
-                    e.Attrs.spd = keepTwoDecimal(e.Attrs.spd - spdadd);
+                    removeSpeed?.();
                     self.Manger.Record.pushRecord(e, `的【其疾如风】速度加成结束(${e.Attrs.spd})`, 1);
                     e.clearHook("速度排序前", expireTag);
                 }, this, self);
@@ -6168,9 +6135,8 @@ export const __SKILLS__ = [
         desc: "战斗中，行动时移除自身所有有害效果，同时防御属性提高100，谋略属性提高25",
         level: "A", type: 4, target: 1, target_type: "self", limit: 1, rate: "--", study: false,
         callskill: function (self) {
-            self.Attrs.def = keepTwoDecimal(self.Attrs.def + 100);
-            self.Attrs.int = keepTwoDecimal(self.Attrs.int + 25);
-            self.OriginAttrs.int = keepTwoDecimal(self.OriginAttrs.int + 25);
+            self.applyAttributeIncrease(this, { def: 100 });
+            self.applyAttributeIncrease(this, { int: 25 }, { origin: true });
             self.Manger.Record.pushRecord(self, `发动【${this.name}】，防御提高100，谋略提高25`);
             self.Storage.budongrushan = this;
         }
@@ -6189,8 +6155,7 @@ export const __SKILLS__ = [
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
             for (const ally of commandRecipients(allies, this)) {
                 if (ally.BisicArm === 3) {
-                    ally.Attrs.int = keepTwoDecimal(ally.Attrs.int + 50);
-                    ally.OriginAttrs.int = keepTwoDecimal(ally.OriginAttrs.int + 50);
+                    ally.applyAttributeIncrease(this, { int: 50 }, { origin: true });
                     self.Manger.Record.pushRecord(ally, `受【${this.name}】影响，谋略提高50（${ally.Attrs.int}）`, 1);
                 } else {
                     ally.Storage.henge = true;
@@ -6476,8 +6441,8 @@ export const __SKILLS__ = [
             const bonus = Math.round((16 + (skillLevel - 1) * 16 / 9) * 10) / 10;
             const record = self.Manger.Record;
             record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            self.applyAttributeIncrease(this, { atk: bonus, def: bonus, int: bonus, spd: bonus });
             for (const [attribute, label] of [['atk', '攻击'], ['def', '防御'], ['int', '谋略'], ['spd', '速度']]) {
-                self.Attrs[attribute] = keepTwoDecimal(self.Attrs[attribute] + bonus);
                 record.pushActionRecord(self, self, `【${this.name}】的效果使`, `的${label}属性提高了${bonus}(${self.Attrs[attribute]})`, 1);
             }
         },
