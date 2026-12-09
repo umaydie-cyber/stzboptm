@@ -155,20 +155,40 @@ function prepareOpeningEvaluation(build, opponents, battlesPerOpponent) {
     return { ...plan, report: () => report };
 }
 
-export function openingPointAllocations(points) {
-    const step = ATTRIBUTE_POINT_STEP;
+export function openingPointAllocationCount(points, step, current) {
+    const blocks = Math.floor(points / step);
+    const remainder = points % step;
+    const values = attributeKeys.map(key => Number(current[key]));
+    const currentIsCandidate = values.reduce((sum, value) => sum + value, 0) === points &&
+        values.filter(value => value % step !== 0).length === Number(remainder > 0);
+    const combinations = (blocks + 1) * (blocks + 2) * (blocks + 3) / 6;
+    return combinations * (remainder ? attributeKeys.length : 1) + Number(!currentIsCandidate);
+}
+
+function openingPointAllocations(points, step) {
+    const remainder = points % step;
+    const fullBlocks = points - remainder;
     const allocations = [];
-    for (let atk = 0; atk <= points; atk += step) {
-        for (let def = 0; def <= points - atk; def += step) {
-            for (let int = 0; int <= points - atk - def; int += step) {
-                allocations.push({ atk, def, int, spd: points - atk - def - int });
+    for (let atk = 0; atk <= fullBlocks; atk += step) {
+        for (let def = 0; def <= fullBlocks - atk; def += step) {
+            for (let int = 0; int <= fullBlocks - atk - def; int += step) {
+                const allocation = { atk, def, int, spd: fullBlocks - atk - def - int };
+                if (remainder) {
+                    for (const key of attributeKeys) {
+                        allocations.push({ ...allocation, [key]: allocation[key] + remainder });
+                    }
+                } else {
+                    allocations.push(allocation);
+                }
             }
         }
     }
     return allocations;
 }
 
-export function prepareOpeningPointEvaluation({ build, heroIndex, opponents, battlesPerOpponent, metric }) {
+export function prepareOpeningPointEvaluation({
+    build, heroIndex, opponents, battlesPerOpponent, metric, step = ATTRIBUTE_POINT_STEP
+}) {
     if (!Number.isSafeInteger(battlesPerOpponent) || battlesPerOpponent < 1)
         throw new Error('测评场数必须是正整数');
     if (!Object.hasOwn(evaluationMetrics(true), metric)) throw new Error('测评指标无效');
@@ -178,7 +198,10 @@ export function prepareOpeningPointEvaluation({ build, heroIndex, opponents, bat
         throw new Error('请选择一名可加点的武将');
 
     const current = hero.extraAttrsAlloc;
-    const allocations = openingPointAllocations(heroAttributePoints(hero.level));
+    const points = heroAttributePoints(hero.level);
+    if (!Number.isSafeInteger(step) || step < 1 || step > points)
+        throw new Error(`加点步长须为 1 至 ${points} 的整数`);
+    const allocations = openingPointAllocations(points, step);
     const sameAsCurrent = points => attributeKeys.every(key => points[key] === Number(current[key]));
     const currentIsCandidate = allocations.some(sameAsCurrent);
     const variants = [current, ...allocations.filter(points => !sameAsCurrent(points))];
