@@ -8,7 +8,7 @@ import { BOW_TRAITS } from '../battle/bowTraits';
 import { INFANTRY_TRAITS } from '../battle/infantryTraits';
 import { CAVALRY_TRAITS } from '../battle/cavalryTraits';
 import { keepTwoDecimal } from "../uilts"
-import { PRESET_STORAGE_KEY, EARLY_GAME_PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, LEVEL_SIX_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
+import { PRESET_STORAGE_KEY, EARLY_GAME_PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, LEVEL_SIX_ENVIRONMENT_STORAGE_KEY, LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
 import { sameRosterAndSpeed } from '../battle/environmentScore';
 import { bannerCavalryTitle, hasBannerCavalryTitle, hasSimaFamilyTitle, simaFamilyTitle } from '../battle/teamTitles';
 import { MAX_EVALUATION_WORKERS } from '../battle/buildEvaluation';
@@ -163,6 +163,15 @@ const levelFourGuardLineups = [
 ];
 const landEnvironments = [
     {
+        level: 7, key: LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY,
+        lineups: [
+            [1173, 1174, 1175], [1176, 1177, 1178], [1179, 1180, 1181],
+            [1182, 1183, 1178], [1184, 1185, 1186], [1187, 1188, 1189], [1190, 1191, 1192],
+            [1193, 1194, 1195], [1196, 1197, 1198], [1199, 1200, 1201], [1202, 1203, 1204],
+            [1205, 1206, 1207], [1208, 1209, 1210]
+        ]
+    },
+    {
         level: 6, key: LEVEL_SIX_ENVIRONMENT_STORAGE_KEY,
         lineups: [
             [1137, 1138, 1139], [1140, 1141, 1142], [1143, 1144, 1145],
@@ -178,7 +187,7 @@ const guardLineupsByKey = Object.fromEntries(landEnvironments.map(({ key, lineup
 const rosterName = (heros, separator = ' · ') => heros.map(({ id }) => HEROS[id]?.name || '未知武将').join(separator);
 const heroCardImage = id => {
     const portraitId = getHeroPortraitId(id);
-    return `/stzboptm/assets/card/${portraitId}.${isPortraitCard(portraitId) ? 'png' : 'jpg'}`;
+    return `/stzboptm/assets/card/${portraitId}.${isPortraitCard(id) ? 'png' : 'jpg'}`;
 };
 const defaultEarlyGameEnvironment = (lineups, landLevel) => lineups.map((lineup, index) => {
     const heros = lineup.map(slot => {
@@ -3222,7 +3231,7 @@ const resetHeroPoints = () => {
     .build-identity { flex-basis: 100%; }
     .environment-row .row-weight { margin-right: auto; }
     .library-create > input:first-child, .environment-actions.library-create > select { flex: 1 1 100%; width: 100%; max-width: none; }
-    .row-actions-panel {
+    .row-actions-panel, .environment-row .row-actions-panel {
         position: fixed;
         top: auto;
         bottom: max(12px, env(safe-area-inset-bottom));

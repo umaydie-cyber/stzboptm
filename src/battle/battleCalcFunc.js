@@ -316,6 +316,10 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         special(protection.name, -LARGE_DAMAGE_REDUCTION, target);
     }
     if (skill?.type === 2 || skill?.type === 3) add(attacker, 'activePursuitDamageAdd', 1);
+    const weiwuZhize = attacker.Storage.weiwuZhize;
+    if (attacker.Manger.Round < weiwuZhize?.endRound && (damageInfo.isBasicAttack || skill?.type === 3)) {
+        special(weiwuZhize.skill.name, weiwuZhize.bonus, weiwuZhize.source);
+    }
     if (skill?.type === 3) add(attacker, 'pursuitDamageSub', -1);
     if (skill?.type === 3 && attacker.Storage.shiwuPursuitBonus) special('势无虚动', attacker.Storage.shiwuPursuitBonus);
     if (skill?.type === 3 && attacker.Storage.zhenjiChaweiPursuitRound === attacker.Manger.Round)
