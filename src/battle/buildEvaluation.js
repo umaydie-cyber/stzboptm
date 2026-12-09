@@ -91,6 +91,7 @@ function evaluationSlots(build, evaluation, heroPool) {
 
 export const MAX_EVALUATION_WORKERS = 16;
 export const ENVIRONMENT_BATTLES = 500;
+export const ATTRIBUTE_POINT_STEP = 10;
 export const REPLACEMENT_EVALUATION_LABELS = { skill: '战法测评', hero: '武将测评', treasure: '宝物测评', army: '兵种测评' };
 export const EVALUATION_LABELS = { opening: '开荒测评', ...REPLACEMENT_EVALUATION_LABELS };
 
@@ -152,6 +153,72 @@ function prepareOpeningEvaluation(build, opponents, battlesPerOpponent) {
     };
     const plan = prepareMatchups([build], opponents, battlesPerOpponent, 'blue', completeBuild, true);
     return { ...plan, report: () => report };
+}
+
+export function openingPointAllocations(points) {
+    const step = ATTRIBUTE_POINT_STEP;
+    const allocations = [];
+    for (let atk = 0; atk <= points; atk += step) {
+        for (let def = 0; def <= points - atk; def += step) {
+            for (let int = 0; int <= points - atk - def; int += step) {
+                allocations.push({ atk, def, int, spd: points - atk - def - int });
+            }
+        }
+    }
+    return allocations;
+}
+
+export function prepareOpeningPointEvaluation({ build, heroIndex, opponents, battlesPerOpponent, metric }) {
+    if (!Number.isSafeInteger(battlesPerOpponent) || battlesPerOpponent < 1)
+        throw new Error('测评场数必须是正整数');
+    if (!Object.hasOwn(evaluationMetrics(true), metric)) throw new Error('测评指标无效');
+
+    const hero = build.heros[heroIndex];
+    if (!hero || __HEROS__.find(item => item.id === Number(hero.id))?.landGuard)
+        throw new Error('请选择一名可加点的武将');
+
+    const current = hero.extraAttrsAlloc;
+    const allocations = openingPointAllocations(heroAttributePoints(hero.level));
+    const sameAsCurrent = points => attributeKeys.every(key => points[key] === Number(current[key]));
+    const currentIsCandidate = allocations.some(sameAsCurrent);
+    const variants = [current, ...allocations.filter(points => !sameAsCurrent(points))];
+    const builds = [build, ...variants.slice(1).map(extraAttrsAlloc => ({
+        ...build,
+        heros: build.heros.map((item, index) => index === heroIndex ? { ...item, extraAttrsAlloc } : item)
+    }))];
+
+    const direction = lowerMetricIsBetter(metric) ? -1 : 1;
+    const compare = (a, b) => direction * (b.score - a.score) || a.index - b.index;
+    const overall = new Array(builds.length);
+    const baselineRows = new Array(opponents.length);
+    const bestRows = new Array(opponents.length);
+    const plan = prepareMatchups(builds, opponents, battlesPerOpponent, 'blue', (index, rows) => {
+        const points = variants[index];
+        overall[index] = { index, points, score: weightedOpeningEvaluationScore(rows)[metric] };
+        for (const row of rows) {
+            const { opponentIndex } = row;
+            const score = weightedOpeningEvaluationScore([row])[metric];
+            const result = { index, points, score };
+            if (index === 0) baselineRows[opponentIndex] = score;
+            if ((index !== 0 || currentIsCandidate) &&
+                (!bestRows[opponentIndex] || compare(result, bestRows[opponentIndex]) < 0)) {
+                bestRows[opponentIndex] = result;
+            }
+        }
+    }, true);
+
+    return {
+        ...plan,
+        report: () => ({
+            baseline: overall[0],
+            ranking: overall.slice(currentIsCandidate ? 0 : 1).sort(compare),
+            opponents: opponents.map(({ id, name, weight }, index) => ({
+                id, name, weight,
+                baseline: baselineRows[index],
+                recommendation: bestRows[index]
+            }))
+        })
+    };
 }
 
 export function prepareBuildEvaluation({

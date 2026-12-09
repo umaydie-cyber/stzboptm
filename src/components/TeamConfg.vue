@@ -13,6 +13,7 @@ import { sameRosterAndSpeed } from '../battle/environmentScore';
 import { bannerCavalryTitle, hasBannerCavalryTitle, hasSimaFamilyTitle, simaFamilyTitle } from '../battle/teamTitles';
 import { MAX_EVALUATION_WORKERS } from '../battle/buildEvaluation';
 import BuildOptimization from './BuildOptimization.vue';
+import OpeningPointEvaluation from './OpeningPointEvaluation.vue';
 import TroopBadge from './TroopBadge.vue';
 import { createHeroConfig, createLandGuardConfig, heroAttributePoints, HERO_ATTRIBUTES, HERO_POOL_STORAGE_KEY, DEFAULT_HERO_ARMS, DEFAULT_HERO_LEVEL, EARLY_GAME_HERO_LEVEL, earlyGameHeroArms } from '../heroPool';
 import { DEFAULT_EVALUATION_METRIC, DEFAULT_OPENING_METRIC, evaluationMetrics } from '../battle/statistics';
@@ -74,6 +75,8 @@ const environmentSource = ref('current');
 const environmentMessage = ref('');
 const environmentImportInput = ref(null);
 const optimization = shallowRef(null);
+const pointEvaluation = shallowRef(null);
+const pointEvaluationError = ref('');
 const heroPool = ref({});
 const heroPoolImportInput = ref(null);
 const heroPoolMessage = ref('');
@@ -246,6 +249,8 @@ const environments = ref({
 const environmentLandLevel = ref(5);
 watch(() => props.earlyGameMode, enabled => {
     if (enabled) environmentLandLevel.value = 5;
+    pointEvaluation.value = null;
+    pointEvaluationError.value = '';
 });
 const environmentKey = computed(() => {
     if (!props.earlyGameMode) return ENVIRONMENT_STORAGE_KEY;
@@ -449,9 +454,46 @@ const copyBuildToEnvironment = preset => {
         }
     } catch (error) { presetMessage.value = `加入环境队伍失败：${error.message}`; }
 };
-const environmentSnapshot = () => environmentTeams.value.map(entry => ({
+const environmentSnapshot = (entries = environmentTeams.value) => entries.map(entry => ({
     id: entry.id, name: entry.name, weight: validateEnvironmentWeight(entry.weight), build: validateBuild(entry.build)
 }));
+
+const startPointEvaluation = () => {
+    try {
+        const sourceCamp = camp.value;
+        const build = validateBuild(team.value[sourceCamp]);
+        if (build.heros.every(hero => HEROS[hero.id]?.landGuard)) {
+            throw new Error('当前阵容没有可加点的武将');
+        }
+        pointEvaluationError.value = '';
+        pointEvaluation.value = {
+            sourceCamp, build,
+            landLevel: environmentLandLevel.value,
+            environments: landEnvironments.map(({ level, key }) => ({
+                level,
+                opponents: environmentSnapshot(environments.value[key])
+            })),
+            battlesPerOpponent: evaluationBattleCount.value,
+            workerCount: evaluationWorkerCount.value,
+            metric: evaluationMetric.value
+        };
+    } catch (error) {
+        pointEvaluationError.value = error.message;
+    }
+};
+
+const applyPointAllocation = ({ heroIndex, points }) => {
+    const { sourceCamp, build } = pointEvaluation.value;
+    const hero = team.value[sourceCamp].heros[heroIndex];
+    if (hero.id !== build.heros[heroIndex].id || hero.level !== build.heros[heroIndex].level) {
+        pointEvaluationError.value = '武将配置已变化，请重新研判';
+    } else {
+        hero.extraAttrsAlloc = { ...points };
+        pointEvaluationError.value = '';
+        emit('saved');
+    }
+    pointEvaluation.value = null;
+};
 
 const startOptimization = preset => {
     try {
@@ -972,6 +1014,8 @@ const resetHeroPoints = () => {
 
 <template>
     <BuildOptimization v-if="optimization" :context="optimization" :save-build="saveOptimizedBuild" @close="optimization = null" />
+    <OpeningPointEvaluation v-if="pointEvaluation" :context="pointEvaluation"
+        @apply="applyPointAllocation" @close="pointEvaluation = null" />
     <div class="team-config-warp" v-show="props.show">
         <div class="box">
             <div class="header">
@@ -1095,6 +1139,10 @@ const resetHeroPoints = () => {
                 </div>
                 <p v-else class="environment-empty">暂无环境队伍，可用当前阵容或我的构筑添加。</p>
             </details>
+            <div v-if="earlyGameMode" class="my-builds point-evaluation-entry">
+                <button type="button" @click="startPointEvaluation">加点研判 · 当前{{ camp === 'blue' ? '攻方' : '守方' }}阵容</button>
+                <p v-if="pointEvaluationError" role="alert">{{ pointEvaluationError }}</p>
+            </div>
             <div class="team-settings">
                 <div class="platform-setting">
                     <label>士气
