@@ -20,6 +20,17 @@ const DINGZUO_DOUBLING_INT = 100;
 const WEIZHEN_DAMAGE_DOUBLING_SPEED = 400;
 const commandRecipients = (heroes, skill, source) => heroes.filter(hero => !hero.blocksCommandEffect(skill, source));
 const effectTargets = (hero, range, count, type, skill) => commandRecipients(hero.getTarget(range, count, type), skill, hero);
+
+function applyCommandRest(source, target, skill, timing, recover) {
+    const existing = target.Storage.commandRest;
+    if (existing) {
+        source.Manger.Record.pushActionRecord(source, target, `的【${skill.name}】对`, `的休整与【${existing.name}】冲突`, 1);
+        return;
+    }
+    const cleanup = () => { delete target.Storage.commandRest; };
+    const hook = target.addHook(timing, skill.name, recover, skill, source, 'buff', true, cleanup);
+    if (hook) target.Storage.commandRest = skill;
+}
 export const ZHENJI_CUIFENG_IDS = new Set([1132, 1133, 1134, 1135, 1136]);
 export const isZhenjiCuifengSkill = id => ZHENJI_CUIFENG_IDS.has(Number(id));
 export const hasZhenjiCuifengConflict = build =>
@@ -514,6 +525,26 @@ export const __SKILLS__ = [
                 self.applySplitAttack(splitRate, Infinity, this, self);
                 manager.Record.pushRecord(self, `的【${this.name}】使攻击距离+1，无法恢复兵力`, 1);
             }, this, self);
+        }
+    },
+    {
+        id: 1337, name: '洛水佳人',
+        desc: '战前使距离3内的我军全体进入休整。整场战斗中，每名武将行动时独立以80.0%基础概率恢复兵力。基础恢复率由1级的45.0%提升至10级的90.0%，以80点谋略为基准，每额外150点谋略增加一个基础值。同一目标的指挥休整效果互相冲突。',
+        level: 'S', type: 1, target: 3, target_type: 'team', limit: 3, rate: '--', study: false, armies: [1],
+        callskill(self) {
+            if (!skillSupportsArmy(this, self.BisicArm)) return;
+            const baseRate = 45 * (1 + ((this.battleLevel ?? 10) - 1) / 9);
+            const rate = clacSkillAdditionRate(baseRate, baseRate / 150, self.Attrs.int, keepTwoDecimal);
+            const recovery = calcRecoverAtRate(self.Arms, rate);
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】，恢复率${rate}%`);
+            for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
+                applyCommandRest(self, ally, this, '行动时', () => {
+                    if (manager.Round > 0 && !manager.Over && ally.Arms > 0 && getRandomBool(self.getRealSkillRate(80))) {
+                        ally.revocer(recovery, self, this.name);
+                    }
+                });
+            }
         }
     },
     {
@@ -2418,9 +2449,9 @@ export const __SKILLS__ = [
             const recovery = calcRecoverAtRate(self.Arms, rate);
             self.Manger.Record.pushRecord(self, `发动【${this.name}】，恢复率${rate}%`);
             for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
-                ally.addHook('回合开始时', this.name, () => {
+                applyCommandRest(self, ally, this, '回合开始时', () => {
                     if (self.Manger.Round >= 5) ally.revocer(recovery, self, this.name);
-                }, this, self);
+                });
             }
         }
     },
@@ -2812,9 +2843,9 @@ export const __SKILLS__ = [
             const recovery = calcRecoverAtRate(self.Arms, rate);
             self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），恢复率${rate}%`);
             for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
-                ally.addHook('回合开始时', this.name, () => {
+                applyCommandRest(self, ally, this, '回合开始时', () => {
                     if (ally.Manger.Round >= 5) ally.revocer(recovery, self, this.name);
-                }, this, self);
+                });
             }
         }
     },

@@ -458,6 +458,11 @@ const levelSevenCityGuard = { city: true, landLevel: 7, heroLevel: 40, arms: 150
 
 export const __HEROS__ = [
     {
+        id: 1289, name: '甄洛', camp: 5, star: 5, cost: 20, army: 1, limit: 3, skill: 1337,
+        attrs: { atk: 65, def: 75, int: 90, spd: 42, des: 10 },
+        attrs_grow: { atk: 1.31, def: 1.29, int: 0.88, spd: 0.85, des: 0.94 }
+    },
+    {
         id: 1288, name: '蔡文姬', camp: 4, star: 5, cost: 20, army: 3, limit: 2, skill: 1336,
         attrs: { atk: 61, def: 72, int: 90, spd: 85, des: 2 },
         attrs_grow: { atk: 0.82, def: 0.80, int: 1.31, spd: 0.95, des: 0.14 }
@@ -2318,7 +2323,7 @@ const portraitAliases = new Map(__HEROS__.filter(hero => hero.portraitId).map(he
 
 export const getHeroPortraitId = id => portraitAliases.get(Number(id)) ?? id;
 const additionalPortraitIds = new Set([
-    zhangJiArcher.id, huangZhong.id, hanLuBu.id, zhangNing.id, qiaoSisters.id, empressGuo.id, sunCe.id, weiGuanYu.id, 1270, wuTuGu.id, ladyZhuRong.id, 1288
+    zhangJiArcher.id, huangZhong.id, hanLuBu.id, zhangNing.id, qiaoSisters.id, empressGuo.id, sunCe.id, weiGuanYu.id, 1270, wuTuGu.id, ladyZhuRong.id, 1288, 1289
 ]);
 
 export const isPortraitCard = id => {
