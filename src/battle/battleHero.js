@@ -5,7 +5,7 @@
 import { __HEROS__ } from "./heros";
 import { effectiveArmy } from './armys';
 import { __SKILLS__ } from "./skills"
-import { infantryTypesForHero, RATTAN_INFANTRY, WHITE_CLOAK_INFANTRY } from './infantryTypes';
+import { infantryTypesForHero, RATTAN_INFANTRY, WHITE_CLOAK_INFANTRY, ZHONGYUAN_INFANTRY } from './infantryTypes';
 import { cavalryTypesForHero, ELEPHANT_CAVALRY, FULONG_CAVALRY } from './cavalryTypes';
 import { resolveLandGuardSkills } from '../heroPool';
 import { getEquippedSkillLevel, supportsEquippedSkillLevel } from './equippedSkillLevels';
@@ -1555,6 +1555,15 @@ export class BattleHero {
             attacker.Storage.shiwuIgnoreNextDamage = false;
             attacker.Manger.Record.pushRecord(attacker, '的【势无虚动】使本次伤害无视规避', 1);
         }
+        const zhongyuan = this.InfantryType === ZHONGYUAN_INFANTRY.id;
+        if (zhongyuan && !damageInfo.ignoreEvasion && this.Manger.Round >= 1 &&
+            this.Manger.Round <= ZHONGYUAN_INFANTRY.evasionRounds) {
+            const chance = ZHONGYUAN_INFANTRY.evasionChance;
+            const evaded = getRandomBool(chance);
+            this.Manger.Record.pushRecord(this,
+                `的【重垣军·止戈】规避判定（${chance}%）：${evaded ? '免疫本次伤害' : '未触发'}`, 1);
+            if (evaded) return;
+        }
         const kongchengChance = this.Storage.kongchengEvasionChance;
         if (kongchengChance && !damageInfo.ignoreEvasion && this.Manger.Round >= 1 && this.Manger.Round <= 2) {
             const evaded = getRandomBool(kongchengChance);
@@ -1653,6 +1662,9 @@ export class BattleHero {
             ? this.Storage.jihuoVulnerability : null;
         if (jihuo) hitModifiers.push({ name: jihuo.skill.name, value: jihuo.value, hero: jihuo.source });
         const passiveHitModifiers = commandSnapshot ? [] : hitModifiers;
+        if (zhongyuan && this.BattleCamp === 'red' && [1, 2, 3, 4].includes(damageInfo.type)) {
+            passiveHitModifiers.push(ZHONGYUAN_INFANTRY.defenseReduction);
+        }
         const rattanArmor = this.InfantryType === RATTAN_INFANTRY.id;
         const fireDamage = rattanArmor && (damageInfo.type === 4 && /燃烧|焚烧|火攻/.test(damageInfo.kind || '') ||
             damageInfo.type === 2 && (damageInfo.kind === '火攻' || /火攻|火辎|火势风威/.test(skill?.name || '')));

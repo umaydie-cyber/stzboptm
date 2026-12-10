@@ -7,7 +7,7 @@ try {
     const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
     const { __HEROS__ } = await vite.ssrLoadModule('/src/battle/heros.js');
     const { validateBuild } = await vite.ssrLoadModule('/src/buildPresets.js');
-    const { WHITE_CLOAK_INFANTRY } = await vite.ssrLoadModule('/src/battle/infantryTypes.js');
+    const { WHITE_CLOAK_INFANTRY, ZHONGYUAN_INFANTRY } = await vite.ssrLoadModule('/src/battle/infantryTypes.js');
     const { armyEvaluationVariants } = await vite.ssrLoadModule('/src/battle/armyEvaluation.js');
     const { BattleManger } = await vite.ssrLoadModule('/src/battle/battleManger.js');
     const { Record } = await vite.ssrLoadModule('/src/battle/record.js');
@@ -142,6 +142,44 @@ try {
     unhurt.beHurt(faster, { type: 2, rate: 100 });
     assert(has(fight.Record.Records.at(-1).damageModifiers.entries, '白衣死士·蛰伏', -9999));
     assert(!has(fight.Record.Records.at(-1).damageModifiers.entries, '白衣死士·奇袭', -15));
+
+    const zhongyuan = ZHONGYUAN_INFANTRY.id;
+    const zhongyuanConfig = { ...hero(foot.id), infantryType: zhongyuan, infantryTraits: ['defense', 'brave'] };
+    assert.deepEqual(validateBuild({ ...build, heros: [zhongyuanConfig, hero(bow.id), hero(foot.id)] }).heros[0], zhongyuanConfig);
+    assert(infantryAlternatives(foot.id).some(option => option.id === zhongyuan));
+    assert(!armyEvaluationVariants(1, { id: 'basic', traits: [] }, bow.id).some(option => option.id === zhongyuan));
+
+    const redZhongyuan = new BattleHero({ ...zhongyuanConfig, infantryTraits: [] }, 'red', fight, 100);
+    const blueZhongyuan = new BattleHero({ ...zhongyuanConfig, infantryTraits: [] }, 'blue', fight, 100);
+    fight.RedTeam.hero = [redZhongyuan];
+    fight.BlueTeam.hero = [blueZhongyuan];
+    const zhongyuanHit = (source, target, round, extra = {}) => {
+        fight.Round = round;
+        const arms = target.Arms;
+        target.beHurtByNum(source, { type: 4, troopBaseDamage: 100, damageModifiers: { total: 0, entries: [] },
+            ...extra }, null, 1100);
+        return arms - target.Arms;
+    };
+    const random = Math.random;
+    try {
+        Math.random = () => 0.01;
+        assert.equal(zhongyuanHit(blueZhongyuan, redZhongyuan, 0), 950);
+        assert.equal(zhongyuanHit(blueZhongyuan, redZhongyuan, 1), 0);
+        assert.equal(zhongyuanHit(redZhongyuan, blueZhongyuan, 3), 0);
+        assert.equal(zhongyuanHit(blueZhongyuan, redZhongyuan, 3, { ignoreEvasion: true }), 950);
+        assert.equal(zhongyuanHit(blueZhongyuan, redZhongyuan, 4), 950);
+        assert.equal(zhongyuanHit(redZhongyuan, blueZhongyuan, 4), 1100);
+        Math.random = () => 0.95;
+        assert.equal(zhongyuanHit(blueZhongyuan, redZhongyuan, 2), 950);
+        assert.equal(zhongyuanHit(blueZhongyuan, redZhongyuan, 2, {
+            commandSnapshot: true, ignoreEvasion: true, strategyDamageBeforeModifiers: 1000
+        }), 950);
+        assert(has(fight.Record.Records.at(-1).damageModifiers.entries, '重垣军·固守', -15));
+        redZhongyuan.beHurt(blueZhongyuan, { type: 1, rate: 100, isBasicAttack: true });
+        assert(has(fight.Record.Records.at(-1).damageModifiers.entries, '重垣军·固守', -15));
+    } finally {
+        Math.random = random;
+    }
     console.log('Verified infantry traits, counter relationships, report entries, and build validation');
 } finally {
     await vite.close();
