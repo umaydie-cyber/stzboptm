@@ -547,7 +547,7 @@ const saveOptimizedBuild = (name, build) => {
 
 const scoreEnvironment = (preset, evaluation = null) => {
     const battlesPerOpponent = evaluationBattleCount.value;
-    if (evaluation && (!Number.isSafeInteger(battlesPerOpponent) || battlesPerOpponent < 1)) {
+    if (!Number.isSafeInteger(battlesPerOpponent) || battlesPerOpponent < 1) {
         presetMessage.value = '测评场数必须是正整数';
         return;
     }
@@ -571,10 +571,10 @@ const scoreEnvironment = (preset, evaluation = null) => {
             return;
         }
         emit('score-environment', {
-            name: preset.name, build, opponents, excluded, evaluation, battlesPerOpponent,
+            name: preset.name, build, opponents, excluded, evaluation, battlesPerOpponent, workerCount: evaluationWorkerCount.value,
             ...(props.earlyGameMode && { environmentLabel: selectedLandEnvironment.value.label, openingMode: true }),
-            ...(evaluation && { metric: evaluationMetric.value, workerCount: evaluationWorkerCount.value }),
-            ...(evaluation === 'army' && { ownCamp: camp.value }),
+            ...(evaluation && { metric: evaluationMetric.value }),
+            ...((!evaluation || evaluation === 'army') && { ownCamp: camp.value }),
             ...(evaluation === 'hero' && { heroPool: JSON.parse(JSON.stringify(heroPool.value)) })
         });
         emit('update:show', false);

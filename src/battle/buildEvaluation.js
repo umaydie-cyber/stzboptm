@@ -256,6 +256,18 @@ export function prepareBuildEvaluation({
     if (!Number.isSafeInteger(battlesPerOpponent) || battlesPerOpponent < 1) {
         throw new Error('测评场数必须是正整数');
     }
+    if (!evaluation) {
+        const camp = openingMode ? 'blue' : ownCamp;
+        let report;
+        const plan = prepareMatchups([build], opponents, battlesPerOpponent, camp, (_index, results) => {
+            const rows = results.map(({ opponentIndex, ...row }) => {
+                const { id, name } = opponents[opponentIndex];
+                return { id, name, ...row };
+            });
+            report = { name, excluded, ownCamp: camp, battlesPerOpponent, rows, overall: weightedEnvironmentScore(rows) };
+        });
+        return { ...plan, report: () => report };
+    }
     if (evaluation === 'opening') return prepareOpeningEvaluation(build, opponents, battlesPerOpponent);
     if (!Object.hasOwn(evaluationMetrics(openingMode), metric)) throw new Error('评测指标无效');
     if (!opponents.length) throw new Error('请先添加至少一支环境队伍');
