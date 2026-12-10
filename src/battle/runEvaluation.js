@@ -1,4 +1,5 @@
 import { MAX_EVALUATION_WORKERS } from './buildEvaluation';
+import { createEvaluationWorker } from './evaluationWorker';
 
 export function runEvaluation(plan, { workerCount, signal, onProgress }) {
     return new Promise((resolve, reject) => {
@@ -35,7 +36,7 @@ export function runEvaluation(plan, { workerCount, signal, onProgress }) {
         try {
             onProgress(completed, plan.total, activeCount);
             for (let i = 0; i < activeCount; i++) {
-                const worker = new Worker(new URL('./buildEvaluation.worker.js', import.meta.url), { type: 'module' });
+                const worker = createEvaluationWorker();
                 workers.push(worker);
                 worker.onmessage = ({ data }) => {
                     if (finished) return;
