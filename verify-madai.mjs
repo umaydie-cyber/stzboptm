@@ -3,12 +3,12 @@ import { createServer } from 'vite';
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
 try {
-  const { __HEROS__ } = await vite.ssrLoadModule('/src/battle/heros.js');
+  const { regularHeroes } = await vite.ssrLoadModule('/src/battle/heros.js');
   const { __SKILLS__ } = await vite.ssrLoadModule('/src/battle/skills.js');
   const { getDamageAddition } = await vite.ssrLoadModule('/src/battle/battleCalcFunc.js');
-  const hero = __HEROS__.find(h => h.name === '马岱');
+  const hero = regularHeroes.find(h => h.id === 1030);
   const skill = __SKILLS__.find(s => s.id === hero.skill);
-  assert.equal(hero.star, 4);
+  assert.equal(hero.star, 5);
   assert.equal(hero.limit, 3);
   const hooks = {};
   const self = { Arms: 1000, BattleCamp: 'blue', Attrs: { atk: 85, def: 88 }, Storage: {}, State: {},

@@ -1208,7 +1208,7 @@ export const __HEROS__ = [
         attrs_grow: { atk: 2.13, def: 1.72, int: 0.79, spd: 1.42, des: 0.23 }
     },
     {
-        id: 1030, name: "马岱", camp: 1, star: 4, cost: 30, army: 3, limit: 3, skill: 1077,
+        id: 1030, name: "马岱", camp: 1, star: 5, cost: 30, army: 3, limit: 3, skill: 1077,
         attrs: { atk: 92, def: 86, int: 72, spd: 88, des: 6 },
         attrs_grow: { atk: 2.03, def: 1.77, int: 0.94, spd: 1.41, des: 0.47 }
     },
