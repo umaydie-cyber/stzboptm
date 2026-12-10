@@ -8,6 +8,7 @@ import { __SKILLS__ } from "./skills"
 import { infantryTypesForHero, RATTAN_INFANTRY, WHITE_CLOAK_INFANTRY } from './infantryTypes';
 import { cavalryTypesForHero, ELEPHANT_CAVALRY, FULONG_CAVALRY } from './cavalryTypes';
 import { resolveLandGuardSkills } from '../heroPool';
+import { getEquippedSkillLevel, supportsEquippedSkillLevel } from './equippedSkillLevels';
 import { keepTwoDecimal, makeSkillTag, roundEightNine } from "../uilts"
 import { clacAttackDamage, getRandomBool, clacInteDamage, clacInte2Damage, getDamageAddition, calcRecover, clacSkillAdditionRate, LARGE_DAMAGE_REDUCTION } from "./battleCalcFunc"
 
@@ -641,20 +642,20 @@ export class BattleHero {
         this.SkillsOrder = [];
         const mainSkill = SKILLS[this.Skill];
         this.EnemyCommandImmune = mainSkill?.ignoresEnemyCommands === true;
-        // 加距和守军战法等级只应用于当前武将。
-        const battleLevel = this.LandGuard?.skillLevel;
-        const withBattleSettings = (skill, range) => {
+        const guardSkillLevel = this.LandGuard?.skillLevel;
+        const withBattleSettings = (skill, range, battleLevel) => {
             if (!skill || (!range && !battleLevel)) return skill;
             const rate = battleLevel && skill.rateAtLevel ? skill.rateAtLevel(battleLevel) : skill.rate;
             return { ...skill, rate, limit: skill.limit + range, ...(battleLevel && { battleLevel }) };
         };
         const cavalryRange = this.CavalryType === 'archer' ? 1 : 0;
         const mainRange = cavalryRange + (this.Treasure?.id === 'tengshe' && mainSkill?.type === 2 ? 1 : 0);
-        this.Skills[this.Skill] = withBattleSettings(mainSkill, mainRange);
+        this.Skills[this.Skill] = withBattleSettings(mainSkill, mainRange, guardSkillLevel);
         this.SkillsOrder.push(this.Skill);
         const equippedSkills = this.LandGuard ? resolveLandGuardSkills(this.LandGuard, config.equipskill) : config.equipskill ?? [];
         for (const id of equippedSkills) {
-            this.Skills[id] = withBattleSettings(SKILLS[id], cavalryRange);
+            const battleLevel = guardSkillLevel ?? (supportsEquippedSkillLevel(id) ? getEquippedSkillLevel(config, id) : undefined);
+            this.Skills[id] = withBattleSettings(SKILLS[id], cavalryRange, battleLevel);
             this.SkillsOrder.push(id);
         }
         if (this.InfantryTraits.includes('sharp')) {
@@ -1562,9 +1563,10 @@ export class BattleHero {
             if (evaded) return;
         }
         if (!damageInfo.ignoreEvasion && this.tryQiqinDefense('伤害', attacker)) return;
-        if (!commandSnapshot && this.Storage.panzhenEvasion?.round === this.Manger.Round) {
+        const panzhenEvasion = this.Storage.panzhenEvasion;
+        if (!commandSnapshot && panzhenEvasion?.round === this.Manger.Round) {
             this.Storage.panzhenEvasion = null;
-            if (!damageInfo.ignoreEvasion && getRandomBool(100)) {
+            if (!damageInfo.ignoreEvasion && getRandomBool(panzhenEvasion.chance ?? 100)) {
                 this.Manger.Record.pushRecord(this, '的【磐阵善守】规避了本次伤害', 1);
                 return;
             }

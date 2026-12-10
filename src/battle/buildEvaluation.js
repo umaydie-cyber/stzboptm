@@ -9,13 +9,16 @@ import {
 import { treasureSpecs, treasureEvaluationVariants } from './treasures';
 import { armyEvaluationVariants } from './armyEvaluation';
 import { ARMY_OPTIONS, effectiveArmy, withArmyChoice } from './armys';
+import { keepEquippedSkillLevels } from './equippedSkillLevels';
 
 function replaceHero(current, { skill, config, extraAttrsAlloc }) {
+    const equipskill = current.equipskill.map(id => Number(id) === skill ? 0 : id);
     return {
         ...current,
         ...config,
         extraAttrsAlloc,
-        equipskill: current.equipskill.map(id => Number(id) === skill ? 0 : id)
+        equipskill,
+        ...(current.skillLevels && { skillLevels: keepEquippedSkillLevels(current, equipskill) })
     };
 }
 
@@ -294,7 +297,10 @@ export function prepareBuildEvaluation({
             } else {
                 const equipskill = [...current.equipskill];
                 equipskill[slotIndex] = id;
-                heros[heroIndex] = { ...current, equipskill };
+                heros[heroIndex] = {
+                    ...current, equipskill,
+                    ...(current.skillLevels && { skillLevels: keepEquippedSkillLevels(current, equipskill) })
+                };
             }
             const buildIndex = builds.length;
             builds.push({ ...build, heros });

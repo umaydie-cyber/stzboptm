@@ -2,6 +2,7 @@
 import { ref, toRefs, computed, shallowRef, watch } from 'vue'
 import { __HEROS__, getHeroPortraitId, isPortraitCard, regularHeroes } from '../battle/heros';
 import { __SKILLS__, skillSupportsArmy, canEquipZhenjiCuifengSkill, hasZhenjiCuifengConflict } from '../battle/skills';
+import { MAX_EQUIPPED_SKILL_LEVEL, getEquippedSkillLevel, isEquippedSkillLevel, keepEquippedSkillLevels, supportsEquippedSkillLevel } from '../battle/equippedSkillLevels';
 import { filterSkillGroups } from '../skillSearch';
 import { ARMY_OPTIONS, armyTypesForHero, effectiveArmy, withArmyChoice } from '../battle/armys';
 import { BOW_TRAITS } from '../battle/bowTraits';
@@ -838,8 +839,17 @@ const saveSkill = id => {
         skillSelectionMessage.value = '同一队伍只能携带一个震极摧锋战法';
         return;
     }
-    lineup.heros[heroIndex].equipskill[slotIndex] = id;
+    const hero = lineup.heros[heroIndex];
+    hero.equipskill[slotIndex] = id;
+    if (hero.skillLevels) hero.skillLevels = keepEquippedSkillLevels(hero);
     skillSlot.value = null;
+    emit('saved');
+};
+
+const setSkillLevel = (hero, id, value) => {
+    const level = Number(value);
+    if (HEROS[hero.id].landGuard || !supportsEquippedSkillLevel(id) || !isEquippedSkillLevel(level)) return;
+    hero.skillLevels = { ...hero.skillLevels, [id]: level };
     emit('saved');
 };
 
@@ -974,6 +984,7 @@ const saveConfig = () =>{
         return;
     }
     Object.assign(current, config, { equipskill, animation: false });
+    if (current.skillLevels) current.skillLevels = keepEquippedSkillLevels(current);
     showHeroInfo.value = false;
     showHeroList.value = false;
     emit('saved');
@@ -1211,22 +1222,26 @@ const resetHeroPoints = () => {
                     </div>
                     <div class="skills">
                         <div class="skill" v-for="(skill, skillIndex) in [HEROS[hero.id].skill, ...hero.equipskill]"
-                            :role="skillIndex > 0 && !HEROS[hero.id].landGuard ? 'button' : undefined"
-                            :tabindex="skillIndex > 0 && !HEROS[hero.id].landGuard ? 0 : undefined"
-                            :aria-label="skillIndex > 0 && !HEROS[hero.id].landGuard ? `${HEROS[hero.id].name}战法槽${skillIndex} · ${SKILLS[skill]?.name || '空槽'}` : undefined"
-                            @click="selectSkill(camp, index, skillIndex)"
-                            @keydown.enter="selectSkill(camp, index, skillIndex)"
-                            @keydown.space.prevent="selectSkill(camp, index, skillIndex)">
-                            <div class="skill-icon" :class="SKILLS[skill].level" v-if="skill">
-                                <div class="skill-type" :class="skilltypeclass[SKILLS[skill].type - 1]"></div>
+                            @click="selectSkill(camp, index, skillIndex)">
+                            <div class="skill-icon" :class="SKILLS[skill]?.level"
+                                :role="skillIndex > 0 && !HEROS[hero.id].landGuard ? 'button' : undefined"
+                                :tabindex="skillIndex > 0 && !HEROS[hero.id].landGuard ? 0 : undefined"
+                                :aria-label="skillIndex > 0 && !HEROS[hero.id].landGuard ? `${HEROS[hero.id].name}战法槽${skillIndex} · ${SKILLS[skill]?.name || '空槽'}` : undefined"
+                                @keydown.enter="selectSkill(camp, index, skillIndex)"
+                                @keydown.space.prevent="selectSkill(camp, index, skillIndex)">
+                                <div class="skill-type" :class="skill && skilltypeclass[SKILLS[skill].type - 1]"></div>
                             </div>
                             <div class="skill-name" v-if="skill">
                                 {{ SKILLS[skill].name }}<small v-if="HEROS[hero.id].landGuard"> Lv.{{ HEROS[hero.id].landGuard.skillLevel }}</small>
                             </div>
 
-                            <div class="skill-icon" v-if="!skill">
-                                <div class="skill-type"></div>
-                            </div>
+                            <select v-if="skillIndex > 0 && !HEROS[hero.id].landGuard && supportsEquippedSkillLevel(skill)"
+                                class="equipped-skill-level"
+                                :aria-label="`${HEROS[hero.id].name} · ${SKILLS[skill].name}等级`"
+                                :value="getEquippedSkillLevel(hero, skill)"
+                                @click.stop @change="setSkillLevel(hero, skill, $event.target.value)">
+                                <option v-for="level in MAX_EQUIPPED_SKILL_LEVEL" :key="level" :value="level">Lv.{{ level }}</option>
+                            </select>
                         </div>
                         <div class="treasure-slot" role="button" tabindex="0" :aria-label="hero.treasure ? `编辑${treasureSpecs[hero.treasure.id]?.name || '宝物'}` : '选择宝物'"
                             @click="openTreasure(index)" @keydown.enter="openTreasure(index)" @keydown.space.prevent="openTreasure(index)">
@@ -3232,6 +3247,17 @@ const resetHeroPoints = () => {
 .row-actions-group input, .row-actions-group select { flex: 1; width: 100%; min-width: 0; padding: 5px 8px; color: #f5ebd5; background: #282929; border: 1px solid #827454; border-radius: 3px; }
 .row-actions-group > button, .library-tools-panel > button { width: 100%; text-align: left; }
 .row-actions-group > .opening-land-label { align-self: center; color: #d2bb88; font-size: 12px; }
+.equipped-skill-level {
+    z-index: 1;
+    max-width: 100%;
+    min-height: 25px;
+    padding: 2px 3px;
+    color: #f5ebd5;
+    background: #282929;
+    border: 1px solid #827454;
+    border-radius: 3px;
+    font-size: 12px;
+}
 .row-actions-group > .danger-action { grid-column: 1 / -1; }
 .library-tools-panel { width: 156px; display: grid; gap: 7px; }
 .my-builds .danger-action, .environment-teams .danger-action { color: #efb9aa; border-color: #80554d; background: #3b2926; }

@@ -5247,12 +5247,14 @@ export const __SKILLS__ = [
     },
     {
         id: 1117, name: '百战无怯',
-        desc: '自身位于中军或前锋时，开场获得3层减伤，每层使受到的攻击和策略伤害降低20%。每次造成伤害后增加1层，最多3层。每回合开始时和受到攻击或策略攻击伤害后，若有层数则消耗1层并恢复兵力（恢复率200%）。',
+        desc: '自身位于中军或前锋时，开场获得3层减伤，每层使受到的攻击和策略伤害降低10.0%至20.0%。每次造成伤害后增加1层，最多3层。每回合开始时和受到攻击或策略攻击伤害后，若有层数则消耗1层并恢复兵力（恢复率100.0%至200.0%）。',
         level: 'S', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: true,
         callskill(self) {
             if (!['中军', '前锋'].includes(self.Posname)) return;
             const { Record: record } = self.Manger;
-            const effect = { name: this.name, stacks: 3, reductionPerStack: 20 };
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const recoveryRate = Math.round(1000 * scale) / 10;
+            const effect = { name: this.name, stacks: 3, reductionPerStack: Math.round(100 * scale) / 10 };
             self.Storage.baizhanWuqie = effect;
             record.pushRecord(self, `发动【${this.name}】，获得3层减伤`);
 
@@ -5260,7 +5262,7 @@ export const __SKILLS__ = [
                 if (!effect.stacks || self.Arms <= 0) return;
                 effect.stacks--;
                 record.pushRecord(self, `的【${this.name}】消耗1层减伤（剩余${effect.stacks}层）`, 1);
-                self.revocer(calcRecoverAtRate(self.Arms, 200), self, this.name);
+                self.revocer(calcRecoverAtRate(self.Arms, recoveryRate), self, this.name);
             };
             self.addHook('回合开始时', this.name, consume, this, self);
             self.addHook('实际受伤后', this.name, (_damage, info) => {
@@ -5983,9 +5985,10 @@ export const __SKILLS__ = [
     },
     {
         id: 1080, name: "磐阵善守",
-        desc: "战斗开始后前4回合，每回合使我军单体兵力最低的武将受到首次攻击和策略攻击的伤害大幅降低（-9999%），并使我军随机单体受到下1次伤害时有100.0%几率进入规避状态，免疫该次伤害",
+        desc: "战斗开始后前4回合，每回合使我军单体兵力最低的武将受到首次攻击和策略攻击的伤害大幅降低（-9999%），并使我军随机单体受到下1次伤害时有50.0%至100.0%几率规避该次伤害",
         level: "A", type: 1, target: 1, target_type: "team", limit: 2, rate: "--", study: true,
         callskill: function (self) {
+            const evasionChance = Math.round(500 * (1 + ((this.battleLevel ?? 10) - 1) / 9)) / 10;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
             self.addHook('速度排序前', '磐阵善守逐回合保护', () => {
                 const round = self.Manger.Round;
@@ -5999,8 +6002,8 @@ export const __SKILLS__ = [
                 }
                 const evader = allies[getRandomInt(0, allies.length - 1)];
                 if (!evader.blocksCommandEffect(this)) {
-                    evader.Storage.panzhenEvasion = { round };
-                    self.Manger.Record.pushRecord(evader, `获得【${this.name}】本回合下一次伤害100%规避判定`, 1);
+                    evader.Storage.panzhenEvasion = { round, chance: evasionChance };
+                    self.Manger.Record.pushRecord(evader, `获得【${this.name}】本回合下一次伤害${evasionChance}%规避判定`, 1);
                 }
             }, this, self);
         }

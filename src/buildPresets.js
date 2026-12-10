@@ -8,6 +8,7 @@ import { CAVALRY_TRAIT_IDS } from './battle/cavalryTraits';
 import { BOW_TYPE_IDS } from './battle/bowTypes';
 import { BOW_TRAIT_IDS } from './battle/bowTraits';
 import { createHeroConfig, HERO_ATTRIBUTES, resolveLandGuardSkills } from './heroPool';
+import { isEquippedSkillLevel, keepEquippedSkillLevels } from './battle/equippedSkillLevels';
 
 export const PRESET_STORAGE_KEY = 'stzboptm.myBuilds.v1';
 export const EARLY_GAME_PRESET_STORAGE_KEY = 'stzboptm.earlyGameBuilds.v1';
@@ -49,6 +50,10 @@ export function validateBuild(build, { repairZhenjiConflict = false } = {}) {
         if (hero.treasure != null && (!plain(hero.treasure) || typeof hero.treasure.id !== 'string')) {
             throw new Error('构筑中的宝物数据无效');
         }
+        if (hero.skillLevels !== undefined && (!plain(hero.skillLevels) ||
+            !Object.values(hero.skillLevels).every(isEquippedSkillLevel))) {
+            throw new Error('战法等级须为 1 至 10 的整数');
+        }
         validateHeroTroops(hero);
     }
     if (!repairZhenjiConflict && hasZhenjiCuifengConflict(build))
@@ -63,6 +68,7 @@ export function validateBuild(build, { repairZhenjiConflict = false } = {}) {
     for (const hero of copy.heros) {
         const guard = landGuards.get(Number(hero.id));
         if (guard) {
+            delete hero.skillLevels;
             hero.equipskill = [...resolveLandGuardSkills(guard, hero.equipskill)];
             Object.assign(hero, guard.troops);
             continue;
@@ -75,6 +81,10 @@ export function validateBuild(build, { repairZhenjiConflict = false } = {}) {
         });
         // 旧配置的携带槽里，1105 指的是当时可学习的避锐治气。
         hero.equipskill = hero.equipskill.map(id => Number(id) === 1105 ? BIRUI_ZHIQI_ID : id);
+        if (hero.skillLevels) {
+            hero.skillLevels = keepEquippedSkillLevels(hero);
+            if (!Object.keys(hero.skillLevels).length) delete hero.skillLevels;
+        }
     }
     return copy;
 }
