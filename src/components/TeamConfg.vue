@@ -1089,6 +1089,7 @@ const resetHeroPoints = () => {
                             <div class="row-actions-panel">
                                 <div class="row-actions-group"><strong>测评</strong>
                                     <button v-if="earlyGameMode" type="button" @click="scoreEnvironment(preset, 'opening')">开荒测评</button>
+                                    <span v-if="earlyGameMode" class="opening-land-label">当前环境：{{ selectedLandEnvironment.label }}</span>
                                     <label>类型 <select :value="presetEvaluation[preset.id] ?? ''" :aria-label="`${preset.name}测评类型`" @change="presetEvaluation[preset.id] = $event.target.value">
                                         <option value="">环境评分</option>
                                         <option value="skill">战法测评</option>
@@ -3230,6 +3231,7 @@ const resetHeroPoints = () => {
 .row-actions-group > label { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; color: #b8b9af; font-size: 12px; }
 .row-actions-group input, .row-actions-group select { flex: 1; width: 100%; min-width: 0; padding: 5px 8px; color: #f5ebd5; background: #282929; border: 1px solid #827454; border-radius: 3px; }
 .row-actions-group > button, .library-tools-panel > button { width: 100%; text-align: left; }
+.row-actions-group > .opening-land-label { align-self: center; color: #d2bb88; font-size: 12px; }
 .row-actions-group > .danger-action { grid-column: 1 / -1; }
 .library-tools-panel { width: 156px; display: grid; gap: 7px; }
 .my-builds .danger-action, .environment-teams .danger-action { color: #efb9aa; border-color: #80554d; background: #3b2926; }
