@@ -517,6 +517,34 @@ export const __SKILLS__ = [
         }
     },
     {
+        id: 1336, name: '胡笳离愁',
+        desc: '基础发动率40%。为距离2内的2名我军武将立即恢复兵力（基础恢复率78.5%至157.0%），并使其休整1回合，在目标下次行动前再次恢复兵力（基础恢复率103.0%至206.0%）。两段恢复均以80点谋略为基准，每额外150点谋略增加一个基础恢复率。',
+        level: 'B', type: 2, target: 2, target_type: 'team', limit: 2, rate: 40, study: false, armies: [2, 3],
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!skillSupportsArmy(this, self.BisicArm) || (!forced && !getRandomBool(currentRate))) return false;
+            const multiplier = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            const recoveryAt = firstLevelRate => {
+                const baseRate = firstLevelRate * multiplier;
+                const rate = clacSkillAdditionRate(baseRate, baseRate / 150, self.Attrs.int, keepTwoDecimal);
+                return calcRecoverAtRate(self.Arms, rate);
+            };
+            const immediate = recoveryAt(78.5);
+            const rest = recoveryAt(103);
+            const record = self.Manger.Record;
+            record.pushRecord(self, `发动【${this.name}】`);
+            for (const ally of self.getRecoveryTargets(range, this.target)) {
+                ally.revocer(immediate, self, this.name);
+                const tag = ally.addHook('行动前', `${this.name}休整`, () => {
+                    ally.clearHook('行动前', tag);
+                    record.pushRecord(ally, `的【${this.name}】休整效果生效`, 1);
+                    ally.revocer(rest, self, this.name);
+                }, this, self);
+                record.pushActionRecord(self, ally, `的【${this.name}】使`, '进入休整状态，持续1回合', 1);
+            }
+            return true;
+        }
+    },
+    {
         id: 1333, name: '掎角之势',
         desc: '基础发动率40%。对距离3内敌军分别发动一次攻击和一次策略攻击，两段独立选敌。攻击伤害率90.0%至180.0%，策略基础伤害率71.5%至143.0%，以80点谋略为基准，每额外150点谋略增加一个基础伤害率。',
         level: 'A', type: 2, target: 1, target_type: 'enemy', limit: 3, rate: 40, study: true,
@@ -3865,8 +3893,8 @@ export const __SKILLS__ = [
     },
     {
         id: 1175, name: '不攻',
-        desc: '自身无法普攻，策略伤害提高18.1%（5级）或20.8%（7级）。每回合行动时对距离5内的1名敌军发动一次策略攻击，基础伤害率59.9%（5级）或69.2%（7级），受谋略影响。',
-        level: 'S', type: 1, target: 1, target_type: 'self', limit: 1, rate: '--', study: false,
+        desc: '自身无法普攻，策略伤害提高12.5%至25.0%。每回合行动时对距离5内的1名敌军发动一次策略攻击，基础伤害率41.5%至83.0%，受谋略影响。',
+        level: 'S', type: 1, target: 1, target_type: 'self', limit: 5, rate: '--', study: true,
         causesStrategyDamage: true,
         callskill(self) {
             if (self.blocksCommandEffect(this)) return;
@@ -3880,7 +3908,7 @@ export const __SKILLS__ = [
             self.addState('inteDamageAdd', bonus, -1, this, self);
             self.addHook('行动时', this.name, () => {
                 if (manager.Over || self.Arms <= 0) return;
-                const [target] = self.getTarget(5, 1);
+                const [target] = self.getTarget(this.limit, this.target);
                 if (!target) return;
                 const rate = clacSkillAdditionRate(baseRate, 0.725, self.Attrs.int, keepTwoDecimal);
                 manager.Record.pushActionRecord(self, target, `的【${this.name}】对`, `发动策略攻击（伤害率${rate}%）`, 1);
