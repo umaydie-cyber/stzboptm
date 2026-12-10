@@ -46,17 +46,20 @@ self.onmessage = ({ data: { index, config, battlesPerOpponent, ownCamp, collectS
                 lastUpdate = now;
             }
         }
+        const outcomeRates = Object.fromEntries(Object.entries(totals.outcomes).map(([outcome, count]) =>
+            [outcome, count / battlesPerOpponent]));
+        const row = collectHeroDeaths ? {
+            count: battlesPerOpponent,
+            ownDead: totals.ownDead / battlesPerOpponent,
+            effectiveKills: totals.effectiveKills / battlesPerOpponent,
+            heroDeathRates: totals.heroDeaths.map(count => count / battlesPerOpponent),
+            anyHeroDeathRate: totals.battlesWithHeroDeaths / battlesPerOpponent,
+            defeatRate: totals.defeats / battlesPerOpponent
+        } : matchupScore(totals, battlesPerOpponent);
         self.postMessage({
             index,
             advanced: battlesPerOpponent - reported,
-            row: collectHeroDeaths ? {
-                count: battlesPerOpponent,
-                ownDead: totals.ownDead / battlesPerOpponent,
-                effectiveKills: totals.effectiveKills / battlesPerOpponent,
-                heroDeathRates: totals.heroDeaths.map(count => count / battlesPerOpponent),
-                anyHeroDeathRate: totals.battlesWithHeroDeaths / battlesPerOpponent,
-                defeatRate: totals.defeats / battlesPerOpponent
-            } : matchupScore(totals, battlesPerOpponent)
+            row: { ...row, outcomeRates }
         });
     } catch (error) {
         console.error('评测批次执行失败', { index, config }, error);

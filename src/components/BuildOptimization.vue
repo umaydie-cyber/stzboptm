@@ -5,7 +5,7 @@ import { runEvaluation } from '../battle/runEvaluation';
 import { ARMY_OPTIONS } from '../battle/armyEvaluation';
 import { __HEROS__ } from '../battle/heros';
 import { __SKILLS__ } from '../battle/skills';
-import { evaluationMetrics, evaluationScoreLabel, evaluationDeltaLabel, lowerMetricIsBetter } from '../battle/statistics';
+import { evaluationMetrics, evaluationScoreLabel, evaluationDeltaLabel, formatOutcomeRates, lowerMetricIsBetter } from '../battle/statistics';
 import { treasureSpecs } from '../battle/treasures';
 import { HERO_ATTRIBUTES } from '../heroPool';
 
@@ -133,7 +133,7 @@ function evaluate() {
             const changes = Object.entries(metricLabels).map(([key, label]) => ({
                 key, label, value: option.metrics[key], baseline: report.baselineMetrics[key]
             }));
-            return { key: option.buildIndex, build, changes, ...describeChange(slot, option, build) };
+            return { key: option.buildIndex, build, changes, outcomeRates: option.metrics.outcomeRates, ...describeChange(slot, option, build) };
         });
         stage.value = 'suggest';
     });
@@ -250,6 +250,7 @@ function changeClass(key, value, baseline) {
                             <strong>{{ suggestion.position }}</strong>
                             <p class="muted">原配置 · {{ suggestion.before }}</p>
                             <p>建议 · {{ suggestion.after }}</p>
+                            <p class="muted">{{ formatOutcomeRates(suggestion.outcomeRates) }}</p>
                             <ul class="metric-changes">
                                 <li v-for="row in suggestion.changes" :key="row.key" :class="{ 'selected-metric': row.key === metric }">
                                     {{ row.label }} {{ evaluationScoreLabel(row.key, row.value) }}
@@ -287,6 +288,13 @@ function changeClass(key, value, baseline) {
                         </tr>
                     </thead>
                     <tbody>
+                        <tr>
+                            <th scope="row">胜平负</th>
+                            <td>{{ formatOutcomeRates(initialScore.outcomeRates) }}</td>
+                            <td v-if="currentScore">{{ formatOutcomeRates(currentScore.outcomeRates) }}</td>
+                            <td v-if="proposal">{{ formatOutcomeRates(proposal.score.outcomeRates) }}</td>
+                            <td>—</td>
+                        </tr>
                         <tr v-for="row in scores" :key="row.key" :class="{ highlighted: row.key === metric }">
                             <th scope="row">{{ row.label }}</th>
                             <td>{{ evaluationScoreLabel(row.key, row.original) }}</td>

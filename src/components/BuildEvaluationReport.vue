@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { __ARMS__ } from '../battle/armys';
 import { __HEROS__ } from '../battle/heros';
 import { __SKILLS__ } from '../battle/skills';
-import { evaluationMetrics, evaluationScoreLabel, evaluationDeltaLabel, lowerMetricIsBetter } from '../battle/statistics';
+import { BATTLE_OUTCOMES, evaluationMetrics, evaluationScoreLabel, evaluationDeltaLabel, formatOutcomeRates, lowerMetricIsBetter } from '../battle/statistics';
 import { treasureImageUrl, treasureSpecs } from '../battle/treasures';
 import { ARMY_OPTIONS } from '../battle/armyEvaluation';
 import { HERO_ATTRIBUTES } from '../heroPool';
@@ -60,6 +60,7 @@ const improvement = (value, baseline) => {
 
 <template>
     <h3>原构筑环境{{ metricLabel }} {{ evaluationScoreLabel(report.metric, report.baseline) }}</h3>
+    <p>{{ formatOutcomeRates(report.baselineMetrics.outcomeRates) }}</p>
     <p v-if="isTreasureEvaluation">共测评 {{ report.candidateCount }} 个方案，每个方案对 {{ report.opponentCount }} 支环境队伍各模拟 {{ report.battlesPerOpponent }} 场。每个位置也测当前宝物的其他搭配，按第一条和第二条 6/6 或 11/1 加点，分别搭配每条满值锻造词条。</p>
     <p v-else-if="isArmyEvaluation">共测评 {{ report.candidateCount }} 个方案，每个方案对 {{ report.opponentCount }} 支环境队伍各模拟 {{ report.battlesPerOpponent }} 场。每次只调整一名武将，测试各进阶兵种的双特性组合，也包含当前进阶兵种的其他特性组合。</p>
     <p v-else-if="isHeroEvaluation">共测评 {{ report.candidateCount }} 个方案，每个方案对 {{ report.opponentCount }} 支环境队伍各模拟 {{ report.battlesPerOpponent }} 场。未上阵且未禁用的武将分别测全攻、全防、全谋、全速。当前武将也会测与原配置不同的加点。</p>
@@ -130,6 +131,9 @@ const improvement = (value, baseline) => {
                     <small v-if="hasSlotSpecificCandidates || report.openingMode">{{ metricLabel }} {{ evaluationScoreLabel(report.metric, option.score) }}</small>
                     <strong v-if="report.openingMode">{{ evaluationDeltaLabel(report.metric, option.score, report.baseline) }}</strong>
                     <strong v-else>{{ improvement(option.score, report.baseline) }}</strong>
+                    <small v-for="(label, key) in BATTLE_OUTCOMES" :key="key">
+                        {{ label }} {{ (option.metrics.outcomeRates[key] * 100).toFixed(2) }}%
+                    </small>
                     <details v-if="report.openingMode" class="other-metrics">
                         <summary>其他指标变化</summary>
                         <div v-for="[key, label] in otherMetrics" :key="key">

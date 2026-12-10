@@ -6,6 +6,20 @@ export const BATTLE_METRICS = {
 
 export const DEFAULT_EVALUATION_METRIC = 'efficiency';
 
+export const BATTLE_OUTCOMES = { win: '胜率', draw: '平局率', loss: '负率' };
+
+export function weightedOutcomeRates(rows, weightOf) {
+    const totalWeight = rows.reduce((sum, row) => sum + weightOf(row), 0);
+    return Object.fromEntries(Object.keys(BATTLE_OUTCOMES).map(outcome => [outcome,
+        rows.reduce((sum, row) => sum + weightOf(row) * row.outcomeRates[outcome], 0) / totalWeight
+    ]));
+}
+
+export function formatOutcomeRates(rates) {
+    return Object.entries(BATTLE_OUTCOMES).map(([outcome, label]) =>
+        `${label} ${(rates[outcome] * 100).toFixed(2)}%`).join(' · ');
+}
+
 export const OPENING_METRICS = {
     ownDead: '平均战损',
     effectiveKills: '有效杀伤',
@@ -131,7 +145,8 @@ export function combineOpeningScores(rows, weightOf) {
         effectiveKills: average(row => row.effectiveKills),
         heroDeathRates: rows[0].heroDeathRates.map((_, index) => average(row => row.heroDeathRates[index])),
         anyHeroDeathRate: average(row => row.anyHeroDeathRate),
-        defeatRate: average(row => row.defeatRate)
+        defeatRate: average(row => row.defeatRate),
+        ...(rows[0].outcomeRates && { outcomeRates: weightedOutcomeRates(rows, weightOf) })
     };
 }
 

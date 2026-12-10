@@ -1,7 +1,7 @@
 import { BattleHero } from './battleHero';
 import { BattleManger } from './battleManger';
 import { WHITE_CLOAK_INFANTRY } from './infantryTypes';
-import { battleMetrics, BATTLE_METRICS } from './statistics';
+import { battleMetrics, BATTLE_METRICS, weightedOutcomeRates } from './statistics';
 
 // 使用战斗引擎的武将属性及队伍加成，读取开战时的速度，不运行随机对战。
 export function teamSpeedProfile(build) {
@@ -58,7 +58,10 @@ export function weightedEnvironmentScore(rows) {
         if (valid.some(row => row[key] === Infinity)) return Infinity;
         return valid.reduce((sum, row) => sum + row[key] * row.weight, 0) / weight;
     };
-    return Object.fromEntries(Object.keys(BATTLE_METRICS).map(key => [key, average(key)]));
+    return {
+        ...Object.fromEntries(Object.keys(BATTLE_METRICS).map(key => [key, average(key)])),
+        ...(rows[0]?.outcomeRates && { outcomeRates: weightedOutcomeRates(rows, row => row.weight) })
+    };
 }
 
 function openingEffectiveKills(enemy, city) {
@@ -71,6 +74,7 @@ function openingEffectiveKills(enemy, city) {
 }
 
 export function simulateMatchupBatch(config, totals, count, ownCamp = 'blue', city = false) {
+    const outcomes = totals.outcomes ??= { win: 0, draw: 0, loss: 0 };
     const originalLog = console.log;
     console.log = () => {};
     try {
@@ -83,6 +87,9 @@ export function simulateMatchupBatch(config, totals, count, ownCamp = 'blue', ci
             totals.ownDead += own.total - own.arms - own.hurtArms;
             totals.enemyWounded += enemy.hurtArms;
             totals.enemyDead += enemy.total - enemy.arms - enemy.hurtArms;
+            const ownCampFell = own.hero.some(hero => hero.Posname === '大营' && hero.Arms <= 0);
+            const enemyCampFell = enemy.hero.some(hero => hero.Posname === '大营' && hero.Arms <= 0);
+            outcomes[ownCampFell === enemyCampFell ? 'draw' : ownCampFell ? 'loss' : 'win']++;
             if (totals.heroDeaths) {
                 totals.effectiveKills += openingEffectiveKills(enemy, city);
                 let anyHeroDied = false;
@@ -90,8 +97,8 @@ export function simulateMatchupBatch(config, totals, count, ownCamp = 'blue', ci
                     if (hero.Arms > 0) return;
                     totals.heroDeaths[index]++;
                     anyHeroDied = true;
-                    if (hero.Posname === '大营') totals.defeats++;
                 });
+                if (ownCampFell) totals.defeats++;
                 if (anyHeroDied) totals.battlesWithHeroDeaths++;
             }
         }

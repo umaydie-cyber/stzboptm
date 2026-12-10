@@ -6,7 +6,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import BuildEvaluationReport from './components/BuildEvaluationReport.vue';
 import TeamConfig from './components/TeamConfg.vue';
 import TroopBadge from './components/TroopBadge.vue';
-import { combineBattleSummaries, combineOpeningScores, BATTLE_METRICS, scoreLabel } from './battle/statistics';
+import { combineBattleSummaries, combineOpeningScores, BATTLE_METRICS, formatOutcomeRates, scoreLabel } from './battle/statistics';
 import { prepareBuildEvaluation, EVALUATION_LABELS, MAX_EVALUATION_WORKERS } from './battle/buildEvaluation';
 import { runEvaluation } from './battle/runEvaluation';
 import { validateBuild } from './buildPresets';
@@ -479,7 +479,7 @@ const scoreEnvironment = ({ workerCount, environmentLabel, ...payload }) => {
 			<template v-if="simulation?.opening">
 				<h3>开荒模拟 · {{ simulationCount }} 场</h3>
 				<p>使用当前攻守阵容，以下为攻方结果。平均战损只计攻方死亡兵力。{{ simulation.city ? cityEffectiveKillsDescription : '有效杀伤为守方伤兵与死亡兵力之和。' }}攻方大营阵亡计为战败。</p>
-				<p>平均战损 {{ format(simulation.opening.ownDead) }} 兵 · 有效杀伤 {{ format(simulation.opening.effectiveKills) }} 兵 · 战败概率 {{ formatProbability(simulation.opening.defeatRate) }}</p>
+				<p>平均战损 {{ format(simulation.opening.ownDead) }} 兵 · 有效杀伤 {{ format(simulation.opening.effectiveKills) }} 兵 · {{ formatOutcomeRates(simulation.opening.outcomeRates) }}</p>
 				<p>至少一名武将阵亡概率 {{ formatProbability(simulation.opening.anyHeroDeathRate) }}</p>
 				<div>各武将阵亡概率</div>
 				<div v-for="(id, slot) in simulation.heroes" :key="slot">
@@ -515,7 +515,8 @@ const scoreEnvironment = ({ workerCount, environmentLabel, ...payload }) => {
 					:key="row.id ?? 'overall'" class="environment-report-row">
 					<h3 v-if="index === 0">总体开荒测评</h3>
 					<h4 v-else>{{ row.name }} · 权重 {{ row.weight }}</h4>
-					<div>平均战损 {{ format(row.ownDead) }} 兵 · 有效杀伤 {{ format(row.effectiveKills) }} 兵 · 战败概率 {{ formatProbability(row.defeatRate) }}</div>
+					<div>平均战损 {{ format(row.ownDead) }} 兵 · 有效杀伤 {{ format(row.effectiveKills) }} 兵</div>
+					<div>{{ formatOutcomeRates(row.outcomeRates) }}</div>
 					<div>至少一名武将阵亡概率 {{ formatProbability(row.anyHeroDeathRate) }}</div>
 					<div>各武将阵亡概率</div>
 					<div v-for="(id, slot) in environmentReport.heroes" :key="slot">
@@ -526,11 +527,13 @@ const scoreEnvironment = ({ workerCount, environmentLabel, ...payload }) => {
 			<BuildEvaluationReport v-else-if="environmentReport && evaluationType" :report="environmentReport" />
 			<template v-else-if="environmentReport">
 				<h3>总体环境评分 · {{ formatBattleMetrics(environmentReport.overall) }}</h3>
+				<p>{{ formatOutcomeRates(environmentReport.overall.outcomeRates) }}</p>
 				<p>构筑为{{ environmentReport.ownCamp === 'red' ? '守方' : '攻方' }}，每支环境队伍模拟 {{ environmentReport.battlesPerOpponent }} 场。逐队比值按平均伤亡计算，总体结果按环境权重汇总。比值越高，表现越强。</p>
 				<p>武勋效率＝（敌方伤兵＋死亡）÷ 我方死亡。战损比＝敌方死亡 ÷ 我方死亡。武勋比＝（敌方伤兵＋死亡）÷（我方伤兵＋死亡）。分子和分母均为零时显示“—”并跳过该项加权，仅分母为零时显示“∞”。</p>
 				<div v-for="row in environmentReport.rows" :key="row.id" class="environment-report-row">
 					<h4>{{ row.name }} · 权重 {{ row.weight }} · {{ environmentReport.battlesPerOpponent }} 场</h4>
 					<div>{{ formatBattleMetrics(row) }}</div>
+					<div>{{ formatOutcomeRates(row.outcomeRates) }}</div>
 					<div>我方平均伤兵 {{ format(row.ownWounded) }}，死亡 {{ format(row.ownDead) }}；敌方平均伤兵 {{ format(row.enemyWounded) }}，死亡 {{ format(row.enemyDead) }}</div>
 				</div>
 			</template>
