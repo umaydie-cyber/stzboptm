@@ -3,11 +3,11 @@ import { createServer } from 'vite';
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
 try {
-  const { __HEROS__ } = await vite.ssrLoadModule('/src/battle/heros.js');
+  const { regularHeroes } = await vite.ssrLoadModule('/src/battle/heros.js');
   const { __SKILLS__ } = await vite.ssrLoadModule('/src/battle/skills.js');
-  const hero = __HEROS__.find(h => h.name === '张绣');
+  const hero = regularHeroes.find(h => h.id === 1029);
   const skill = __SKILLS__.find(s => s.id === hero.skill);
-  assert.equal(hero.star, 4);
+  assert.equal(hero.star, 5);
   assert.equal(hero.limit, 1);
   assert.equal(skill.rate, 120);
   assert.equal(skill.type, 3);
