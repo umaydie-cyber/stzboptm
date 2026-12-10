@@ -4,7 +4,7 @@ export const ELEPHANT_CAVALRY = {
 };
 
 export const FULONG_CAVALRY = {
-    id: 'fulong', name: '伏龙军', icon: '骑',
+    id: 'fulong', name: '伏龙军', image: '/stzboptm/assets/cavalry/fulong.png',
     desc: '勃发：每回合开始时自身谋略提高4%，最多叠加4次。奇正：发动主动或追击战法后，使敌军单体下次受到的策略伤害提高15%。',
     intelligencePerStack: 4, maxStacks: 4, strategyDamageBonus: 15
 };
