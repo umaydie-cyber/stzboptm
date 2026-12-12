@@ -14,7 +14,7 @@ import { clacAttackDamage, getRandomBool, clacInteDamage, clacInte2Damage, getDa
 
 const LOUYING_CHUANYING = { id: 'louying-chuanying', name: '镂影·穿影', type: 4 };
 const INSIGHT_CONTROL_STATES = ['confusion', 'activeLimit', 'attackLimit', 'rage', 'taunt'];
-function pickRandomTargets(candidates, count) {
+export function pickRandomTargets(candidates, count) {
     if (candidates.length >= count) {
         const available = candidates.slice();
         const selected = [];
@@ -1651,8 +1651,9 @@ export class BattleHero {
             ? LARGE_DAMAGE_REDUCTION : 0;
         const jixianFront = this.Storage.jixianFront;
         const jixianReduction = jixianFront?.round === this.Manger.Round && !jixianFront.used && [1, 2].includes(damageInfo.type) ? 50 : 0;
-        const shengbingBonus = skill?.type === 2 && skill.id === attacker.Skill
-            ? (attacker.Storage.shengbingStacks || 0) * 15 : 0;
+        const shengbingBonus = skill?.type === 2 && attacker.Storage.shengbingStacks &&
+            (attacker.LandGuard ? attacker.Skills[skill.id] === skill : skill.id === attacker.Skill)
+            ? keepTwoDecimal(attacker.Storage.shengbingStacks * attacker.Storage.shengbingPerStack) : 0;
         const wenfaSource = damageInfo.type === 2 ? this.State.wenfaSource : null;
         const danqi = attacker.Storage.danqiDamageReduction;
         const danqiReduction = danqi?.round === this.Manger.Round ? danqi : null;
@@ -1947,7 +1948,7 @@ export class BattleHero {
             attacker.Storage.wentaoUsedRound = attacker.Manger.Round;
             attacker.Manger.Record.pushRecord(attacker, '的【步兵·文韬】本回合首次策略伤害已触发', 1);
         }
-        if (realDamage > 0 && shengbingBonus && [1, 2, 4].includes(damageInfo.type)) {
+        if (!attacker.LandGuard && realDamage > 0 && shengbingBonus && [1, 2, 4].includes(damageInfo.type)) {
             attacker.Storage.shengbingStacks = 0;
             attacker.Manger.Record.pushRecord(attacker, '的【胜兵求战】下次主动主战法伤害加成已消耗', 1);
         }
@@ -2045,7 +2046,7 @@ export class BattleHero {
         const counterEffect = this.Storage.tianxiaWushuangCounter ??
             (xiandengCounter?.endRound > this.Manger.Round ? xiandengCounter : null) ??
             (bajianCounter?.endRound > this.Manger.Round ? bajianCounter :
-                zhanshang ?? (commandCounter?.round === this.Manger.Round ? commandCounter : null));
+                zhanshang ?? this.Storage.huimaCounter ?? (commandCounter?.round === this.Manger.Round ? commandCounter : null));
         const counterSkill = counterEffect?.skill ?? jianzu;
         if (counterSkill && damageInfo.isBasicAttack && !damageInfo.isSplitAttack && !damageInfo.isCounterattack &&
             !(['fenran', 'shaofu', 'qi', 'qulu', 'zhengjiaoqiang'].includes(attacker.Treasure?.id) && attacker.Treasure.forge === 'qiangji' &&

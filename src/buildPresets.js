@@ -17,6 +17,7 @@ export const EARLY_GAME_ENVIRONMENT_STORAGE_KEY = 'stzboptm.earlyGameEnvironment
 export const LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY = 'stzboptm.levelFourEnvironmentTeams.v1';
 export const LEVEL_SIX_ENVIRONMENT_STORAGE_KEY = 'stzboptm.levelSixEnvironmentTeams.v1';
 export const LEVEL_SEVEN_CITY_ENVIRONMENT_STORAGE_KEY = 'stzboptm.levelSevenCityEnvironmentTeams.v1';
+export const LEVEL_EIGHT_ENVIRONMENT_STORAGE_KEY = 'stzboptm.levelEightEnvironmentTeams.v1';
 export const LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY = 'stzboptm.levelSevenEnvironmentTeams.v1';
 const heroIds = new Set(__HEROS__.map(hero => hero.id));
 const regularHeroIds = new Set(regularHeroes.map(hero => hero.id));

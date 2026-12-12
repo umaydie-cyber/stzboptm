@@ -9,7 +9,7 @@ import { BOW_TRAITS } from '../battle/bowTraits';
 import { INFANTRY_TRAITS } from '../battle/infantryTraits';
 import { CAVALRY_TRAITS } from '../battle/cavalryTraits';
 import { keepTwoDecimal } from "../uilts"
-import { PRESET_STORAGE_KEY, EARLY_GAME_PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, LEVEL_SIX_ENVIRONMENT_STORAGE_KEY, LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY, LEVEL_SEVEN_CITY_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
+import { PRESET_STORAGE_KEY, EARLY_GAME_PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, LEVEL_SIX_ENVIRONMENT_STORAGE_KEY, LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY, LEVEL_EIGHT_ENVIRONMENT_STORAGE_KEY, LEVEL_SEVEN_CITY_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
 import { sameRosterAndSpeed } from '../battle/environmentScore';
 import { bannerCavalryTitle, hasBannerCavalryTitle, hasSimaFamilyTitle, simaFamilyTitle } from '../battle/teamTitles';
 import { MAX_EVALUATION_WORKERS } from '../battle/buildEvaluation';
@@ -166,6 +166,10 @@ const landEnvironments = [
     {
         level: 'city-7', label: '7级城', city: true, key: LEVEL_SEVEN_CITY_ENVIRONMENT_STORAGE_KEY,
         lineups: [[1213, 1214, 1215], [1218, 1219, 1220], [1223, 1224, 1225], [1227, 1228, 1229], [1232, 1233, 1234], [1236, 1237, 1238], [1242, 1243, 1244], [1247, 1248, 1249], [1251, 1252, 1253], [1254, 1255, 1256], [1257, 1258, 1260], [1261, 1262, 1263], [1264, 1265, 1267], [1268, 1269, 1270], [1271, 1272, 1274], [1275, 1276, 1277], [1278, 1279, 1280], [1281, 1282, 1283], [1284, 1286, 1287]]
+    },
+    {
+        level: 8, label: '8级地', key: LEVEL_EIGHT_ENVIRONMENT_STORAGE_KEY,
+        lineups: [[1290, 1291, 1292], [1293, 1294, 1295], [1296, 1297, 1298], [1299, 1300, 1301]]
     },
     {
         level: 7, label: '7级地', key: LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY,
@@ -3197,7 +3201,7 @@ const resetHeroPoints = () => {
 .environment-teams label input { width: 60px; }
 .environment-teams button { cursor: pointer; padding: 5px 10px; color: #f6e8bd; background: #4c402e; border: 1px solid #a88956; border-radius: 3px; }
 .environment-teams button:hover { background: #6a5535; }
-.environment-land-tabs { display: flex; gap: 6px; margin: 8px 0; }
+.environment-land-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .environment-land-tabs button { background: #282929; }
 .environment-land-tabs button[aria-pressed="true"] { color: #1f180e; background: #e7cd93; border-color: #e7cd93; font-weight: 600; }
 .environment-land-tabs button:focus-visible { outline: 2px solid #ead6a0; outline-offset: 2px; }
