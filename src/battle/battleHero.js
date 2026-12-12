@@ -1659,8 +1659,10 @@ export class BattleHero {
         const danqiReduction = danqi?.round === this.Manger.Round ? danqi : null;
         const qizheng = !commandSnapshot && [2, 4].includes(damageInfo.type) ? this.Storage.fulongQizheng : null;
         const hitModifiers = [];
-        const jihuo = !commandSnapshot && skill?.type === 2 && [1, 2, 3, 4].includes(damageInfo.type)
-            ? this.Storage.jihuoVulnerability : null;
+        const activeHit = !commandSnapshot && skill?.type === 2 && [1, 2, 3, 4].includes(damageInfo.type);
+        const jihuo = activeHit && this.Storage.jihuoVulnerability;
+        const protection = activeHit && this.Storage.fuwangProtection;
+        if (protection) hitModifiers.push({ name: protection.skill.name, value: -protection.value, hero: protection.source });
         if (jihuo) hitModifiers.push({ name: jihuo.skill.name, value: jihuo.value, hero: jihuo.source });
         const passiveHitModifiers = commandSnapshot ? [] : hitModifiers;
         if (zhongyuan && this.BattleCamp === 'red' && [1, 2, 3, 4].includes(damageInfo.type)) {
@@ -1907,6 +1909,7 @@ export class BattleHero {
 
         if (realDamage > 0 && firstDamageBonus) firstDamageBonus.usedRound = this.Manger.Round;
         if (realDamage > 0 && jihuo && this.Storage.jihuoVulnerability === jihuo) delete this.Storage.jihuoVulnerability;
+        if (realDamage > 0 && protection && --protection.remaining === 0) delete this.Storage.fuwangProtection;
         if (realDamage > 0 && wenfaSource) this.State.wenfaSource = null;
         if (realDamage > 0 && qizheng && this.Storage.fulongQizheng === qizheng) delete this.Storage.fulongQizheng;
         if (shanji && attacker.Storage.shanjiNextAttack === shanji) delete attacker.Storage.shanjiNextAttack;
@@ -2046,7 +2049,8 @@ export class BattleHero {
         const counterEffect = this.Storage.tianxiaWushuangCounter ??
             (xiandengCounter?.endRound > this.Manger.Round ? xiandengCounter : null) ??
             (bajianCounter?.endRound > this.Manger.Round ? bajianCounter :
-                zhanshang ?? this.Storage.huimaCounter ?? (commandCounter?.round === this.Manger.Round ? commandCounter : null));
+                this.Storage.yizhiCounter ?? zhanshang ?? this.Storage.huimaCounter ??
+                (commandCounter?.round === this.Manger.Round ? commandCounter : null));
         const counterSkill = counterEffect?.skill ?? jianzu;
         if (counterSkill && damageInfo.isBasicAttack && !damageInfo.isSplitAttack && !damageInfo.isCounterattack &&
             !(['fenran', 'shaofu', 'qi', 'qulu', 'zhengjiaoqiang'].includes(attacker.Treasure?.id) && attacker.Treasure.forge === 'qiangji' &&
@@ -2076,7 +2080,7 @@ export class BattleHero {
         if (this.CommandImmune && this.blocksCommandEffect(__SKILLS__.find(skill => skill.name === name && skill.type === 1))) return 0;
         if (source?.Storage.cijianRepeat?.skill?.name === name || source?.Storage.weiyuRepeat?.skill?.name === name) recoverNum = Math.floor(recoverNum * 0.5);
         if (this.Arms == 0) return 0;
-        if (this.Storage.dilinHuiguangNoRecovery || this.State.noRecoverUntil > this.Manger.Round) {
+        if (this.Storage.yizhiCounter || this.Storage.dilinHuiguangNoRecovery || this.State.noRecoverUntil > this.Manger.Round) {
             this.Manger.Record.pushRecord(this, `受到【${name}】的恢复被禁疗阻止`, 1);
             return 0;
         }

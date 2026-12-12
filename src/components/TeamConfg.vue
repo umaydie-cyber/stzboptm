@@ -169,7 +169,11 @@ const landEnvironments = [
     },
     {
         level: 8, label: '8级地', key: LEVEL_EIGHT_ENVIRONMENT_STORAGE_KEY,
-        lineups: [[1290, 1291, 1292], [1293, 1294, 1295], [1296, 1297, 1298], [1299, 1300, 1301]]
+        lineups: [
+            [1290, 1291, 1292], [1293, 1294, 1295], [1296, 1297, 1298],
+            [1299, 1300, 1301], [1302, 1303, 1304], [1305, 1306, 1307],
+            [1308, 1309, 1310], [1311, 1312, 1313]
+        ]
     },
     {
         level: 7, label: '7级地', key: LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY,

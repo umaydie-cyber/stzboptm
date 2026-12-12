@@ -601,6 +601,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         special('健卒不殆', -reduction, target);
     }
     const heyi = attacker.Storage.heyiBasicAttackReduction;
+    if (type === 1 && damageInfo.isBasicAttack && attacker.Storage.fangyuanSource) special('方圆', -20, attacker.Storage.fangyuanSource);
     if (type === 1 && damageInfo.isBasicAttack && heyi && heyi.round === attacker.Manger.Round) special('鹤翼', -20, heyi.source);
     if (type === 1 && damageInfo.isBasicAttack && !damageInfo.isSplitAttack && attacker.Storage.henge) special('横轭', 50);
     for (const effect of attacker.Storage.biruiZhiqiReductions || []) {

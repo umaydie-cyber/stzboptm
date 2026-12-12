@@ -494,6 +494,11 @@ const caoZhiGuard = {
     attrs: { atk: 77, def: 70, int: 88, spd: 61, des: 11 },
     attrs_grow: { atk: 1.01, def: 0.63, int: 1.14, spd: 0.72, des: 0.69 }
 };
+const zhouTaiGuard = {
+    id: 1068, name: '周泰', camp: 3, star: 4, cost: 30, army: 2, limit: 1, skill: 1158,
+    attrs: { atk: 87, def: 90, int: 61, spd: 28, des: 15 },
+    attrs_grow: { atk: 0.91, def: 1.67, int: 0.55, spd: 0.33, des: 1.06 }
+};
 const levelEightGuard = { landLevel: 8, heroLevel: 42, arms: 10000, attributeBonus: 0, skillLevel: 9 };
 const levelSevenCityGuard = { city: true, landLevel: 7, heroLevel: 40, arms: 15000, skillLevel: 9 };
 
@@ -1397,9 +1402,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1155, 0] }
     },
     {
-        id: 1068, name: '周泰', camp: 3, star: 4, cost: 30, army: 2, limit: 1, skill: 1158,
-        attrs: { atk: 87, def: 90, int: 61, spd: 28, des: 15 },
-        attrs_grow: { atk: 0.91, def: 1.67, int: 0.55, spd: 0.33, des: 1.06 },
+        ...zhouTaiGuard,
         landGuard: {
             landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5,
             equipskill: [1156, 0], alternateEquipskill: [1189, 0]
@@ -2323,6 +2326,68 @@ export const __HEROS__ = [
             landLevel: 7, heroLevel: 36, arms: 8400, attributeBonus: 0, skillLevel: 7,
             troops: { bowType: 'deadly' }, equipskill: [1156, 1295]
         }
+    },
+    {
+        id: 1311, name: '荀彧&荀攸', camp: 2, star: 5, cost: 40, army: 2, limit: 3, skill: 1354, portraitId: '02',
+        attrs: { atk: 36, def: 88, int: 105, spd: 30, des: 18 },
+        attrs_grow: { atk: 0.57, def: 1.85, int: 2.59, spd: 0.53, des: 1.88 },
+        landGuard: { ...levelEightGuard, troops: { infantryType: 'pike' }, equipskill: [1167, 1292] }
+    },
+    {
+        ...xunYouGuard, id: 1312, portraitId: 1116,
+        landGuard: { ...levelEightGuard, troops: { infantryType: 'heavy' }, equipskill: [1023, 1196] }
+    },
+    {
+        ...haoZhao, id: 1313, portraitId: haoZhao.id,
+        landGuard: { ...levelEightGuard, troops: { infantryType: 'heavy' }, equipskill: [1014, 1355] }
+    },
+    {
+        id: 1308, name: 'XP李儒', camp: 5, star: 5, cost: 25, army: 1, limit: 3, skill: 1352, portraitId: '02',
+        attrs: { atk: 42, def: 82, int: 94, spd: 59, des: 12 },
+        attrs_grow: { atk: 0.45, def: 1.52, int: 2.19, spd: 0.91, des: 0.99 },
+        landGuard: { ...levelEightGuard, troops: { bowType: 'crossbow' }, equipskill: [1167, 1175] }
+    },
+    {
+        id: 1309, name: 'SP伏寿', camp: 4, star: 5, cost: 25, army: 1, limit: 2, skill: 1353, portraitId: '02',
+        attrs: { atk: 76, def: 65, int: 88, spd: 42, des: 6 },
+        attrs_grow: { atk: 1.10, def: 0.94, int: 1.49, spd: 0.56, des: 0.39 },
+        landGuard: { ...levelEightGuard, troops: { bowType: 'crossbow' }, equipskill: [1273, 1014] }
+    },
+    {
+        ...zhangFeiGuard, id: 1310, portraitId: 1083,
+        landGuard: { ...levelEightGuard, troops: { infantryType: 'guard' }, equipskill: [1313, 1156] }
+    },
+    {
+        id: 1305, name: '孙尚香', camp: 3, star: 5, cost: 25, army: 1, limit: 4, skill: 1350, portraitId: '02',
+        attrs: { atk: 90, def: 77, int: 62, spd: 59, des: 9 },
+        attrs_grow: { atk: 1.70, def: 1.35, int: 0.57, spd: 0.79, des: 0.72 },
+        landGuard: { ...levelEightGuard, troops: { bowType: 'longbow' }, equipskill: [1260, 1012] }
+    },
+    {
+        id: 1306, name: '孙坚', camp: 3, star: 5, cost: 35, army: 2, limit: 3, skill: 1351, portraitId: '02',
+        attrs: { atk: 90, def: 100, int: 72, spd: 36, des: 20 },
+        attrs_grow: { atk: 1.89, def: 2.09, int: 0.80, spd: 0.57, des: 2.11 },
+        landGuard: { ...levelEightGuard, troops: { infantryType: 'guard' }, equipskill: [1034, 1275] }
+    },
+    {
+        ...zhouTaiGuard, id: 1307, portraitId: zhouTaiGuard.id,
+        landGuard: { ...levelEightGuard, troops: { infantryType: 'guard' }, equipskill: [1023, 1044] }
+    },
+    {
+        id: 1302, name: '贾诩', camp: 5, star: 5, cost: 30, army: 2, limit: 3, skill: 1347, portraitId: '02',
+        attrs: { atk: 52, def: 81, int: 98, spd: 34, des: 13 },
+        attrs_grow: { atk: 0.96, def: 1.64, int: 2.48, spd: 0.45, des: 1.44 },
+        landGuard: { ...levelEightGuard, troops: { infantryType: 'heavy' }, equipskill: [1349, 1032] }
+    },
+    {
+        id: 1303, name: '袁术', camp: 5, star: 4, cost: 25, army: 2, limit: 2, skill: 1348, portraitId: '02',
+        attrs: { atk: 78, def: 79, int: 70, spd: 37, des: 20 },
+        attrs_grow: { atk: 1.08, def: 1.09, int: 0.87, spd: 0.41, des: 1.66 },
+        landGuard: { ...levelEightGuard, troops: { infantryType: 'heavy' }, equipskill: [1023, 1079] }
+    },
+    {
+        ...zhangNing, id: 1304, portraitId: zhangNing.id,
+        landGuard: { ...levelEightGuard, troops: { infantryType: 'heavy' }, equipskill: [1273, 1119] }
     },
     {
         ...spZhaoYun, id: 1299, portraitId: spZhaoYun.id,
