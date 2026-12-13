@@ -393,6 +393,18 @@ const caoChun = {
     attrs_grow: { atk: 1.97, def: 1.75, int: 0.99, spd: 1.41, des: 0.24 }
 };
 
+const zhangXiuGuard = {
+    name: '张绣', camp: 5, star: 4, cost: 25, army: 3, limit: 1, skill: 1200,
+    attrs: { atk: 85, def: 78, int: 62, spd: 90, des: 3 },
+    attrs_grow: { atk: 1.30, def: 0.97, int: 0.59, spd: 1.24, des: 0.20 }
+};
+
+const jiaXuGuard = {
+    name: '贾诩', camp: 5, star: 5, cost: 30, army: 2, limit: 3, skill: 1347, portraitId: '02',
+    attrs: { atk: 52, def: 81, int: 98, spd: 34, des: 13 },
+    attrs_grow: { atk: 0.96, def: 1.64, int: 2.48, spd: 0.45, des: 1.44 }
+};
+
 const muLuDaWang = {
     id: 1050, name: '木鹿大王', camp: 5, star: 5, cost: 30, army: 3, limit: 3, skill: 1122, infantryConversion: 'tribal',
     attrs: { atk: 82, def: 85, int: 83, spd: 75, des: 16 },
@@ -1562,9 +1574,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1196, 0] }
     },
     {
-        id: 1097, name: '张绣', camp: 5, star: 4, cost: 25, army: 3, limit: 1, skill: 1200,
-        attrs: { atk: 85, def: 78, int: 62, spd: 90, des: 3 },
-        attrs_grow: { atk: 1.30, def: 0.97, int: 0.59, spd: 1.24, des: 0.20 },
+        ...zhangXiuGuard, id: 1097,
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1199, 0] }
     },
     {
@@ -2345,6 +2355,18 @@ export const __HEROS__ = [
         }
     },
     {
+        ...zhangXiuGuard, id: 1323, portraitId: 1097,
+        landGuard: { ...levelSevenCityGuard, troops: { cavalryType: 'heavy' }, equipskill: [1067, 1180] }
+    },
+    {
+        ...muLuDaWang, id: 1324, portraitId: muLuDaWang.id,
+        landGuard: { ...levelSevenCityGuard, troops: { cavalryType: 'elephant' }, equipskill: [1026, 1027] }
+    },
+    {
+        ...jiaXuGuard, id: 1325, bowConversion: 'deadly',
+        landGuard: { ...levelSevenCityGuard, troops: { bowType: 'deadly' }, equipskill: [1149, 1358] }
+    },
+    {
         ...liuBiaoGuard, id: 1314, name: 'XP刘表', portraitId: 1067,
         landGuard: { ...levelSevenGuard, troops: { bowType: 'longbow' }, equipskill: [1167, 0] }
     },
@@ -2431,9 +2453,7 @@ export const __HEROS__ = [
         landGuard: { ...levelEightGuard, troops: { infantryType: 'guard' }, equipskill: [1023, 1044] }
     },
     {
-        id: 1302, name: '贾诩', camp: 5, star: 5, cost: 30, army: 2, limit: 3, skill: 1347, portraitId: '02',
-        attrs: { atk: 52, def: 81, int: 98, spd: 34, des: 13 },
-        attrs_grow: { atk: 0.96, def: 1.64, int: 2.48, spd: 0.45, des: 1.44 },
+        ...jiaXuGuard, id: 1302,
         landGuard: { ...levelEightGuard, troops: { infantryType: 'heavy' }, equipskill: [1349, 1032] }
     },
     {

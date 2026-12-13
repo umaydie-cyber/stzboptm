@@ -430,6 +430,20 @@ function intelligenceRecovery(self, base) {
 
 export const __SKILLS__ = [
     {
+        id: 1358, name: '退避',
+        desc: '使自身受到的攻击和策略攻击伤害降低9%至18%（受速度影响），持续2回合。',
+        level: 'C', type: 2, target: 1, target_type: 'self', limit: 1, rate: 35, study: true, armies: [1, 2, 3],
+        callskill(self, currentRate, forced = false) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const base = levelValue(this.battleLevel, 9);
+            const reduction = clacSkillAdditionRate(base, base / 150, self.Attrs.spd, keepTwoDecimal);
+            self.Manger.Record.pushRecord(self, `发动【退避】，攻击和策略减伤${reduction}%，持续2回合`);
+            self.addState('beAttackDamageSub', reduction, 2, this, self);
+            self.addState('beInteDamageSub', reduction, 2, this, self);
+            return true;
+        }
+    },
+    {
         id: 1357, name: '威震江左',
         desc: '每回合有50%几率免疫怯战。每回合首次普通攻击时分兵，伤害率50%至100%。每次普通攻击后使目标防御降低30至60点，持续2回合。',
         level: 'A', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false, armies: [2],
@@ -3819,7 +3833,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1200, name: '北地枪王',
-        desc: '基础发动率120%。普通攻击后对原目标再发动一次攻击，并有30%基础概率使其动摇2回合。5级追击伤害率和每回合动摇伤害率均为43.3%。',
+        desc: '基础发动率120%。普通攻击后对原目标再发动一次攻击，并有30%基础概率使其动摇2回合。追击伤害率和每回合动摇伤害率均为30%至60%。',
         level: 'B', type: 3, target: 1, target_type: 'enemy', limit: 0, rate: 120, study: false, armies: [3],
         causesAttackDamage: true,
         callskill(self, target) {
@@ -4314,7 +4328,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1180, name: '觑隙',
-        desc: '基础发动率35%。准备1回合，攻击距离4内的2名敌军（5级伤害率101.1%），随后以50%基础概率从距离4内的存活敌军重新随机选取1名追加攻击（5级伤害率108.3%）。',
+        desc: '基础发动率35%。准备1回合，攻击距离4内的2名敌军（伤害率70%至140%），随后以50%基础概率从距离4内的存活敌军重新随机选取1名追加攻击（伤害率75%至150%）。',
         level: 'C', type: 2, target: 2, target_type: 'enemy', limit: 4, rate: 35, study: false, ready: true,
         causesAttackDamage: true,
         callskill(self, currentRate, forced = false, range = this.limit) {
@@ -7670,8 +7684,8 @@ export const __SKILLS__ = [
     },
     {
         id: 1067,
-        name: "横轭",
-        desc: "战斗中，我军仅由骑兵和步兵组成时，使我军骑兵谋略属性提高50，步兵发动普通攻击造成的伤害提高50%",
+        name: "衡轭",
+        desc: "战斗中，我军仅由骑兵和步兵组成时，使我军骑兵谋略属性提高25至50点，步兵普通攻击伤害提高25%至50%",
         level: "B", type: 1, target: 3, target_type: "team", limit: 2, rate: "--", study: true,
         callskill: function (self) {
             const allies = self.BattleCamp === 'blue' ? self.Manger.BlueTeam.hero : self.Manger.RedTeam.hero;
@@ -7680,13 +7694,14 @@ export const __SKILLS__ = [
                 return;
             }
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
+            const bonus = levelValue(this.battleLevel, 25);
             for (const ally of commandRecipients(allies, this)) {
                 if (ally.BisicArm === 3) {
-                    ally.applyAttributeIncrease(this, { int: 50 }, { origin: true });
-                    self.Manger.Record.pushRecord(ally, `受【${this.name}】影响，谋略提高50（${ally.Attrs.int}）`, 1);
+                    ally.applyAttributeIncrease(this, { int: bonus }, { origin: true });
+                    self.Manger.Record.pushRecord(ally, `受【${this.name}】影响，谋略提高${bonus}（${ally.Attrs.int}）`, 1);
                 } else {
-                    ally.Storage.henge = true;
-                    self.Manger.Record.pushRecord(ally, `受【${this.name}】影响，普通攻击伤害提高50%`, 1);
+                    ally.Storage.henge = bonus;
+                    self.Manger.Record.pushRecord(ally, `受【${this.name}】影响，普通攻击伤害提高${bonus}%`, 1);
                 }
             }
         }

@@ -5,7 +5,7 @@ const vite = await createServer({ server: { middlewareMode: true }, appType: 'cu
 try {
     const { __SKILLS__ } = await vite.ssrLoadModule('/src/battle/skills.js');
     const { clacAttackDamage } = await vite.ssrLoadModule('/src/battle/battleCalcFunc.js');
-    const skill = __SKILLS__.find(item => item.name === '横轭');
+    const skill = __SKILLS__.find(item => item.name === '衡轭');
     assert.equal(skill.level, 'B');
     const records = [];
     const manager = { Round: 1, Record: { pushRecord: (...args) => records.push(args) }, BlueTeam: { hero: [] } };
@@ -18,7 +18,7 @@ try {
     skill.callskill(cavalry);
     assert.equal(cavalry.Attrs.int, 150);
     assert.equal(cavalry.OriginAttrs.int, 150);
-    assert.equal(infantry.Storage.henge, true);
+    assert.equal(infantry.Storage.henge, 50);
     assert.equal(cavalry.Storage.henge, undefined);
 
     const target = { Name: '目标', Attrs: { def: 100 }, Manger: manager, Storage: {}, State: {},
@@ -29,7 +29,7 @@ try {
         Math.random = () => 0;
         infantry.Storage.henge = false;
         normal = clacAttackDamage(infantry, target, { type: 1, rate: 100, isBasicAttack: true });
-        infantry.Storage.henge = true;
+        infantry.Storage.henge = 50;
         boosted = clacAttackDamage(infantry, target, { type: 1, rate: 100, isBasicAttack: true });
         split = clacAttackDamage(infantry, target, { type: 1, rate: 100, isBasicAttack: true, isSplitAttack: true });
     } finally { Math.random = originalRandom; }
@@ -40,8 +40,8 @@ try {
     manager.BlueTeam.hero = [cavalry, archer];
     cavalry.Attrs.int = 100;
     skill.callskill(cavalry);
-    assert.equal(cavalry.Attrs.int, 100, '包含弓兵时横轭不生效');
-    console.log('横轭兵种条件、谋略加成和步兵普通攻击加伤通过');
+    assert.equal(cavalry.Attrs.int, 100, '包含弓兵时衡轭不生效');
+    console.log('衡轭兵种条件、谋略加成和步兵普通攻击加伤通过');
 } finally {
     await vite.close();
 }

@@ -1,5 +1,5 @@
 export const ELEPHANT_CAVALRY = {
-    id: 'elephant', name: '象兵', image: '/stzboptm/assets/cavalry/elephant.png', heroIds: [1050, 1256],
+    id: 'elephant', name: '象兵', image: '/stzboptm/assets/cavalry/elephant.png', heroIds: [1050, 1256, 1324],
     desc: '野性：不受敌我双方指挥战法影响，受到所有伤害降低10%'
 };
 
