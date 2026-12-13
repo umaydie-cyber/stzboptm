@@ -14,7 +14,7 @@ try {
     const { armyTypesForHero, withArmyChoice } = await vite.ssrLoadModule('/src/battle/armys.js');
     const { armyEvaluationVariants } = await vite.ssrLoadModule('/src/battle/armyEvaluation.js');
     const { validateBuild } = await vite.ssrLoadModule('/src/buildPresets.js');
-    const mulu = __HEROS__.find(hero => hero.name === '木鹿大王');
+    const mulu = __HEROS__.find(hero => hero.name === '木鹿大王' && !hero.landGuard);
     const ordinaryRider = __HEROS__.find(hero => hero.id === 1030);
     const skill = id => __SKILLS__.find(item => item.id === id);
     const options = armyTypesForHero(mulu);
@@ -54,11 +54,16 @@ try {
     const cao = unit(1016, 'red');
     manager.BlueTeam = { hero: [ally, tribal, elephant] };
     manager.RedTeam = { hero: [enemy, cao] };
+    // 百战精兵是被动战法，象兵照常获得加成，再检查指挥战法是否改变属性。
+    const beforePassive = { ...elephant.Attrs };
+    skill(1024).callskill(elephant);
+    for (const attr of ['atk', 'def', 'int', 'spd']) {
+        assert.equal(elephant.Attrs[attr], beforePassive[attr] + 32);
+    }
     const attrs = { ...elephant.Attrs };
     console.log = () => {};
     Math.random = () => 0;
     for (const id of [1008, 1018, 1020, 1067, 1095, 1100]) skill(id).callskill(ally);
-    skill(1024).callskill(elephant);
     skill(1028).callskill(enemy);
     skill(1021).callskill(enemy);
     skill(1023).callskill(enemy);

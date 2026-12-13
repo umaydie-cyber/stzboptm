@@ -8,7 +8,7 @@ try {
     const { __SKILLS__ } = await vite.ssrLoadModule('/src/battle/skills.js');
     const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
     const { Record } = await vite.ssrLoadModule('/src/battle/record.js');
-    const hero = __HEROS__.find(item => item.name === '木鹿大王');
+    const hero = __HEROS__.find(item => item.name === '木鹿大王' && !item.landGuard);
     const skill = __SKILLS__.find(item => item.id === hero.skill);
     assert.deepEqual([hero.camp, hero.army, hero.star, hero.cost, hero.limit], [5, 3, 5, 30, 3]);
     assert.deepEqual(hero.attrs, { atk: 82, def: 85, int: 83, spd: 75, des: 16 });

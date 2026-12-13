@@ -7022,60 +7022,42 @@ export const __SKILLS__ = [
     },
 
     {
-        id: 1009,
-        name: "奋疾先登",
-        desc: "每回合行动时使自身攻击伤害提升8.0%，自身速度每高于一名武将，则攻击伤害额外提升8.0%。该效果提升至40%时，将对距离3以内的敌军群体发动一次攻击（伤害率190.0%），发动后攻击伤害提升效果消失，同时使目标速度属性降低20.0，该效果可叠加并持续直到战斗结束",
-        level: "S",
-        type: 1,
-        target: 1,
-        target_type: "self",
-        limit: 0,
-        rate: "--",
-        study: false,
-        callskill: function (self) {
+        id: 1009, name: '奋疾先登',
+        desc: '每回合行动时自身攻击伤害提高8.0%。与其他每名存活武将分别比较速度，自身速度更高时有70.0%几率，否则有30.0%几率额外提高8.0%（两种概率均受自身士气影响）。本战法增伤达到40%时，对距离3以内的敌军群体发动一次攻击（伤害率190.0%），随后清空本战法增伤，并使目标速度降低20.0点，可叠加至战斗结束。',
+        level: 'S', type: 1, target: 1, target_type: 'self', limit: 5, rate: '--', study: false,
+        callskill(self) {
             if (self.blocksCommandEffect(this)) return;
-            self.Manger.Record.pushRecord(self, '发动【奋疾先登】')
-            let damageRate = 190;
-            let maxAddDamageRate = 40;
-            let addDamageRate = 8;
-            let stateName = self.getStateName("attackDamageAdd");
+            const { Manger: manager } = self;
+            const record = manager.Record;
+            record.pushRecord(self, `发动【${this.name}】`);
+            const addBonus = () => {
+                const bonus = self.addState('attackDamageAdd', 8, -1, this, self, true);
+                if (!bonus || bonus.value < 40) return;
 
-            let subskill = () => {
-                let attack = () => {
-                    //TODO 考虑暴走
-                    let targets = effectTargets(self, 3, 2, 1, this);
-                    targets.forEach(e => {
-                        self.Manger.Record.pushActionRecord(self, self, '执行来自', '的【奋疾先登】效果');
-                        e.beHurt(self, {
-                            type: 1,
-                            rate: damageRate
-                        }, this);
-                        e.Attrs.spd = keepTwoDecimal(e.Attrs.spd - 20);
-                        if (e.Attrs.spd < 0) e.Attrs.spd = 0;
-                        self.Manger.Record.pushActionRecord(self, e, '【奋疾先登】的效果使', `的速度属性降低了20(${e.Attrs.spd})`, 1);
-                    });
-                    self.delState("attackDamageAdd", this);
-                    // self.Manger.Record.pushActionRecord(self, self, `来自`, `【${this.name}】的${stateName}效果消失了`, 1);
+                record.pushRecord(self, `【${this.name}】增伤达到40%，发动攻击`, 1);
+                for (const target of effectTargets(self, 3, 2, 1, this)) {
+                    if (manager.Over) break;
+                    target.beHurt(self, { type: 1, rate: 190 }, this);
+                    target.Attrs.spd = Math.max(0, keepTwoDecimal(target.Attrs.spd - 20));
+                    record.pushActionRecord(self, target, `【${this.name}】使`, `速度降低20（当前${target.Attrs.spd}）`, 1);
                 }
+                self.delState('attackDamageAdd', this);
+            };
 
-                self.addState("attackDamageAdd", addDamageRate, -1, this, self, true)
-                // self.Manger.Record.pushActionRecord(self, self, `【${this.name}】使`, `造成的${stateName}${self.getState("attackDamageAdd", this.type)}%`);
-                if (self.State.attackDamageAdd.command.value >= maxAddDamageRate) attack()
-
-                self.Manger.SortSpdHeros.forEach((e, i) => {
-                    if (e != self && e.Arms > 0) {
-                        if (self.Attrs.spd > e.Attrs.spd) {
-                            self.Manger.Record.pushActionRecord(e, self, '执行来自', '的【奋疾先登】效果');
-                            self.addState("attackDamageAdd", addDamageRate, -1, this, self, true);
-                            // self.Manger.Record.pushActionRecord(self, self, `【${this.name}】使`, `造成的${stateName}${self.getState("attackDamageAdd", this.type)}%`);
-                            if (self.getState("attackDamageAdd", this.type) >= maxAddDamageRate) attack()
-                        }
-                    }
-                })
-            }
-
-            // self.ON_ACTION.push(subskill)
-            self.addHook("行动时", "增伤效果", subskill, this, self)
+            self.addHook('行动时', '增伤效果', () => {
+                addBonus();
+                for (const other of manager.SortSpdHeros) {
+                    if (manager.Over || self.Arms <= 0) break;
+                    if (other === self || other.Arms <= 0) continue;
+                    const faster = self.Attrs.spd > other.Attrs.spd;
+                    const baseRate = faster ? 70 : 30;
+                    const rate = self.getRealSkillRate(baseRate);
+                    const success = getRandomBool(rate);
+                    record.pushActionRecord(self, other, `【${this.name}】速度${faster ? '高于' : '低于或等于'}`,
+                        `，增伤判定基础${baseRate}%，士气修正后${rate}%，${success ? '成功' : '失败'}`, 1);
+                    if (success) addBonus();
+                }
+            }, this, self);
         },
     },
 
