@@ -430,6 +430,76 @@ function intelligenceRecovery(self, base) {
 
 export const __SKILLS__ = [
     {
+        id: 1357, name: '威震江左',
+        desc: '每回合有50%几率免疫怯战。每回合首次普通攻击时分兵，伤害率50%至100%。每次普通攻击后使目标防御降低30至60点，持续2回合。',
+        level: 'A', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false, armies: [2],
+        callskill(self) {
+            const manager = self.Manger;
+            const splitRate = levelValue(this.battleLevel, 50);
+            const loss = levelValue(this.battleLevel, 30);
+            const reductions = new Map();
+            self.addHook('速度排序前', this.name, () => {
+                if (manager.Round < 1 || self.Arms <= 0 || !getRandomBool(self.getRealSkillRate(50))) return;
+                self.Storage.weizhenJiangzuoImmuneRound = manager.Round;
+                self.State.attackLimit.rounds = 0;
+                manager.Record.pushRecord(self, '因【威震江左】本回合免疫怯战', 1);
+            }, this, self);
+            self.addHook('普攻前', this.name, () => {
+                if (self.applySplitAttack(splitRate, 1, this, self)) self.State.splitAttack.singleUse = true;
+            }, this, self);
+            self.addHook('普通攻击后', this.name, target => {
+                if (target.Arms <= 0) return;
+                const expiry = manager.Round + 2;
+                if (reductions.has(target)) {
+                    reductions.set(target, expiry);
+                    manager.Record.pushRecord(target, '的【威震江左】降防刷新至2回合', 1);
+                    return;
+                }
+                target.tryChengyuDebuff('special', self);
+                target.Attrs.def = keepTwoDecimal(target.Attrs.def - loss);
+                reductions.set(target, expiry);
+                manager.Record.pushRecord(target, `因【威震江左】防御降低${loss}点，持续2回合`, 1);
+                const restore = () => {
+                    if (reductions.delete(target)) target.Attrs.def = keepTwoDecimal(target.Attrs.def + loss);
+                };
+                const tag = target.addHook('回合开始时', this.name, () => {
+                    if (manager.Round < reductions.get(target)) return;
+                    restore();
+                    target.clearHook('回合开始时', tag);
+                }, this, self, 'debuff', true, restore);
+            }, this, self);
+        }
+    },
+    {
+        id: 1356, name: '计定山越',
+        desc: '准备1回合，使距离4内2名敌军恐慌2回合，每回合伤害率67%至134%。其中士气一般或低落者同时围困2回合。为自身和1名友军恢复兵力，恢复率49%至98%。伤害率与恢复率均受谋略影响。',
+        level: 'B', type: 2, target: 2, target_type: 'enemy', limit: 4, rate: 40,
+        study: false, ready: true, armies: [1], causesStrategyDamage: true,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const manager = self.Manger;
+            const execute = () => {
+                const base = levelValue(this.battleLevel, 67);
+                const panicRate = clacSkillAdditionRate(base, base / 150, self.Attrs.int, keepTwoDecimal);
+                for (const target of self.getTarget(range, this.target)) {
+                    target.applyContinuousDamage('恐慌', self, this, panicRate, 2);
+                    if (target.Morale < 100 && !target.tryQiqinDefense('控制', self) &&
+                        applyNoRecover(target, manager.Round + 2, self, this)) {
+                        manager.Record.pushActionRecord(self, target, '的【计定山越】使', '陷入围困，持续2回合', 1);
+                    }
+                }
+                const recovery = intelligenceRecovery(self, levelValue(this.battleLevel, 49));
+                const [ally] = self.getRecoveryTargets(range, 1, 3);
+                self.revocer(recovery, self, this.name);
+                ally?.revocer(recovery, self, this.name);
+            };
+            if (!forced) return self.addReadySkill(this, 1, execute);
+            manager.Record.pushRecord(self, '发动【计定山越】');
+            execute();
+            return true;
+        }
+    },
+    {
         id: 1354, name: '辅王抑寇',
         desc: '每次成功发动主动战法后，我军发动者攻击提高5.5至11点、谋略提高6.5至13点，敌军发动者防御和速度各降低3.5至7点（受谋略影响），每人最多叠加5次。我军中军和前锋各自受到的前2次主动战法伤害降低11%至22%（受谋略影响）。',
         level: 'B', type: 1, target: 3, target_type: 'team', limit: 6, rate: '--', study: false, armies: [2],
@@ -3036,7 +3106,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1239, name: '奇计迭出',
-        desc: '基础发动率35%。准备1回合，对距离5内敌军全体发动策略攻击，并分别判定追加攻击。使存活目标燃烧2回合，每回合独立判定燃烧伤害。5级三段基础伤害率为66.4%、96.1%、54.9%，均以80点谋略为基准，每额外150点谋略增加一个基础值。追加攻击和每次燃烧的5级基础概率均为41.7%。',
+        desc: '基础发动率35%。准备1回合，对距离5内敌军全体发动策略攻击，并分别判定追加攻击。使存活目标燃烧2回合，每回合独立判定燃烧伤害。三段基础伤害率分别为46%至92%、66.5%至133%、38%至76%，均以80点谋略为基准，每额外150点谋略增加一个基础值。追加攻击和每次燃烧的基础概率均为35%至50%。',
         level: 'A', type: 2, target: 3, target_type: 'enemy', limit: 5, rate: 35, study: false, ready: true, armies: [2],
         causesStrategyDamage: true,
         callskill(self, currentRate, forced = false, range = this.limit) {
@@ -4442,7 +4512,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1171, name: '莽撞',
-        desc: '提高自身防御，并随机恢复兵力或提高自身攻击伤害。5级防御提高25.3，恢复率108.3%，基础攻击增伤10.1%（受防御影响）。属性和增伤效果持续至战斗结束，同一效果不叠加。',
+        desc: '提高自身防御，并随机恢复兵力或提高自身攻击伤害。防御提高17.5至35点，恢复率75%至150%，基础攻击增伤7%至14%（受防御影响）。属性和增伤效果持续至战斗结束，同一效果不叠加。',
         level: 'C', type: 2, target: 1, target_type: 'self', limit: 1, rate: 120, study: false, armies: [2],
         callskill(self, currentRate, forced = false) {
             if (!forced && !getRandomBool(currentRate)) return false;
@@ -4689,7 +4759,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1161, name: '步步为营',
-        desc: '开场获得1层减伤，每回合开始时再叠加1层，持续至战斗结束。每层使自身受到的所有伤害降低7.9%（5级）或9.2%（7级）。',
+        desc: '开场获得1层减伤，每回合开始时再叠加1层，持续至战斗结束。每层使自身受到的所有伤害降低5.5%至11%。',
         level: 'A', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: false,
         callskill(self) {
             const skillLevel = this.battleLevel ?? 10;
@@ -4820,7 +4890,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1155, name: '鹤翼',
-        desc: '第1、3、5、7回合，距离3内的我军弓兵行动时获得分兵，持续1回合。5级分兵基础伤害率35.4%，受施法者谋略影响。期间普攻伤害降低20%，含分兵。',
+        desc: '第1、3、5、7回合，距离3内的我军弓兵行动时获得分兵，持续1回合。分兵基础伤害率24.5%至49%，受施法者谋略影响。期间普攻伤害降低20%，含分兵。',
         level: 'B', type: 1, target: 3, target_type: 'team', limit: 3, rate: '--', study: false, armies: [1],
         callskill(self) {
             const manager = self.Manger;
@@ -4843,7 +4913,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1154, name: '传檄荆襄',
-        desc: '基础发动率35%。使距离5内的1名敌军陷入恐慌，每回合损失兵力，并使其造成的主动战法伤害降低。两项效果持续2回合。5级恐慌基础伤害率98.9%（受谋略影响），主动战法伤害降低18.1%。',
+        desc: '基础发动率35%。使距离5内的1名敌军陷入恐慌，每回合损失兵力，并使其造成的主动战法伤害降低。两项效果持续2回合。恐慌基础伤害率68.5%至137%（受谋略影响），主动战法伤害降低12.5%至25%。',
         level: 'B', type: 2, target: 1, target_type: 'enemy', limit: 5, rate: 35, study: false, armies: [1],
         causesStrategyDamage: true,
         callskill(self, currentRate, forced = false, range = this.limit) {
@@ -4891,7 +4961,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1152, name: '轻侠妄为',
-        desc: '战斗开始后前3回合自身获得洞察，免疫混乱、犹豫、怯战、暴走和挑衅，5级攻击伤害提高28.9%。',
+        desc: '战斗开始后前3回合自身获得洞察，免疫混乱、犹豫、怯战、暴走和挑衅，攻击伤害提高20%至40%。',
         level: 'A', type: 1, target: 1, target_type: 'self', limit: 1, rate: '--', study: false, armies: [1],
         callskill(self) {
             const skillLevel = this.battleLevel ?? 10;

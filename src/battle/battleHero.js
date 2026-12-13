@@ -305,6 +305,11 @@ export class BattleHero {
                     return true;
                 }
                 if (name === 'attackLimit' && value?.rounds > 0 &&
+                    this.Storage.weizhenJiangzuoImmuneRound === this.Manger.Round) {
+                    this.Manger.Record.pushRecord(this, '的【威震江左】免疫怯战', 1);
+                    return true;
+                }
+                if (name === 'attackLimit' && value?.rounds > 0 &&
                     this.Storage.jizhanAttackLimitImmuneRound === this.Manger.Round) {
                     this.Manger.Record.pushRecord(this, '的【疾战】免疫怯战', 1);
                     return true;
@@ -1154,6 +1159,7 @@ export class BattleHero {
         this.registerYuanrongBasicAttack();
         if (this.Manger.Over == true) return;
         this.performSplitAttack(splitTargets);
+        if (this.State.splitAttack?.singleUse) this.State.splitAttack = null;
         this.Storage.fenranCangfengCurrentAttack = false;
         if (this.Manger.Over || this.Arms <= 0) return;
         this.callPursuitSkill(target);

@@ -36,6 +36,12 @@ const zhugeLiang = {
     attrs_grow: { atk: 0.79, def: 1.52, int: 2.86, spd: 0.72, des: 1.05 }
 };
 
+const empressBu = {
+    id: 1270, name: '步皇后', camp: 3, star: 5, cost: 25, army: 2, limit: 2, skill: 1321,
+    attrs: { atk: 70, def: 78, int: 88, spd: 36, des: 20 },
+    attrs_grow: { atk: 1.22, def: 1.26, int: 1.54, spd: 0.43, des: 1.43 }
+};
+
 const luXunGuard = {
     name: '陆逊', camp: 3, star: 4, cost: 25, army: 2, limit: 2, skill: 1239,
     attrs: { atk: 68, def: 96, int: 99, spd: 25, des: 19 },
@@ -339,6 +345,18 @@ const quYi = {
     attrs_grow: { atk: 1.64, def: 0.93, int: 0.61, spd: 0.64, des: 1.56 }
 };
 
+const liuBiaoGuard = {
+    name: '刘表', camp: 4, star: 4, cost: 25, army: 1, limit: 4, skill: 1154,
+    attrs: { atk: 75, def: 70, int: 80, spd: 56, des: 9 },
+    attrs_grow: { atk: 0.81, def: 0.76, int: 0.87, spd: 0.61, des: 0.47 }
+};
+
+const ganNingGuard = {
+    name: '甘宁', camp: 3, star: 4, cost: 30, army: 1, limit: 3, skill: 1152,
+    attrs: { atk: 96, def: 75, int: 71, spd: 47, des: 11 },
+    attrs_grow: { atk: 1.26, def: 0.98, int: 0.74, spd: 0.62, des: 0.78 }
+};
+
 const zhangNing = {
     id: 1239, name: '张宁', camp: 5, star: 5, cost: 30, army: 2, limit: 2, skill: 1311, bowConversion: 'crossbow',
     attrs: { atk: 37, def: 72, int: 88, spd: 47, des: 14 },
@@ -447,6 +465,12 @@ const jiangQin = {
     attrs_grow: { atk: 1.10, def: 0.67, int: 0.57, spd: 0.42, des: 0.59 }
 };
 
+const jinhuanSanjieGuard = {
+    name: '金环三结', camp: 5, star: 4, cost: 25, army: 2, limit: 3, skill: 1171,
+    attrs: { atk: 85, def: 70, int: 40, spd: 38, des: 12 },
+    attrs_grow: { atk: 1.30, def: 1.07, int: 0.38, spd: 0.42, des: 0.89 }
+};
+
 const ladyZhuRong = {
     id: 1285, name: '祝融夫人', camp: 5, star: 5, cost: 25, army: 3, limit: 3, skill: 1332,
     infantryConversion: 'tribal',
@@ -499,6 +523,7 @@ const zhouTaiGuard = {
     attrs: { atk: 87, def: 90, int: 61, spd: 28, des: 15 },
     attrs_grow: { atk: 0.91, def: 1.67, int: 0.55, spd: 0.33, des: 1.06 }
 };
+const levelSevenGuard = { landLevel: 7, heroLevel: 36, arms: 8400, attributeBonus: 0, skillLevel: 7 };
 const levelEightGuard = { landLevel: 8, heroLevel: 42, arms: 10000, attributeBonus: 0, skillLevel: 9 };
 const levelSevenCityGuard = { city: true, landLevel: 7, heroLevel: 40, arms: 15000, skillLevel: 9 };
 
@@ -653,9 +678,7 @@ export const __HEROS__ = [
         }
     },
     {
-        id: 1270, name: '步皇后', camp: 3, star: 5, cost: 25, army: 2, limit: 2, skill: 1321,
-        attrs: { atk: 70, def: 78, int: 88, spd: 36, des: 20 },
-        attrs_grow: { atk: 1.22, def: 1.26, int: 1.54, spd: 0.43, des: 1.43 },
+        ...empressBu,
         landGuard: {
             ...levelSevenCityGuard, equipskill: [1290, 1034],
             troops: { infantryType: 'guard', infantryTraits: ['defense'] }
@@ -1383,9 +1406,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1146, 0] }
     },
     {
-        id: 1065, name: '甘宁', camp: 3, star: 4, cost: 30, army: 1, limit: 3, skill: 1152,
-        attrs: { atk: 96, def: 75, int: 71, spd: 47, des: 11 },
-        attrs_grow: { atk: 1.26, def: 0.98, int: 0.74, spd: 0.62, des: 0.78 },
+        ...ganNingGuard, id: 1065,
         landGuard: {
             landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5,
             equipskill: [1146, 0], alternateEquipskill: [1205, 0]
@@ -1396,9 +1417,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1053, 0] }
     },
     {
-        id: 1067, name: '刘表', camp: 4, star: 4, cost: 25, army: 1, limit: 4, skill: 1154,
-        attrs: { atk: 75, def: 70, int: 80, spd: 56, des: 9 },
-        attrs_grow: { atk: 0.81, def: 0.76, int: 0.87, spd: 0.61, des: 0.47 },
+        ...liuBiaoGuard, id: 1067,
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1155, 0] }
     },
     {
@@ -1455,9 +1474,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1089, 0] }
     },
     {
-        id: 1077, name: '金环三结', camp: 5, star: 4, cost: 25, army: 2, limit: 3, skill: 1171,
-        attrs: { atk: 85, def: 70, int: 40, spd: 38, des: 12 },
-        attrs_grow: { atk: 1.30, def: 1.07, int: 0.38, spd: 0.42, des: 0.89 },
+        ...jinhuanSanjieGuard, id: 1077,
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1166, 0] }
     },
     {
@@ -2326,6 +2343,46 @@ export const __HEROS__ = [
             landLevel: 7, heroLevel: 36, arms: 8400, attributeBonus: 0, skillLevel: 7,
             troops: { bowType: 'deadly' }, equipskill: [1156, 1295]
         }
+    },
+    {
+        ...liuBiaoGuard, id: 1314, name: 'XP刘表', portraitId: 1067,
+        landGuard: { ...levelSevenGuard, troops: { bowType: 'longbow' }, equipskill: [1167, 0] }
+    },
+    {
+        ...ganNingGuard, id: 1315, portraitId: 1065,
+        landGuard: { ...levelSevenGuard, troops: { bowType: 'crossbow' }, equipskill: [1005, 1002] }
+    },
+    {
+        ...zhangNing, id: 1316, portraitId: zhangNing.id,
+        landGuard: { ...levelSevenGuard, troops: { bowType: 'crossbow' }, equipskill: [1023, 1155] }
+    },
+    {
+        ...jinhuanSanjieGuard, id: 1320, portraitId: 1077,
+        landGuard: { ...levelEightGuard, troops: { infantryType: 'tribal' }, equipskill: [1080, 1205] }
+    },
+    {
+        ...ladyZhuRong, id: 1321, portraitId: ladyZhuRong.id,
+        landGuard: { ...levelEightGuard, troops: { infantryType: 'tribal' }, equipskill: [1012, 1044] }
+    },
+    {
+        id: 1322, name: '臧霸', camp: 5, star: 5, cost: 35, army: 2, limit: 3, skill: 1357, portraitId: '02',
+        attrs: { atk: 85, def: 93, int: 78, spd: 45, des: 18 },
+        attrs_grow: { atk: 1.73, def: 2.24, int: 1.14, spd: 0.57, des: 1.99 },
+        landGuard: { ...levelEightGuard, troops: { infantryType: 'pike' }, equipskill: [1161, 1083] }
+    },
+    {
+        id: 1317, name: '诸葛恪', camp: 3, star: 5, cost: 30, army: 1, limit: 3, skill: 1356, portraitId: '02',
+        attrs: { atk: 58, def: 88, int: 90, spd: 50, des: 10 },
+        attrs_grow: { atk: 1.02, def: 1.94, int: 1.71, spd: 0.73, des: 0.87 },
+        landGuard: { ...levelEightGuard, troops: { bowType: 'longbow' }, equipskill: [1167, 1343] }
+    },
+    {
+        ...luXunGuard, id: 1318, portraitId: 1132, bowConversion: 'crossbow',
+        landGuard: { ...levelEightGuard, troops: { bowType: 'crossbow' }, equipskill: [1047, 1274] }
+    },
+    {
+        ...empressBu, id: 1319, portraitId: empressBu.id,
+        landGuard: { ...levelEightGuard, troops: { infantryType: 'guard' }, equipskill: [1019, 1034] }
     },
     {
         id: 1311, name: '荀彧&荀攸', camp: 2, star: 5, cost: 40, army: 2, limit: 3, skill: 1354, portraitId: '02',
