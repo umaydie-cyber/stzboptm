@@ -14,6 +14,7 @@ import { sameRosterAndSpeed } from '../battle/environmentScore';
 import { bannerCavalryTitle, hasBannerCavalryTitle, hasSimaFamilyTitle, simaFamilyTitle } from '../battle/teamTitles';
 import { MAX_EVALUATION_WORKERS } from '../battle/buildEvaluation';
 import BuildOptimization from './BuildOptimization.vue';
+import SkillPool from './SkillPool.vue';
 import OpeningPointEvaluation from './OpeningPointEvaluation.vue';
 import TroopBadge from './TroopBadge.vue';
 import { createHeroConfig, createLandGuardConfig, heroAttributePoints, HERO_ATTRIBUTES, HERO_POOL_STORAGE_KEY, DEFAULT_HERO_ARMS, DEFAULT_HERO_LEVEL, EARLY_GAME_HERO_LEVEL, earlyGameHeroArms } from '../heroPool';
@@ -76,6 +77,8 @@ const environmentSource = ref('current');
 const environmentMessage = ref('');
 const environmentImportInput = ref(null);
 const optimization = shallowRef(null);
+const skillPoolContext = shallowRef(null);
+const openSkillPool = () => { skillPoolContext.value = {}; };
 const pointEvaluation = shallowRef(null);
 const pointEvaluationError = ref('');
 const heroPool = ref({});
@@ -543,6 +546,21 @@ const startOptimization = preset => {
     }
 };
 
+function startSkillPairs(preset) {
+    try {
+        const build = validateBuild(preset.build);
+        const opponents = environmentSnapshot().filter(entry => !sameRosterAndSpeed(build, entry.build));
+        skillPoolContext.value = {
+            build, name: preset.name, opponents, excluded: environmentTeams.value.length - opponents.length,
+            ownCamp: camp.value, metric: normalMetric.value, battlesPerOpponent: normalBattleCount.value,
+            workerCount: evaluationWorkerCount.value
+        };
+        presetMessage.value = '';
+    } catch (error) {
+        presetMessage.value = error.message;
+    }
+}
+
 const saveOptimizedBuild = (name, build) => {
     name = name.trim();
     if (!name || name.length > 60) throw new Error('请输入 1 至 60 字的构筑名称');
@@ -895,7 +913,7 @@ const editHero = (selectedCamp, index) => {
     };
     showHeroInfo.value = true;
 };
-defineExpose({ editHero, openHeroPool });
+defineExpose({ editHero, openHeroPool, openSkillPool });
 
 const HeroConfig = ref({})
 const configuredHero = computed(() => HEROS[HeroConfig.value.id]);
@@ -1050,6 +1068,8 @@ const resetHeroPoints = () => {
 </script>
 
 <template>
+    <SkillPool v-if="skillPoolContext" :context="skillPoolContext" :groups="SKILL_LIST"
+        :save-build="saveOptimizedBuild" @download="downloadJson" @close="skillPoolContext = null" />
     <BuildOptimization v-if="optimization" :context="optimization" :save-build="saveOptimizedBuild" @close="optimization = null" />
     <OpeningPointEvaluation v-if="pointEvaluation" :context="pointEvaluation"
         @apply="applyPointAllocation" @close="pointEvaluation = null" />
@@ -1119,6 +1139,7 @@ const resetHeroPoints = () => {
                                     </select></label>
                                     <button type="button" @click="scoreEnvironment(preset, presetEvaluation[preset.id] || null)">开始测评</button>
                                     <button type="button" @click="startOptimization(preset)">辅助优化</button>
+                                    <button v-if="!earlyGameMode" type="button" @click="startSkillPairs(preset)">武将战法研判</button>
                                 </div>
                                 <div class="row-actions-group"><strong>管理</strong>
                                     <label>名称 <input v-model="preset.name" maxlength="60" :aria-label="`${preset.name}名称`" @change="renameBuild(preset)"></label>

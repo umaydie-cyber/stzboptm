@@ -461,6 +461,7 @@ const scoreEnvironment = ({ workerCount, environmentLabel, ...payload }) => {
 			<div v-if="earlyGameEnvironmentReport === earlyGameMode && (environmentReport || environmentScoring || environmentError)" class="stbtn-1" @click="showEnvironmentReport = true; showStatistics = false">环境报告</div>
 			<div class="stbtn-1" @click="showTeamConfig = true">配置队伍</div>
 			<button type="button" class="stbtn-1 hero-pool-button" @click="teamConfigRef?.openHeroPool()">武将池</button>
+			<button type="button" class="stbtn-1 hero-pool-button" @click="teamConfigRef?.openSkillPool()">战法池</button>
 			<div class="stbtn-1" @click="showBattleRecord = !showBattleRecord">{{ showBattleRecord ? '隐藏战报' : '显示战报' }}
 			</div>
 		</div>

@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'vite';
+
+const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
+try {
+    const { prepareSkillPairEvaluation, rankSkillPairs } = await vite.ssrLoadModule('/src/battle/buildEvaluation.js');
+    const { blue, red } = JSON.parse(readFileSync(new URL('./src/defaultTeams.json', import.meta.url)));
+    const hero = blue.heros[0];
+    hero.equipskill = [1079, 1080];
+    hero.skillLevels = { 1079: 7, 1080: 8 };
+    const context = {
+        build: blue, heroIndex: 0, ownCamp: 'red', battlesPerOpponent: 3,
+        opponents: [{ build: red, weight: 1 }, { build: red, weight: 3 }],
+        skillIds: [1079, 1080, 1018, 1020, 1023, 1044, 1079, blue.heros[1].equipskill[0]]
+    };
+    const preview = prepareSkillPairEvaluation(context);
+    assert.equal(preview.pairCount, 15);
+    assert.equal(preview.total, 90); // 原搭配已在集合中，只算一次。
+    const plan = preview.createPlan();
+    const seen = new Set();
+    for (let index = plan.jobCount - 1; index >= 0; index--) {
+        const { config } = plan.job(index);
+        assert.equal(config.blue, red);
+        assert.equal(config.red.heros[1], blue.heros[1]);
+        const unit = config.red.heros[0];
+        const [a,b] = unit.equipskill;
+        assert.notEqual(a, b);
+        seen.add([a,b].sort().join());
+        if (a === 1079 && b === 1018) assert.deepEqual(unit.skillLevels, { 1079: 7 });
+        const i = Math.floor(index / 2);
+        plan.record(index, { efficiency: i + (index % 2 ? 4 : 0), loss: 20 - i, merit: null });
+    }
+    assert.equal(seen.size, 15);
+    assert.deepEqual(hero.equipskill, [1079, 1080]);
+    const { baseline, candidates } = plan.report();
+    assert.equal(baseline.efficiency, 3);
+    const top = rankSkillPairs(candidates, 'efficiency');
+    assert.equal(top.length, 10);
+    assert.equal(top[0].metrics.efficiency, 17);
+    assert.equal(rankSkillPairs(candidates, 'loss')[0].metrics.loss, 20);
+    assert.deepEqual(rankSkillPairs(candidates, 'merit'), []);
+    const restricted = prepareSkillPairEvaluation({ ...context, skillIds: [1132, 1133, 1079] });
+    assert.equal(restricted.pairCount, 2);
+    assert.equal(restricted.total, 18);
+    assert.throws(() => prepareSkillPairEvaluation({ ...context, skillIds: [1132, 1133] }), /没有可用组合/);
+    console.log('战法组合、占用与互斥、等级保留、环境加权和前十排名验证通过');
+} finally {
+    await vite.close();
+}

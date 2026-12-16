@@ -131,6 +131,63 @@ function prepareMatchups(builds, opponents, battlesPerOpponent, ownCamp, complet
     };
 }
 
+function skillPairCandidates(build, heroIndex, skillIds) {
+    const current = build.heros[heroIndex];
+    const hero = regularHeroes.find(item => item.id === Number(current?.id));
+    if (!hero) throw new Error('请选择普通模式武将');
+    const army = effectiveArmy(hero, current);
+    const occupied = new Set(build.heros.flatMap((unit, index) => [
+        __HEROS__.find(item => item.id === Number(unit.id))?.skill,
+        ...(index === heroIndex ? [] : unit.equipskill.map(Number))
+    ]));
+    const available = new Set(__SKILLS__.filter(skill => skill.study === true &&
+        !occupied.has(skill.id) && skillSupportsArmy(skill, army)).map(skill => skill.id));
+    const eligible = [...new Set(skillIds)].filter(id => available.has(id));
+    const pairs = [];
+    for (let i = 0; i < eligible.length; i++) {
+        for (let j = i + 1; j < eligible.length; j++) {
+            const equipskill = [eligible[i], eligible[j]];
+            const heros = [...build.heros];
+            heros[heroIndex] = { ...current, equipskill,
+                ...(current.skillLevels && { skillLevels: keepEquippedSkillLevels(current, equipskill) }) };
+            if (!hasZhenjiCuifengConflict({ heros })) pairs.push({ ...build, heros });
+        }
+    }
+    return pairs;
+}
+
+export function prepareSkillPairEvaluation({ build, heroIndex, skillIds, opponents, battlesPerOpponent, ownCamp }) {
+    if (!Number.isSafeInteger(battlesPerOpponent) || battlesPerOpponent < 1)
+        throw new Error('测评场数必须是正整数');
+    const pairs = skillPairCandidates(build, heroIndex, skillIds);
+    if (!pairs.length) throw new Error('没有可用组合，请调整战法子集合');
+    const current = build.heros[heroIndex].equipskill;
+    const original = pairs.findIndex(pair => pair.heros[heroIndex].equipskill.every((id, i) => id === Number(current[i])));
+    const builds = original < 0 ? [...pairs, build] : pairs;
+    if (!opponents.length) throw new Error('请先添加至少一支环境队伍');
+    const total = builds.length * opponents.length * battlesPerOpponent;
+    if (!Number.isSafeInteger(total)) throw new Error('模拟总场数过大，请调低测评场数');
+    return {
+        pairCount: pairs.length, total,
+        createPlan() {
+            const scores = [];
+            const plan = prepareMatchups(builds, opponents, battlesPerOpponent, ownCamp, (index, rows) => {
+                scores[index] = weightedEnvironmentScore(rows);
+            });
+            return { ...plan, report: () => ({
+                baseline: scores[original < 0 ? pairs.length : original],
+                candidates: pairs.map((build, index) => ({ build, metrics: scores[index] }))
+            }) };
+        }
+    };
+}
+
+export function rankSkillPairs(candidates, metric) {
+    if (!Object.hasOwn(evaluationMetrics(false), metric)) throw new Error('测评指标无效');
+    return candidates.filter(row => row.metrics[metric] != null)
+        .sort((a, b) => b.metrics[metric] - a.metrics[metric]).slice(0, 10);
+}
+
 export function prepareEnvironmentComparison(builds, opponents, ownCamp, openingMode = false) {
     const scores = new Array(builds.length);
     const scoreRows = openingMode ? weightedOpeningEvaluationScore : weightedEnvironmentScore;
