@@ -1,0 +1,2265 @@
+{
+  "version": 1,
+  "teams": [
+    {
+      "id": "env-20261217-configured-1018-1004-1019",
+      "name": "S3曹纯／张辽／文鸯",
+      "weight": 18,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1018,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 50,
+              "def": 0,
+              "int": 0,
+              "spd": 40
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "break",
+              "rear"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1136,
+              1044
+            ],
+            "treasure": {
+              "id": "tongsu",
+              "xiaorui": 11,
+              "kangli": 1,
+              "forge": "xiaorui",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1004,
+            "level": 42,
+            "up": 3,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 25,
+              "spd": 65
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "swift",
+              "break"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1039,
+              1110
+            ],
+            "treasure": {
+              "id": "bieming",
+              "wengu": 6,
+              "buyi": 6,
+              "forge": "lingdong",
+              "forgeValue": 30
+            }
+          },
+          {
+            "id": 1019,
+            "level": 42,
+            "up": 3,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 90,
+              "def": 0,
+              "int": 0,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "break",
+              "rear"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1084,
+              1085
+            ],
+            "treasure": {
+              "id": "yuanrong",
+              "xianzhen": 6,
+              "wuwei": 6,
+              "forge": "xiaorui",
+              "forgeValue": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1016-1022-1012",
+      "name": "荀彧／司马懿／曹操",
+      "weight": 12,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1016,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "break",
+              "rear"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1062,
+              1054
+            ],
+            "treasure": {
+              "id": "youpiao",
+              "xianzhi": 6,
+              "miaosuan": 6,
+              "forge": "chousuan",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1022,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "white-cloak",
+            "infantryTraits": [
+              "defense",
+              "brave"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1017,
+              1064
+            ],
+            "treasure": {
+              "id": "chengying",
+              "xiaorui": 6,
+              "tianzi": 6,
+              "forge": "tianzi",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1012,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 65,
+              "spd": 25
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "heavy",
+            "cavalryTraits": [
+              "surprise",
+              "guarded"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1109,
+              1023
+            ],
+            "treasure": {
+              "id": "xushibishou",
+              "lingdong": 11,
+              "podi": 1,
+              "forge": "tianzi",
+              "forgeValue": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1026-1009-1027",
+      "name": "刘徽／吕蒙／黄盖",
+      "weight": 11,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1026,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 80,
+              "spd": 10
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "longbow",
+            "bowTraits": [
+              "terrain",
+              "detour"
+            ],
+            "equipskill": [
+              1017,
+              1073
+            ],
+            "treasure": {
+              "id": "renfeng",
+              "xianzhi": 6,
+              "lingdong": 6,
+              "forge": "genzhi",
+              "forgeValue": 30
+            }
+          },
+          {
+            "id": 1009,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "deadly",
+            "bowTraits": [
+              "terrain",
+              "volley"
+            ],
+            "equipskill": [
+              1023,
+              1054
+            ],
+            "treasure": {
+              "id": "wuhao",
+              "lingdong": 11,
+              "kangli": 1,
+              "forge": "tianzi",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1027,
+            "level": 42,
+            "up": 3,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "deadly",
+            "bowTraits": [
+              "volley",
+              "detour"
+            ],
+            "equipskill": [
+              1005,
+              1072
+            ],
+            "treasure": {
+              "id": "yuanrong",
+              "xianzhen": 6,
+              "wuwei": 6,
+              "forge": "xuanfeng",
+              "forgeValue": 30
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1015-1032-1034",
+      "name": "XP曹彰／张春华／孙权",
+      "weight": 10,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1015,
+            "level": 43,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 90,
+              "def": 0,
+              "int": 0,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "break",
+              "rear"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1088,
+              1026
+            ],
+            "treasure": {
+              "id": "tongsu",
+              "xiaorui": 6,
+              "kangli": 6,
+              "forge": "yingyong",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1032,
+            "level": 43,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "longbow",
+            "bowTraits": [
+              "terrain",
+              "detour"
+            ],
+            "equipskill": [
+              1013,
+              1063
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "renxin",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1034,
+            "level": 43,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 0,
+              "spd": 90
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "longbow",
+            "bowTraits": [
+              "terrain",
+              "detour"
+            ],
+            "equipskill": [
+              1079,
+              1081
+            ],
+            "treasure": {
+              "id": "dajiang",
+              "wengu": 6,
+              "qiangren": 6,
+              "forge": "wengu",
+              "forgeValue": 20
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1015-1050-1012",
+      "name": "XP曹彰／木鹿大王／曹操",
+      "weight": 6,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1015,
+            "level": 43,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 90,
+              "def": 0,
+              "int": 0,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "break",
+              "rear"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1026,
+              1088
+            ],
+            "treasure": {
+              "id": "tongsu",
+              "xiaorui": 6,
+              "kangli": 6,
+              "forge": "yingyong",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1050,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 65,
+              "spd": 25
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "elephant",
+            "cavalryTraits": [
+              "surprise",
+              "guarded"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1044,
+              1014
+            ],
+            "treasure": {
+              "id": "bieming",
+              "wengu": 6,
+              "buyi": 6,
+              "forge": "lingdong",
+              "forgeValue": 30
+            }
+          },
+          {
+            "id": 1012,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 65,
+              "spd": 25
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "heavy",
+            "cavalryTraits": [
+              "surprise",
+              "guarded"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1109,
+              1023
+            ],
+            "treasure": {
+              "id": "xushibishou",
+              "lingdong": 11,
+              "podi": 1,
+              "forge": "tianzi",
+              "forgeValue": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1020-1035-1003",
+      "name": "S2庞统／程昱／刘备",
+      "weight": 6,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1020,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "crossbow",
+            "bowTraits": [
+              "terrain",
+              "direct"
+            ],
+            "equipskill": [
+              1102,
+              1099
+            ],
+            "treasure": {
+              "id": "youpiao",
+              "xianzhi": 6,
+              "miaosuan": 6,
+              "forge": "chousuan",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1035,
+            "level": 41,
+            "up": 3,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "deadly",
+            "bowTraits": [
+              "terrain",
+              "detour"
+            ],
+            "equipskill": [
+              1020,
+              1019
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "genzhi",
+              "forgeValue": 30
+            }
+          },
+          {
+            "id": 1003,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "guard",
+            "infantryTraits": [
+              "defense",
+              "brave"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1015,
+              1052
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "renxin",
+              "forgeValue": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1015-1032-1012",
+      "name": "XP曹彰／张春华／曹操",
+      "weight": 5,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1015,
+            "level": 43,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 90,
+              "def": 0,
+              "int": 0,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "break",
+              "rear"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1026,
+              1088
+            ],
+            "treasure": {
+              "id": "tongsu",
+              "xiaorui": 6,
+              "kangli": 6,
+              "forge": "yingyong",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1032,
+            "level": 43,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "longbow",
+            "bowTraits": [
+              "terrain",
+              "detour"
+            ],
+            "equipskill": [
+              1051,
+              1013
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "renxin",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1012,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 65,
+              "spd": 25
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "heavy",
+            "cavalryTraits": [
+              "surprise",
+              "guarded"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1139,
+              1089
+            ],
+            "treasure": {
+              "id": "xushibishou",
+              "lingdong": 11,
+              "podi": 1,
+              "forge": "tianzi",
+              "forgeValue": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1009-1049-1027",
+      "name": "吕蒙／卫瓘／黄盖",
+      "weight": 4,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1009,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "deadly",
+            "bowTraits": [
+              "terrain",
+              "volley"
+            ],
+            "equipskill": [
+              1017,
+              1058
+            ],
+            "treasure": {
+              "id": "wuhao",
+              "lingdong": 11,
+              "kangli": 1,
+              "forge": "tianzi",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1049,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "pike",
+            "infantryTraits": [
+              "defense",
+              "brave"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1018,
+              1023
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "genzhi",
+              "forgeValue": 30
+            }
+          },
+          {
+            "id": 1027,
+            "level": 42,
+            "up": 3,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "deadly",
+            "bowTraits": [
+              "volley",
+              "detour"
+            ],
+            "equipskill": [
+              1005,
+              1072
+            ],
+            "treasure": {
+              "id": "yuanrong",
+              "xianzhen": 6,
+              "wuwei": 6,
+              "forge": "xuanfeng",
+              "forgeValue": 30
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1008-1038-1044",
+      "name": "张机／袁术／典韦",
+      "weight": 4,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1008,
+            "level": 41,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "longbow",
+            "bowTraits": [
+              "terrain",
+              "detour"
+            ],
+            "equipskill": [
+              1107,
+              1108
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "renxin",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1038,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "guard",
+            "infantryTraits": [
+              "defense",
+              "brave"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1096,
+              1078
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "genzhi",
+              "forgeValue": 30
+            }
+          },
+          {
+            "id": 1044,
+            "level": 41,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 90,
+              "def": 0,
+              "int": 0,
+              "spd": 0
+            },
+            "infantryType": "pike",
+            "infantryTraits": [
+              "sharp",
+              "defense"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1117,
+              1012
+            ],
+            "treasure": {
+              "id": "yuanrong",
+              "xianzhen": 6,
+              "wuwei": 6,
+              "forge": "xiaorui",
+              "forgeValue": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1058-1049-1044",
+      "name": "黄月英／卫瓘／典韦",
+      "weight": 4,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1058,
+            "level": 40,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "pike",
+            "infantryTraits": [
+              "strategy",
+              "defense"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1020,
+              1019
+            ],
+            "treasure": {
+              "id": "youpiao",
+              "xianzhi": 6,
+              "miaosuan": 6,
+              "forge": "chousuan",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1049,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "heavy",
+            "infantryTraits": [
+              "defense",
+              "brave"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1078,
+              1018
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "genzhi",
+              "forgeValue": 30
+            }
+          },
+          {
+            "id": 1044,
+            "level": 41,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 90,
+              "def": 0,
+              "int": 0,
+              "spd": 0
+            },
+            "infantryType": "pike",
+            "infantryTraits": [
+              "sharp",
+              "defense"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1117,
+              1082
+            ],
+            "treasure": {
+              "id": "yuanrong",
+              "xianzhen": 6,
+              "wuwei": 6,
+              "forge": "xiaorui",
+              "forgeValue": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1021-1022-1041",
+      "name": "刘秀／司马懿／司马炎",
+      "weight": 4,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1021,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "break",
+              "rear"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1062,
+              1075
+            ],
+            "treasure": {
+              "id": "youpiao",
+              "xianzhi": 6,
+              "miaosuan": 6,
+              "forge": "chousuan",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1022,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "white-cloak",
+            "infantryTraits": [
+              "defense",
+              "brave"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1064,
+              1019
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "genzhi",
+              "forgeValue": 30
+            }
+          },
+          {
+            "id": 1041,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "guard",
+            "infantryTraits": [
+              "defense",
+              "brave"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1015,
+              1108
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "renxin",
+              "forgeValue": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1020-1003-1022",
+      "name": "S2庞统／刘备／司马懿",
+      "weight": 3,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1020,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "crossbow",
+            "bowTraits": [
+              "terrain",
+              "direct"
+            ],
+            "equipskill": [
+              1099,
+              1032
+            ],
+            "treasure": {
+              "id": "youpiao",
+              "xianzhi": 6,
+              "miaosuan": 6,
+              "forge": "chousuan",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1003,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "guard",
+            "infantryTraits": [
+              "defense",
+              "brave"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1015,
+              1108
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "renxin",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1022,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "white-cloak",
+            "infantryTraits": [
+              "defense",
+              "brave"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1051,
+              1107
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "genzhi",
+              "forgeValue": 30
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1020-1035-1041",
+      "name": "S2庞统／程昱／司马炎",
+      "weight": 2,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1020,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "crossbow",
+            "bowTraits": [
+              "terrain",
+              "direct"
+            ],
+            "equipskill": [
+              1102,
+              1099
+            ],
+            "treasure": {
+              "id": "youpiao",
+              "xianzhi": 6,
+              "miaosuan": 6,
+              "forge": "chousuan",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1035,
+            "level": 41,
+            "up": 3,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "deadly",
+            "bowTraits": [
+              "terrain",
+              "detour"
+            ],
+            "equipskill": [
+              1019,
+              1052
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "genzhi",
+              "forgeValue": 30
+            }
+          },
+          {
+            "id": 1041,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "guard",
+            "infantryTraits": [
+              "defense",
+              "brave"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1127,
+              1128
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "renxin",
+              "forgeValue": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1015-1057-1012",
+      "name": "XP曹彰／XP田丰／曹操",
+      "weight": 2,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1015,
+            "level": 43,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 90,
+              "def": 0,
+              "int": 0,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "break",
+              "rear"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1088,
+              1026
+            ],
+            "treasure": {
+              "id": "tongsu",
+              "xiaorui": 6,
+              "kangli": 6,
+              "forge": "yingyong",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1057,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 65,
+              "spd": 25
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "surprise",
+              "guarded"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1013,
+              1051
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "renxin",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1012,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 65,
+              "spd": 25
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "heavy",
+            "cavalryTraits": [
+              "surprise",
+              "guarded"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1109,
+              1079
+            ],
+            "treasure": {
+              "id": "xushibishou",
+              "lingdong": 11,
+              "podi": 1,
+              "forge": "tianzi",
+              "forgeValue": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1015-1023-1012",
+      "name": "XP曹彰／冯嫽／曹操",
+      "weight": 2,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1015,
+            "level": 43,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 90,
+              "def": 0,
+              "int": 0,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "break",
+              "rear"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1026,
+              1088
+            ],
+            "treasure": {
+              "id": "tongsu",
+              "xiaorui": 6,
+              "kangli": 6,
+              "forge": "yingyong",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1023,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 65,
+              "spd": 25
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "surprise",
+              "guarded"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1051,
+              1013
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "renxin",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1012,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 65,
+              "spd": 25
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "heavy",
+            "cavalryTraits": [
+              "surprise",
+              "guarded"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1023,
+              1089
+            ],
+            "treasure": {
+              "id": "xushibishou",
+              "lingdong": 11,
+              "podi": 1,
+              "forge": "tianzi",
+              "forgeValue": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1002-1018-1012",
+      "name": "马超／S3曹纯／曹操",
+      "weight": 2,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1002,
+            "level": 42,
+            "up": 3,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 90,
+              "def": 0,
+              "int": 0,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "break",
+              "rear"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1082,
+              1039
+            ],
+            "treasure": {
+              "id": "yuanrong",
+              "xianzhen": 6,
+              "wuwei": 6,
+              "forge": "xiaorui",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1018,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 50,
+              "def": 0,
+              "int": 0,
+              "spd": 40
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "break",
+              "rear"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1044,
+              1110
+            ],
+            "treasure": {
+              "id": "tongsu",
+              "xiaorui": 11,
+              "kangli": 1,
+              "forge": "xiaorui",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1012,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 65,
+              "spd": 25
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "heavy",
+            "cavalryTraits": [
+              "surprise",
+              "guarded"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1023,
+              1073
+            ],
+            "treasure": {
+              "id": "xushibishou",
+              "lingdong": 11,
+              "podi": 1,
+              "forge": "tianzi",
+              "forgeValue": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1033-1047-1008",
+      "name": "S2吕布／貂蝉／张机",
+      "weight": 2,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1033,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 90,
+              "def": 0,
+              "int": 0,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "longbow",
+            "bowTraits": [
+              "terrain",
+              "direct"
+            ],
+            "equipskill": [
+              1184,
+              1085
+            ],
+            "treasure": {
+              "id": "tongsu",
+              "xiaorui": 6,
+              "kangli": 6,
+              "forge": "yingyong",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1047,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "guard",
+            "infantryTraits": [
+              "defense",
+              "brave"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1052,
+              1027
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "genzhi",
+              "forgeValue": 30
+            }
+          },
+          {
+            "id": 1008,
+            "level": 41,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "longbow",
+            "bowTraits": [
+              "terrain",
+              "detour"
+            ],
+            "equipskill": [
+              1015,
+              1014
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "renxin",
+              "forgeValue": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1054-1022-1041",
+      "name": "司马师／司马懿／司马炎",
+      "weight": 1,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1054,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "break",
+              "rear"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1063,
+              1099
+            ],
+            "treasure": {
+              "id": "youpiao",
+              "xianzhi": 6,
+              "miaosuan": 6,
+              "forge": "chousuan",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1022,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "white-cloak",
+            "infantryTraits": [
+              "defense",
+              "brave"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1064,
+              1019
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "genzhi",
+              "forgeValue": 30
+            }
+          },
+          {
+            "id": 1041,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "guard",
+            "infantryTraits": [
+              "defense",
+              "brave"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1015,
+              1014
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "renxin",
+              "forgeValue": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1015-1018-1012",
+      "name": "XP曹彰／S3曹纯／曹操",
+      "weight": 1,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1015,
+            "level": 43,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 90,
+              "def": 0,
+              "int": 0,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "break",
+              "rear"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1026,
+              1088
+            ],
+            "treasure": {
+              "id": "tongsu",
+              "xiaorui": 6,
+              "kangli": 6,
+              "forge": "yingyong",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1018,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 50,
+              "def": 0,
+              "int": 0,
+              "spd": 40
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "break",
+              "rear"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1044,
+              1082
+            ],
+            "treasure": {
+              "id": "tongsu",
+              "xiaorui": 11,
+              "kangli": 1,
+              "forge": "xiaorui",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1012,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 65,
+              "spd": 25
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "heavy",
+            "cavalryTraits": [
+              "surprise",
+              "guarded"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1109,
+              1023
+            ],
+            "treasure": {
+              "id": "xushibishou",
+              "lingdong": 11,
+              "podi": 1,
+              "forge": "tianzi",
+              "forgeValue": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "env-20261217-configured-1021-1056-1022",
+      "name": "刘秀／S3诸葛亮／司马懿",
+      "weight": 1,
+      "build": {
+        "morale": 120,
+        "generalPlatformLevel": 10,
+        "fourCampLevels": {
+          "swift": 10,
+          "iron": 10,
+          "strategy": 10,
+          "martial": 10
+        },
+        "heros": [
+          {
+            "id": 1021,
+            "level": 41,
+            "up": 5,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "light",
+            "cavalryTraits": [
+              "break",
+              "rear"
+            ],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1062,
+              1075
+            ],
+            "treasure": {
+              "id": "youpiao",
+              "xianzhi": 6,
+              "miaosuan": 6,
+              "forge": "chousuan",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1056,
+            "level": 41,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "basic",
+            "infantryTraits": [],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "longbow",
+            "bowTraits": [
+              "terrain",
+              "detour"
+            ],
+            "equipskill": [
+              1079,
+              1063
+            ],
+            "treasure": {
+              "id": "wuhao",
+              "lingdong": 11,
+              "kangli": 1,
+              "forge": "tianzi",
+              "forgeValue": 15
+            }
+          },
+          {
+            "id": 1022,
+            "level": 42,
+            "up": 4,
+            "arms": 10000,
+            "extraAttrsAlloc": {
+              "atk": 0,
+              "def": 0,
+              "int": 90,
+              "spd": 0
+            },
+            "infantryType": "white-cloak",
+            "infantryTraits": [
+              "defense",
+              "brave"
+            ],
+            "cavalryType": "basic",
+            "cavalryTraits": [],
+            "bowType": "basic",
+            "bowTraits": [],
+            "equipskill": [
+              1073,
+              1064
+            ],
+            "treasure": {
+              "id": "bolang",
+              "anzhen": 6,
+              "jianren": 6,
+              "forge": "genzhi",
+              "forgeValue": 30
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

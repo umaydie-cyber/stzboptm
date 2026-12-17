@@ -13,7 +13,8 @@ import { validateBuild } from './buildPresets';
 import defaultTeams from './defaultTeams.json';
 import { createHeroConfig, DEFAULT_HERO_ARMS, EARLY_GAME_HERO_LEVEL, earlyGameHeroArms } from './heroPool';
 
-const seasonEnvironmentUrl = `${import.meta.env.BASE_URL}environments/xingtuan-september.json`;
+const decemberEnvironmentUrl = `${import.meta.env.BASE_URL}environments/xingtuan-december.json`;
+const septemberEnvironmentUrl = `${import.meta.env.BASE_URL}environments/xingtuan-september.json`;
 
 let HEROS = {};
 __HEROS__.forEach(e => {
@@ -274,7 +275,10 @@ const scoreEnvironment = ({ workerCount, environmentLabel, ...payload }) => {
 				<input type="checkbox" role="switch" :checked="earlyGameMode" @change="changeEarlyGameMode($event.target.checked)">
 				开荒模式
 			</label>
-			<a v-if="!earlyGameMode" class="season-environment-link" :href="seasonEnvironmentUrl" download="星团9月赛季环境.json">星团9月赛季环境</a>
+			<template v-if="!earlyGameMode">
+				<a class="season-environment-link" :href="decemberEnvironmentUrl" download="星团12月环境.json">星团12月环境</a>
+				<a class="season-environment-link" :href="septemberEnvironmentUrl" download="星团9月赛季环境.json">星团9月赛季环境</a>
+			</template>
 		</div>
 		<div class="battle" v-if="battleinfo.BattleHeros != undefined">
 			<div class="header-area">
