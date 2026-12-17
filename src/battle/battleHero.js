@@ -57,6 +57,7 @@ export class BattleHero {
         this.HOOKS = {
             ON_HURT: {}, //受击时执行堆
             AFTER_HURT: {},
+            AFTER_RECOVERY: {},
             BEFORE_BASEATK: {}, //普通攻击前执行堆
             AFTER_BASEATK: {}, //普通攻击后执行堆
             ON_ACTION: {}, //行动时
@@ -1471,12 +1472,12 @@ export class BattleHero {
         if (loss > 0) this.callHook('实际受伤后', loss, null, source);
     }
 
-    applyAttributeIncrease(skill, values, { origin = false, refresh = false } = {}) {
+    applyAttributeIncrease(skill, values, { origin = false, refresh = false, stack = false } = {}) {
         const increases = this.Storage.attributeIncreases ??= new Map();
         const applied = [];
         for (const [attribute, value] of Object.entries(values)) {
             if (!Number.isFinite(value) || value <= 0) continue;
-            const key = `${skill.type}:${attribute}`;
+            const key = stack ? Symbol(attribute) : `${skill.type}:${attribute}`;
             const current = increases.get(key);
             if (current && (current.value > value ||
                 (current.value === value && !(refresh && current.skillId === skill.id)))) continue;
@@ -2153,6 +2154,7 @@ export class BattleHero {
             this.Manger.Record.pushRecord(this,
                 `的称号【桃园结义】叠加至${stacks}层，受到的所有伤害降低${stacks * peachGardenTitle.reductionPerStack}%`, 1);
         }
+        if (recoverNum > 0) this.callHook('受到恢复后', recoverNum, source, name);
         return recoverNum;
     }
 
@@ -2686,6 +2688,9 @@ export class BattleHero {
         switch (on) {
             case "受伤时":
                 obj = this.HOOKS.ON_HURT;
+                break;
+            case '受到恢复后':
+                obj = this.HOOKS.AFTER_RECOVERY;
                 break;
             case '实际受伤后':
                 obj = this.HOOKS.AFTER_HURT;

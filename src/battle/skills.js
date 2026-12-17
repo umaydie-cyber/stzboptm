@@ -477,7 +477,87 @@ function intelligenceRecovery(self, base) {
     return calcRecoverAtRate(self.Arms, rate);
 }
 
+// 倍率以百分数传给伤害和恢复公式，等级同时缩放基础值和成长。
+function liveIntelligenceRate(skill, self, base, growth) {
+    const scale = (1 + ((skill.battleLevel ?? 10) - 1) / 9) / 2;
+    return clacSkillAdditionRate(base * scale, growth * scale, self.Attrs.int, keepTwoDecimal);
+}
+
 export const __SKILLS__ = [
+    {
+        id: 1363, name: '潜谋远计', level: 'S', type: 1, target: 1, target_type: 'self',
+        limit: 5, rate: '--', study: false, armies: [2],
+        recoveryRate(self) { return liveIntelligenceRate(this, self, 100, 0.8); },
+        desc: '仅在前锋或中军生效。前4回合每次受伤有60%几率恢复自身兵力（恢复率50%→100%，受谋略影响），随后谋略、防御各提高7.5→15点，可叠加至战斗结束。第5回合起每回合行动时，对谋略低于自身的每名敌军各有60%几率发动策略攻击（伤害率70%→140%，受谋略影响）。',
+        callskill(self) {
+            if (!['前锋', '中军'].includes(self.Posname)) return;
+            const manager = self.Manger;
+
+            const bonus = levelValue(this.battleLevel, 7.5);
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            // 待战报验证：恢复取叠层前实时谋略，行动时筛选目标并逐人独立判定。
+            self.addHook('实际受伤后', this.name, () => {
+                if (manager.Round < 1 || manager.Round > 4 || self.Arms <= 0 || !getRandomBool(self.getRealSkillRate(60))) return;
+                const rate = this.recoveryRate(self);
+                self.revocer(calcRecoverAtRate(self.Arms, rate), self, this.name);
+                self.applyAttributeIncrease(this, { int: bonus, def: bonus }, { stack: true });
+                manager.Record.pushRecord(self, `的【${this.name}】使谋略、防御各提高${bonus}点（谋略${self.Attrs.int}，防御${self.Attrs.def}）`, 1);
+            }, this, self, 'buff', false);
+            self.addHook('行动时', this.name, () => {
+                if (manager.Round < 5 || manager.Round > 8 || self.Arms <= 0) return;
+                const targets = self.getTarget(this.limit, Infinity).filter(enemy =>
+                    enemy.BattleCamp !== self.BattleCamp && enemy.Attrs.int < self.Attrs.int);
+                for (const enemy of targets) {
+                    if (manager.Over || self.Arms <= 0) break;
+                    if (enemy.Arms <= 0 || !getRandomBool(self.getRealSkillRate(60))) continue;
+                    const rate = liveIntelligenceRate(this, self, 140, 1.4);
+                    self.Manger.Record.pushActionRecord(self, enemy, `的【${this.name}】对`,
+                        `造成策略伤害（伤害率${rate}%）`, 1);
+                    enemy.beHurt(self, { type: 2, rate }, this);
+                }
+            }, this, self, 'buff', false);
+        }
+    },
+    {
+        id: 1364, name: '赏顺伐逆', level: 'A', type: 4, target: 1, target_type: 'self',
+        limit: 5, rate: '--', study: false, armies: [2],
+        counterGrowth: 1.5, // 待战报验证：参考配置有此成长值但未开启谋略加成。
+        recoveryRate(self) { return liveIntelligenceRate(this, self, 65, 0.325); },
+        desc: '自身受到恢复效果时，有75%几率为友军全体恢复兵力（恢复率32.5%→65%，受谋略影响）。自身受到策略伤害时，有75%几率对伤害来源发动一次策略攻击（伤害率90%→180%，受谋略影响）。',
+        callskill(self) {
+
+            // 仅阻止当前武将的同一监听器在同步调用链中重入，保留其他恢复和受伤联动。
+            let healing = false;
+            let countering = false;
+            self.addHook('受到恢复后', this.name, () => {
+                if (healing || self.Arms <= 0 || !getRandomBool(self.getRealSkillRate(75))) return;
+                const rate = this.recoveryRate(self);
+                const amount = calcRecoverAtRate(self.Arms, rate);
+                healing = true;
+                try {
+                    for (const ally of self.getTarget(this.limit, Infinity, 3)) {
+                        ally.revocer(amount, self, this.name);
+                    }
+                } finally {
+                    healing = false;
+                }
+            }, this, self, 'buff', false);
+            self.addHook('实际受伤后', this.name, (_loss, info, source) => {
+                if (countering || self.Arms <= 0 || ![2, 4].includes(info?.type) || !source || source.Arms <= 0) return;
+                const side = source.BattleCamp === self.BattleCamp ? 3 : 1;
+                if (!self.getTarget(this.limit, Infinity, side).includes(source) || !getRandomBool(self.getRealSkillRate(75))) return;
+                const rate = liveIntelligenceRate(this, self, 180, this.counterGrowth);
+                countering = true;
+                try {
+                    self.Manger.Record.pushActionRecord(self, source, `的【${this.name}】对`,
+                        `反击造成策略伤害（伤害率${rate}%）`, 1);
+                    source.beHurt(self, { type: 2, rate, isCounterattack: true }, this);
+                } finally {
+                    countering = false;
+                }
+            }, this, self, 'buff', false);
+        }
+    },
     {
         id: 1362, name: '徽言龙凤', level: 'S', type: 1, target: 2, target_type: 'friend',
         limit: 5, rate: '--', study: false, armies: [1, 2, 3],
