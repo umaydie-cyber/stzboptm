@@ -281,7 +281,13 @@ watch(() => props.earlyGameMode, enabled => {
 const selectedLandEnvironment = computed(() => landEnvironments.find(({ level }) => level === environmentLandLevel.value));
 const environmentKey = computed(() => props.earlyGameMode ? selectedLandEnvironment.value.key : ENVIRONMENT_STORAGE_KEY);
 const environmentTeams = computed(() => environments.value[environmentKey.value]);
+const selectedEnvironmentIds = ref(new Set());
+const toggleAllEnvironmentTeams = checked => {
+    selectedEnvironmentIds.value = new Set(checked ? environmentTeams.value.map(entry => entry.id) : []);
+};
+watch(show, () => selectedEnvironmentIds.value.clear());
 watch(environmentKey, key => {
+    selectedEnvironmentIds.value.clear();
     environmentMessage.value = environmentReadErrors[key] ?? '';
 }, { immediate: true });
 const persistPresets = (key = presetKey.value) => {
@@ -445,12 +451,20 @@ const setEnvironmentWeight = (entry, event) => {
     } catch (error) { environmentMessage.value = error.message; }
     event.target.value = entry.weight;
 };
-const removeEnvironmentTeam = entry => {
-    if (!window.confirm(`删除环境队伍「${entry.name}」？`)) return;
-    const index = environmentTeams.value.indexOf(entry);
-    environmentTeams.value.splice(index, 1);
-    if (persistEnvironment()) environmentMessage.value = `已删除「${entry.name}」`;
-    else environmentTeams.value.splice(index, 0, entry);
+const removeEnvironmentTeams = (ids = selectedEnvironmentIds.value) => {
+    const key = environmentKey.value;
+    const previous = environmentTeams.value;
+    const targets = previous.filter(entry => ids.has(entry.id));
+    if (!targets.length) return;
+    const description = targets.length === 1 ? `「${targets[0].name}」` : `选中的 ${targets.length} 支环境队伍`;
+    if (!window.confirm(`确定删除${description}？此操作无法撤销。`)) return;
+    environments.value[key] = previous.filter(entry => !ids.has(entry.id));
+    if (!persistEnvironment(key)) {
+        environments.value[key] = previous;
+        return;
+    }
+    for (const entry of targets) selectedEnvironmentIds.value.delete(entry.id);
+    environmentMessage.value = `已删除${description}`;
 };
 const copyEnvironmentToBuilds = entry => {
     const build = validateBuild(entry.build);
@@ -1177,11 +1191,26 @@ const resetHeroPoints = () => {
                 </div>
                 <p v-if="environmentMessage" class="environment-message" role="status">{{ environmentMessage }}</p>
                 <div v-if="environmentTeams.length" class="environment-list">
-                    <div v-for="entry in environmentTeams" :key="entry.id" class="environment-row">
-                        <div class="build-identity">
-                            <strong>{{ entry.name }}</strong>
-                            <span v-if="entry.name.replaceAll(' · ', '·') !== rosterName(entry.build.heros, '·')">{{ rosterName(entry.build.heros) }}</span>
-                        </div>
+                    <div class="environment-selection">
+                        <label>
+                            <input type="checkbox" :checked="selectedEnvironmentIds.size === environmentTeams.length"
+                                :indeterminate="selectedEnvironmentIds.size > 0 && selectedEnvironmentIds.size < environmentTeams.length"
+                                @change="toggleAllEnvironmentTeams($event.target.checked)">
+                            全选
+                        </label>
+                        <span aria-live="polite">已选 {{ selectedEnvironmentIds.size }} 支</span>
+                        <button type="button" class="danger-action" :disabled="!selectedEnvironmentIds.size"
+                            @click="removeEnvironmentTeams()">删除所选</button>
+                    </div>
+                    <div v-for="entry in environmentTeams" :key="entry.id" class="environment-row"
+                        :class="{ selected: selectedEnvironmentIds.has(entry.id) }">
+                        <label class="environment-select">
+                            <input v-model="selectedEnvironmentIds" type="checkbox" :value="entry.id" :aria-label="`选择${entry.name}`">
+                            <span class="build-identity">
+                                <strong>{{ entry.name }}</strong>
+                                <span v-if="entry.name.replaceAll(' · ', '·') !== rosterName(entry.build.heros, '·')">{{ rosterName(entry.build.heros) }}</span>
+                            </span>
+                        </label>
                         <label class="row-weight">权重 <input type="number" min="1" max="100" step="1" :value="entry.weight" :aria-label="`${entry.name}权重`" @change="setEnvironmentWeight(entry, $event)"></label>
                         <button type="button" class="row-load" @click="loadEnvironmentTeam(entry)">载入{{ camp === 'blue' ? '攻方' : '守方' }}</button>
                         <details class="row-actions" name="library-row-actions"><summary :aria-label="`${entry.name}的更多操作`">更多</summary>
@@ -1190,7 +1219,7 @@ const resetHeroPoints = () => {
                                     <label>名称 <input v-model="entry.name" maxlength="60" :aria-label="`${entry.name}名称`" @change="renameEnvironmentTeam(entry)"></label>
                                     <button type="button" @click="updateEnvironmentTeam(entry)">用当前阵容覆盖</button>
                                     <button type="button" @click="copyEnvironmentToBuilds(entry)">加入我的构筑</button>
-                                    <button type="button" class="danger-action" @click="removeEnvironmentTeam(entry)">删除队伍</button>
+                                    <button type="button" class="danger-action" @click="removeEnvironmentTeams(new Set([entry.id]))">删除队伍</button>
                                 </div>
                             </div>
                         </details>
@@ -3291,6 +3320,26 @@ const resetHeroPoints = () => {
 .row-actions-group > .danger-action { grid-column: 1 / -1; }
 .library-tools-panel { width: 156px; display: grid; gap: 7px; }
 .my-builds .danger-action, .environment-teams .danger-action { color: #efb9aa; border-color: #80554d; background: #3b2926; }
+.environment-list { grid-template-columns: minmax(0, 1fr); }
+.environment-selection {
+    position: sticky;
+    top: min(9vh, 110px);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 12px;
+    background: #202322;
+    border: 1px solid #4d493e;
+    border-radius: 6px;
+}
+.environment-selection span { color: #bab9ae; font-size: 13px; }
+.environment-selection button { margin-left: auto; min-height: 32px; white-space: nowrap; }
+.environment-selection button:disabled { opacity: .5; cursor: not-allowed; }
+.environment-selection label, .environment-row .environment-select { gap: 10px; cursor: pointer; }
+.environment-row .environment-select { flex: 1; min-width: 0; }
+.environment-teams input[type="checkbox"] { flex: none; width: 16px; height: 16px; margin: 0; accent-color: #e7cd93; cursor: pointer; }
+.environment-row.selected { border-color: #b99b64; background: rgba(185, 155, 100, .14); }
 .environment-row .row-weight { flex: none; color: #aeb4b0; font-size: 12px; }
 .environment-row .row-weight input { width: 54px; }
 @media (max-width: 900px) {
@@ -3298,7 +3347,8 @@ const resetHeroPoints = () => {
     .team-config-warp .my-builds-heading strong { font-size: 16px; }
     .team-config-warp .environment-teams { width: calc(100% - 24px); max-height: none; }
     .my-build-row, .environment-row { flex-wrap: wrap; }
-    .build-identity { flex-basis: 100%; }
+    .environment-selection { top: 54px; gap: 8px; }
+    .my-build-row .build-identity, .environment-row .environment-select { flex-basis: 100%; }
     .environment-row .row-weight { margin-right: auto; }
     .library-create > input:first-child, .environment-actions.library-create > select { flex: 1 1 100%; width: 100%; max-width: none; }
     .row-actions-panel, .environment-row .row-actions-panel {
