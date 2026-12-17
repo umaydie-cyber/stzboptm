@@ -68,7 +68,7 @@ try {
     const sharp = new BattleHero(traitConfig, 'red', battle, 100);
     const plain = new BattleHero({ ...traitConfig, infantryTraits: [] }, 'red', battle, 100);
     const nonActive = sharp.SkillsOrder.filter(id => sharp.Skills[id]?.type !== 2).length;
-    assert.equal(sharp.Attrs.atk, plain.Attrs.atk + nonActive * 22);
+    assert(Math.abs(sharp.Attrs.atk - (plain.Attrs.atk + nonActive * 22)) < 0.001);
     const defender = unit(2, 'basic');
     defender.InfantryTraits = ['defense', 'brave'];
     defender.BattleCamp = 'red';

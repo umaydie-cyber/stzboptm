@@ -19,3 +19,14 @@ export const bannerCavalryTitle = {
 export function hasBannerCavalryTitle(names) {
     return new Set(names.filter(name => bannerCavalryNames.has(name))).size >= 3;
 }
+
+export const peachGardenTitle = {
+    label: '称号【桃园结义】：全队防御+40，每次恢复兵力后自身受到的所有伤害降低5%，最多叠加20层',
+    defense: 40,
+    reductionPerStack: 5,
+    maxStacks: 20
+};
+
+export function hasPeachGardenTitle(names) {
+    return ['刘备', '关羽', '张飞'].every(name => names.includes(name));
+}

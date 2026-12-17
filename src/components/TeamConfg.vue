@@ -11,7 +11,7 @@ import { CAVALRY_TRAITS } from '../battle/cavalryTraits';
 import { keepTwoDecimal } from "../uilts"
 import { PRESET_STORAGE_KEY, EARLY_GAME_PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, LEVEL_SIX_ENVIRONMENT_STORAGE_KEY, LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY, LEVEL_EIGHT_ENVIRONMENT_STORAGE_KEY, LEVEL_SEVEN_CITY_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
 import { sameRosterAndSpeed } from '../battle/environmentScore';
-import { bannerCavalryTitle, hasBannerCavalryTitle, hasSimaFamilyTitle, simaFamilyTitle } from '../battle/teamTitles';
+import { bannerCavalryTitle, hasBannerCavalryTitle, hasSimaFamilyTitle, simaFamilyTitle, hasPeachGardenTitle, peachGardenTitle } from '../battle/teamTitles';
 import { MAX_EVALUATION_WORKERS } from '../battle/buildEvaluation';
 import BuildOptimization from './BuildOptimization.vue';
 import SkillPool from './SkillPool.vue';
@@ -646,6 +646,9 @@ const setGeneralPlatformLevel = value => {
     emit('saved');
 };
 const campBonusRate = count => (count === 3 ? 5 : 3) + currentGeneralPlatformLevel.value * 0.5;
+const activePeachGardenTitle = computed(() =>
+    hasPeachGardenTitle(team.value[camp.value].heros.map(hero => HEROS[hero.id])
+        .filter(hero => hero && !hero.landGuard).map(hero => hero.name)));
 const activeSimaFamilyTitle = computed(() =>
     hasSimaFamilyTitle(team.value[camp.value].heros.map(hero => HEROS[hero.id]?.name)));
 const activeBannerCavalryTitle = computed(() =>
@@ -1248,6 +1251,7 @@ const resetHeroPoints = () => {
                     <span v-if="guardTeamInfo">{{ guardTeamInfo }}</span>
                     <span v-else-if="teamBonusHeroCount === 3 && team[camp].zongheng">纵横：3人视为同阵营，阵营加成 +{{ campBonusRate(3) }}%</span>
                     <span v-else-if="teamBonusHeroCount >= 2">阵营加成：2人同阵营 +{{ campBonusRate(2) }}%<template v-if="teamBonusHeroCount === 3">，3人同阵营 +{{ campBonusRate(3) }}%</template></span>
+                    <span v-if="activePeachGardenTitle">{{ peachGardenTitle.label }}</span>
                     <span v-if="activeSimaFamilyTitle">{{ simaFamilyTitle.label }}</span>
                     <span v-if="activeBannerCavalryTitle">{{ bannerCavalryTitle.label }}</span>
                 </div>
@@ -1292,6 +1296,7 @@ const resetHeroPoints = () => {
                             </div>
                             <div class="skill-name" v-if="skill">
                                 {{ SKILLS[skill].name }}<small v-if="HEROS[hero.id].landGuard"> Lv.{{ HEROS[hero.id].landGuard.skillLevel }}</small>
+                                <small v-else-if="SKILLS[skill].fixedLevel"> Lv.{{ SKILLS[skill].fixedLevel }}</small>
                             </div>
 
                             <select v-if="skillIndex > 0 && !HEROS[hero.id].landGuard && supportsEquippedSkillLevel(skill)"
@@ -1632,7 +1637,7 @@ const resetHeroPoints = () => {
                 <div class="title">{{ ["","指挥","主动","追击","被动"][group.type] }}</div>
                 <div class="content">
                     <div class="skill" v-for="s in group.skills" :key="s.id" @click="saveSkill(s.id)">
-                        <div class="skill-container" :title="s.awakened ? s.name : undefined">
+                        <div class="skill-container" :title="s.fixedLevel ? s.desc : s.awakened ? s.name : undefined">
                             <img :src="`/stzboptm/assets/ui/skill_${s.level === 'C' ? 'b' : s.level.toLowerCase()}.png`" alt="" class="skill-border">
                             <img :src="`/stzboptm/assets/ui/skill_${skilltypeclass[s.type - 1]}.png`" alt="" class="skill-type">
                             <div :class="`skill-name ${s.level.toLowerCase()}`">

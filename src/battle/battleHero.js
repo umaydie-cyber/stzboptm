@@ -3,6 +3,7 @@
  */
 
 import { __HEROS__ } from "./heros";
+import { peachGardenTitle } from './teamTitles';
 import { effectiveArmy } from './armys';
 import { __SKILLS__ } from "./skills"
 import { infantryTypesForHero, RATTAN_INFANTRY, WHITE_CLOAK_INFANTRY, ZHONGYUAN_INFANTRY } from './infantryTypes';
@@ -1195,6 +1196,14 @@ export class BattleHero {
             this.Manger.Record.pushRecord(hero, `的【${guard.skill.name}】援护${target.Name}，代其承受普通攻击`, 1);
             return hero;
         }
+        const taoyuan = team.find(hero => hero !== target && hero.Arms > 0 && hero.Storage.taoyuanGuard?.round === round);
+        if (taoyuan) {
+            const { skill, source } = taoyuan.Storage.taoyuanGuard;
+            if (!target.blocksCommandEffect(skill, source)) {
+                this.Manger.Record.pushRecord(taoyuan, `的【${skill.name}】援护${target.Name}，代其承受普通攻击`, 1);
+                return taoyuan;
+            }
+        }
         const leishi = team.find(hero => hero !== target && hero.Arms > 0 && hero.Storage.leishiGuard?.round === round);
         const guard = leishi ?? (round <= 2 && target.Posname === '大营'
             ? team.find(hero => hero !== target && hero.Arms > 0 && hero.Treasure?.id === 'dajiang')
@@ -1671,6 +1680,10 @@ export class BattleHero {
         if (protection) hitModifiers.push({ name: protection.skill.name, value: -protection.value, hero: protection.source });
         if (jihuo) hitModifiers.push({ name: jihuo.skill.name, value: jihuo.value, hero: jihuo.source });
         const passiveHitModifiers = commandSnapshot ? [] : hitModifiers;
+        if (this.Storage.peachGardenStacks > 0) {
+            passiveHitModifiers.push({ name: '称号·桃园结义',
+                value: -this.Storage.peachGardenStacks * peachGardenTitle.reductionPerStack });
+        }
         if (zhongyuan && this.BattleCamp === 'red' && [1, 2, 3, 4].includes(damageInfo.type)) {
             passiveHitModifiers.push(ZHONGYUAN_INFANTRY.defenseReduction);
         }
@@ -2105,7 +2118,7 @@ export class BattleHero {
         if (recoverNum > 0 && this.HurtArms > 0 && recoveryBonuses.length) {
             const before = recoverNum;
             const total = recoveryBonuses.reduce((sum, bonus) => sum + bonus.value, 0);
-            recoverNum = Math.floor(recoverNum * (1 + total / 100));
+            recoverNum = Math.floor(recoverNum * (100 + total) / 100);
             this.Manger.Record.pushRecord(this, `受到【${name}】的恢复加成：${recoveryBonuses.map(bonus => `${bonus.name}+${bonus.value}%`).join('、')}，合计+${total}%（${before}→${recoverNum}）`, 1);
         }
         if (this.HurtArms == 0) recoverNum = 0;
@@ -2126,6 +2139,18 @@ export class BattleHero {
         const skill = Object.values(source?.Skills || {}).find(e => e?.name === name);
         this.Manger.addStat(source, skill || { id: name, name }, 0, recoverNum);
         this.Manger.Record.pushActionRecord(source, this, `【${name}】的效果使`, `恢复了${recoverNum}兵力(${this.Arms})`, 1);
+        const shoujing = this.Storage.shoujingQuedi;
+        if (recoverNum > 0 && shoujing && shoujing.stacks < 15) {
+            shoujing.stacks++;
+            this.Manger.Record.pushRecord(this,
+                `的【守静却敌】增伤叠加至${shoujing.stacks}层，累计提高${keepTwoDecimal(shoujing.stacks * shoujing.perStack)}%`, 1);
+        }
+        if (recoverNum > 0 && this.Storage.peachGardenStacks != null &&
+            this.Storage.peachGardenStacks < peachGardenTitle.maxStacks) {
+            const stacks = ++this.Storage.peachGardenStacks;
+            this.Manger.Record.pushRecord(this,
+                `的称号【桃园结义】叠加至${stacks}层，受到的所有伤害降低${stacks * peachGardenTitle.reductionPerStack}%`, 1);
+        }
         return recoverNum;
     }
 

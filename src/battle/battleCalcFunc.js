@@ -175,6 +175,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         value += amount;
         entries.push({ name, hero: hero.Name, value: amount });
     };
+    if (damageInfo.shoujingBonus) special('守静却敌', damageInfo.shoujingBonus);
     const chenwang = attacker.Storage.chenwangDamageReduction;
     if (chenwang && [1, 2, 3, 4].includes(type)) {
         const remaining = chenwang.round + 3 - attacker.Manger.Round;

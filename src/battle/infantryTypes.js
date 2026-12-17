@@ -31,4 +31,5 @@ export const INFANTRY_TYPES = [
 ];
 
 export const infantryTypesForHero = heroId => INFANTRY_TYPES.filter(type =>
+    Number(heroId) === 1013 ? ['basic', 'pike'].includes(type.id) :
     type.heroIds ? type.heroIds.includes(Number(heroId)) : type.heroId == null || type.heroId === Number(heroId));

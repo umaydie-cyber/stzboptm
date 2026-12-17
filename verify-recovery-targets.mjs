@@ -34,7 +34,7 @@ try {
     {
         const { caster, middle, front, attempts, manager } = setup();
         let prepared;
-        caster.addReadySkill = (_skill, _rounds, effect) => { prepared = effect; };
+        caster.addReadySkill = (_skill, _rounds, effect) => { prepared = effect; return true; };
         assert(skill(1027).callskill(caster, 100));
         front.HurtArms = 1;
         front.State.noRecoverUntil = 2;

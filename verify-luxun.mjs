@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'vite';
+
+const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
+try {
+    const { __HEROS__ } = await vite.ssrLoadModule('/src/battle/heros.js');
+    const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
+    const { armyTypesForHero, withArmyChoice } = await vite.ssrLoadModule('/src/battle/armys.js');
+    const choices = armyTypesForHero(__HEROS__.find(hero => hero.id === 1013));
+    assert.deepEqual(choices.map(type => type.id).sort(), ['basic', 'longbow', 'pike']);
+    const manager = { Round: 2, Over: false, Record: { pushRecord() {}, pushActionRecord() {} }, addStat() {} };
+    const unit = (id, camp = 'red', type = 'basic') => new BattleHero(withArmyChoice({
+        id, level: 40, up: 0, arms: 10000, equipskill: [0, 0],
+        extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 }
+    }, choices.find(choice => choice.id === type)), camp, manager, 100);
+    const source = unit(1013, 'blue', 'longbow');
+    assert.deepEqual([source.BisicArm, source.BasicLimit, source.State.firstAction.rounds], [1, 3, 2]);
+    assert.equal(unit(1013, 'blue', 'pike').InfantryType, 'pike');
+    manager.BlueTeam = { hero: [source] };
+    const skill = source.Skills[source.Skill];
+    assert.equal(skill.rate, 45);
+
+    function check(level, intelligence, burn, expected, fire) {
+        const enemies = [unit(1009), unit(1016)];
+        manager.RedTeam = { hero: enemies };
+        source.Attrs.int = intelligence;
+        let resolve;
+        source.addReadySkill = (_, rounds, callback) => {
+            assert.equal(rounds, 1);
+            resolve = callback;
+        };
+        const hits = [];
+        for (const enemy of enemies) {
+            enemy.beHurt = (_, info) => {
+                hits.push(info.rate);
+                enemies[0].State.continuousDamage = {};
+            };
+            enemy.beHurtByNum = (_, info) => hits.push(info.rate);
+        }
+        const cast = { ...skill, battleLevel: level };
+        assert.equal(cast.callskill(source, 100), true);
+        if (burn) enemies[0].State.continuousDamage[burn] = { expiresRound: 3 };
+        resolve();
+        assert.deepEqual(hits, [expected, expected]);
+        const hooks = enemies[0].HOOKS.ON_HURT;
+        Object.values(hooks)[0].call();
+        assert.deepEqual(hits, [expected, expected, fire]);
+        assert.equal(Object.keys(hooks).length, 0);
+    }
+    check(10, 80, null, 111, 221);
+    check(10, 80, '燃烧', 169, 221);
+    check(10, 180, '疲兵沮意燃烧', 264, 466);
+    check(1, 80, '恐慌', 55.5, 110.5);
+    check(1, 80, '指挥·燃烧', 84.5, 110.5);
+    console.log('陆逊兵种、火势风威伤害和燃烧校验通过');
+} finally {
+    await vite.close();
+}
