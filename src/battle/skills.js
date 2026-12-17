@@ -4315,15 +4315,14 @@ export const __SKILLS__ = [
     },
     {
         id: 1184, name: '万箭齐发',
-        desc: '弓兵可用。以35%基础概率攻击距离5内至多2名敌军，使其造成的策略伤害降低1回合。伤害率和基础降幅分别为75.0%和25.0%（1级）、125.0%和41.7%（7级）、150.0%和50.0%（10级），降幅受攻击属性影响。',
+        desc: '弓兵可用。以35%基础概率攻击距离5内至多2名敌军，使其造成的策略伤害降低1回合。伤害率和基础降幅分别为75.0%和25.0%（1级）、125.0%和41.7%（7级）、150.0%和50.0%（10级）。以80点攻击为基准，300点攻击时降幅翻倍，满级由50%提高至100%。',
         level: 'A', type: 2, target: 2, target_type: 'enemy', limit: 5, rate: 35, study: true, armies: [1],
         causesAttackDamage: true,
         callskill(self, currentRate) {
             if (!skillSupportsArmy(this, self.BisicArm) || !getRandomBool(currentRate)) return false;
-            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
-            const damageRate = Math.round(75 * scale * 10) / 10;
-            // 满级时，超过80点的攻击每点增加0.175个百分点。
-            const reduction = clacSkillAdditionRate(25 * scale, 0.0875 * scale, self.Attrs.atk, Math.floor);
+            const damageRate = levelValue(this.battleLevel, 75);
+            const base = 25 * (1 + ((this.battleLevel ?? 10) - 1) / 9);
+            const reduction = clacSkillAdditionRate(base, base / (300 - 80), self.Attrs.atk, value => Math.round(value * 10) / 10);
             const manager = self.Manger;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             for (const enemy of self.getTarget(this.limit, this.target)) {
