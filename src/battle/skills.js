@@ -479,6 +479,55 @@ function intelligenceRecovery(self, base) {
 
 export const __SKILLS__ = [
     {
+        id: 1362, name: '徽言龙凤', level: 'S', type: 1, target: 2, target_type: 'friend',
+        limit: 5, rate: '--', study: false, armies: [1, 2, 3],
+        desc: '友军全体累计造成6次伤害后，友军全体士气提升5→10点，每回合行动时造成的所有伤害提高3.5%→7.0%，可叠加。上述效果受司马徽谋略影响。每回合行动时有60%几率对随机敌军单体造成一次攻击伤害（伤害率75%→150%）或策略伤害（伤害率60%→120%，受谋略影响），由出手武将攻击和谋略中较高的属性决定。',
+        callskill(self) {
+            const manager = self.Manger;
+            const allies = effectTargets(self, this.limit, this.target, 3, this);
+            const enemies = self.BattleCamp === 'blue' ? manager.RedTeam.hero : manager.BlueTeam.hero;
+            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
+            // 40级全谋略、别鸣艮止和军机营约334谋略，满级士气约+18。增伤暂按相同比例成长。
+            const morale = clacSkillAdditionRate(5 * scale, 5 * scale / 320, self.Attrs.int);
+            const perStack = clacSkillAdditionRate(3.5 * scale, 3.5 * scale / 320, self.Attrs.int, keepTwoDecimal);
+            let hits = 0;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const ally of allies) {
+                ally.addHook('造成伤害后', this.name, (_attacker, _target, _info, _skill, damage) => {
+                    if (hits >= 6 || !(damage > 0)) return;
+                    hits++;
+                    manager.Record.pushRecord(self, `的【${this.name}】友军累计造成伤害${hits}/6次`, 1);
+                    if (hits !== 6) return;
+                    for (const member of allies) {
+                        if (member.Arms <= 0) continue;
+                        const before = member.Morale;
+                        member.Morale = Math.min(200, before + morale);
+                        member.Storage.huiyanLongfeng = { stacks: 0, bonus: 0, source: self };
+                        manager.Record.pushRecord(member, `受【${this.name}】影响，士气提升${member.Morale - before}点（当前${member.Morale}）`, 1);
+                    }
+                }, this, self, 'buff', false);
+                ally.addHook('行动时', this.name, () => {
+                    const effect = ally.Storage.huiyanLongfeng;
+                    if (!effect || manager.Round < 1 || effect.round === manager.Round || ally.Arms <= 0 || manager.Over) return;
+                    effect.round = manager.Round;
+                    effect.bonus = keepTwoDecimal(++effect.stacks * perStack);
+                    const chance = ally.getRealSkillRate(60);
+                    manager.Record.pushRecord(ally, `的【${this.name}】增伤叠加至${effect.stacks}层，所有伤害提高${effect.bonus}%，追加攻击判定几率${chance}%`, 1);
+                    if (!getRandomBool(chance)) return;
+                    const alive = enemies.filter(enemy => enemy.Arms > 0);
+                    if (!alive.length) return;
+                    const target = alive[getRandomInt(0, alive.length - 1)];
+                    const physical = ally.Attrs.atk >= ally.Attrs.int;
+                    const rate = physical ? levelValue(this.battleLevel, 75)
+                        : clacSkillAdditionRate(60 * scale, 60 * scale / 100, ally.Attrs.int, keepTwoDecimal);
+                    manager.Record.pushActionRecord(ally, target, `的【${this.name}】对`,
+                        `发动${physical ? '攻击' : '策略攻击'}（伤害率${rate}%）`, 1);
+                    target.beHurt(ally, { type: physical ? 1 : 2, rate }, this);
+                }, this, self, 'buff', false);
+            }
+        }
+    },
+    {
         id: 1361, name: '鸟云山兵', level: 'A', type: 1, target: 2, target_type: 'team',
         limit: 2, rate: '--', study: true, armies: [1, 2, 3],
         desc: '战斗开始后，距离2内我军群体2人每回合行动时，各有40.0%几率使自身受到的攻击伤害和策略攻击伤害降低40.0%→80.0%，持续1回合。两种减伤独立判定，生效几率每回合提升10个百分点。',
@@ -4315,14 +4364,14 @@ export const __SKILLS__ = [
     },
     {
         id: 1184, name: '万箭齐发',
-        desc: '弓兵可用。以35%基础概率攻击距离5内至多2名敌军，使其造成的策略伤害降低1回合。伤害率和基础降幅分别为75.0%和25.0%（1级）、125.0%和41.7%（7级）、150.0%和50.0%（10级）。以80点攻击为基准，300点攻击时降幅翻倍，满级由50%提高至100%。',
+        desc: '弓兵可用。以35%基础概率攻击距离5内至多2名敌军，使其造成的策略伤害降低1回合。伤害率和基础降幅分别为75.0%和25.0%（1级）、125.0%和41.7%（7级）、150.0%和50.0%（10级）。以80点攻击为基准，每额外300点攻击增加一倍基础降幅，满级380点攻击时由50%提高至100%。',
         level: 'A', type: 2, target: 2, target_type: 'enemy', limit: 5, rate: 35, study: true, armies: [1],
         causesAttackDamage: true,
         callskill(self, currentRate) {
             if (!skillSupportsArmy(this, self.BisicArm) || !getRandomBool(currentRate)) return false;
             const damageRate = levelValue(this.battleLevel, 75);
             const base = 25 * (1 + ((this.battleLevel ?? 10) - 1) / 9);
-            const reduction = clacSkillAdditionRate(base, base / (300 - 80), self.Attrs.atk, value => Math.round(value * 10) / 10);
+            const reduction = clacSkillAdditionRate(base, base / 300, self.Attrs.atk, value => Math.round(value * 10) / 10);
             const manager = self.Manger;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             for (const enemy of self.getTarget(this.limit, this.target)) {

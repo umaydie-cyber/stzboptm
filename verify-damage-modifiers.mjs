@@ -7,7 +7,7 @@ try {
   const { getDamageAddition } = await vite.ssrLoadModule('/src/battle/battleCalcFunc.js');
   const { BattleManger } = await vite.ssrLoadModule('/src/battle/battleManger.js');
   const state = (name, value, hero) => ({ value, from: { name }, hero });
-  const actor = name => ({ Name: name, State: {}, Storage: {}, Manger: { Round: 1 },
+  const actor = name => ({ Name: name, BisicArm: 2, State: {}, Storage: {}, Manger: { Round: 1 },
     getDamageStateValue(key) { return Object.values(this.State[key] || {}).reduce((sum, item) => sum + (item?.value || 0), 0); } });
   const attacker = actor('攻方');
   const target = actor('守方');

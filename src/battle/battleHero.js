@@ -1680,6 +1680,8 @@ export class BattleHero {
         if (protection) hitModifiers.push({ name: protection.skill.name, value: -protection.value, hero: protection.source });
         if (jihuo) hitModifiers.push({ name: jihuo.skill.name, value: jihuo.value, hero: jihuo.source });
         const passiveHitModifiers = commandSnapshot ? [] : hitModifiers;
+        const huiyan = attacker.Storage.huiyanLongfeng;
+        if (huiyan?.bonus) passiveHitModifiers.push({ name: '徽言龙凤', value: huiyan.bonus, hero: huiyan.source });
         if (this.Storage.peachGardenStacks > 0) {
             passiveHitModifiers.push({ name: '称号·桃园结义',
                 value: -this.Storage.peachGardenStacks * peachGardenTitle.reductionPerStack });

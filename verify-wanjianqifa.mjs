@@ -6,8 +6,8 @@ try {
     const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
     const { getDamageAddition } = await vite.ssrLoadModule('/src/battle/battleCalcFunc.js');
     for (const [level, atk, damage, reduction] of [
-        [1, 80, 75, 25], [1, 300, 75, 50], [7, 80, 125, 41.7],
-        [10, 80, 150, 50], [10, 190, 150, 75], [10, 300, 150, 100]
+        [1, 80, 75, 25], [1, 380, 75, 50], [7, 80, 125, 41.7],
+        [10, 80, 150, 50], [10, 230, 150, 75], [10, 300, 150, 86.7], [10, 380, 150, 100]
     ]) {
         const manager = { Round: 1, Over: false, Record: { pushRecord() {}, pushActionRecord() {} } };
         const unit = (id, side) => new BattleHero({
