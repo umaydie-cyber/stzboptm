@@ -479,6 +479,26 @@ function intelligenceRecovery(self, base) {
 
 export const __SKILLS__ = [
     {
+        id: 1361, name: '鸟云山兵', level: 'A', type: 1, target: 2, target_type: 'team',
+        limit: 2, rate: '--', study: true, armies: [1, 2, 3],
+        desc: '战斗开始后，距离2内我军群体2人每回合行动时，各有40.0%几率使自身受到的攻击伤害和策略攻击伤害降低40.0%→80.0%，持续1回合。两种减伤独立判定，生效几率每回合提升10个百分点。',
+        callskill(self) {
+            const manager = self.Manger;
+            const reduction = levelValue(this.battleLevel, 40);
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
+                ally.addHook('行动时', this.name, () => {
+                    if (manager.Round < 1 || manager.Over || ally.Arms <= 0) return;
+                    const chance = Math.min(100, self.getRealSkillRate(40 + (manager.Round - 1) * 10));
+                    manager.Record.pushRecord(ally, `的【${this.name}】本回合攻击、策略减伤分别以${chance}%几率判定`, 1);
+                    // 行动开始时已扣过持续回合，0 表示到下次行动开始时移除。
+                    if (getRandomBool(chance)) ally.addState('beAttackDamageSub', reduction, 0, this, self);
+                    if (getRandomBool(chance)) ally.addState('beInteDamageSub', reduction, 0, this, self);
+                }, this, self, 'buff', false);
+            }
+        }
+    },
+    {
         id: 1360, name: '守静却敌', level: 'S', type: 1, target: 3, target_type: 'team',
         limit: 3, rate: '--', study: false, causesStrategyDamage: true,
         desc: '我军全体受到的恢复效果提高7.5%→15.0%。第2、4、6、8回合开始时，我军全体各对随机敌军单体造成一次策略伤害（伤害率75.0%→150.0%）。每次受到恢复后，受恢复武将造成的【守静却敌】伤害提高5.0%→10.0%，最多叠加15次。以上效果均受谋略影响，以80谋略为基准，每额外200点谋略增加一倍基础值。',
