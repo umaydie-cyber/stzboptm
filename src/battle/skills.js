@@ -485,6 +485,56 @@ function liveIntelligenceRate(skill, self, base, growth) {
 
 export const __SKILLS__ = [
     {
+        id: 1365, name: '诸葛锦囊', level: 'A', type: 2, target: 3, target_type: 'team',
+        limit: 2, rate: 40, study: false, armies: [2],
+        desc: '使我军全体受到的攻击和策略攻击伤害降低17.5%至35.0%，造成的攻击和策略攻击伤害提高7.0%至14.0%（均受谋略影响），自身获得先手，持续2回合。发动时已有诸葛锦囊效果的目标额外恢复兵力（恢复率75.0%至150.0%）。',
+        callskill(self, currentRate) {
+            if (!getRandomBool(currentRate)) return false;
+            const manager = self.Manger;
+            const scale = (1 + ((this.battleLevel ?? 10) - 1) / 9) / 2;
+            const round = scale === 1 ? Math.round : keepTwoDecimal;
+            const reduction = clacSkillAdditionRate(35 * scale, 0.25 * scale, self.Attrs.int, round);
+            const bonus = clacSkillAdditionRate(14 * scale, 0.1 * scale, self.Attrs.int, round);
+            const effects = {
+                beAttackDamageSub: reduction, beInteDamageSub: reduction,
+                attackDamageAdd: bonus, inteDamageAdd: bonus
+            };
+            const expiresRound = manager.Round + 2;
+            manager.Record.pushRecord(self, `发动【${this.name}】（减伤${reduction}%，增伤${bonus}%）`);
+            // 本回合已经排好行动顺序，先手只影响接下来两次排序。
+            if (self.State.firstAction.rounds < expiresRound) {
+                self.State.firstAction = { rounds: expiresRound, from: { hero: self, skill: this } };
+                manager.Record.pushRecord(self, `因【${this.name}】获得先手，持续至第${expiresRound}回合`, 1);
+            }
+            const recovery = calcRecoverAtRate(self.Arms, 150 * scale);
+            for (const ally of self.getTarget(this.limit, this.target, 2)) {
+                let repeat = false;
+                const applied = [];
+                for (const [name, value] of Object.entries(effects)) {
+                    let effect = ally.getState(name, this.type, true);
+                    if (effect?.from?.id === this.id) {
+                        repeat = true;
+                        Object.assign(effect, { value, rounds: 2, hero: self, from: this });
+                    } else {
+                        effect = ally.addState(name, value, 2, this, self);
+                    }
+                    if (effect) applied.push([name, effect]);
+                }
+                if (repeat) ally.revocer(recovery, self, this.name);
+                if (!applied.length) continue;
+                // 同一来源再次发动会替换到期钩子。只清除仍属于本次锦囊的效果。
+                const tag = ally.addHook('速度排序前', '诸葛锦囊到期', () => {
+                    if (manager.Round < expiresRound) return;
+                    for (const [name, effect] of applied) {
+                        if (ally.getState(name, this.type, true) === effect) ally.delState(name, this, 1);
+                    }
+                    ally.clearHook('速度排序前', tag);
+                }, this, self, 'other', false);
+            }
+            return true;
+        }
+    },
+    {
         id: 1363, name: '潜谋远计', level: 'S', type: 1, target: 1, target_type: 'self',
         limit: 5, rate: '--', study: false, armies: [2],
         recoveryRate(self) { return liveIntelligenceRate(this, self, 100, 0.8); },

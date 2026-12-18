@@ -40,6 +40,7 @@ export const ARMY_OPTIONS = {
 export function effectiveArmy(hero, config) {
     if (hero?.bowConversion && config.bowType === hero.bowConversion) return 1;
     if (hero?.infantryConversion && config.infantryType === hero.infantryConversion) return 2;
+    if (hero?.cavalryConversion && config.cavalryType === hero.cavalryConversion) return 3;
     return hero?.army;
 }
 
@@ -53,6 +54,9 @@ export function armyTypesForHero(hero) {
     }
     if (hero.infantryConversion) {
         choices.push({ ...INFANTRY_TYPES.find(type => type.id === hero.infantryConversion), army: 2 });
+    }
+    if (hero.cavalryConversion) {
+        choices.push({ ...CAVALRY_TYPES.find(type => type.id === hero.cavalryConversion), army: 3 });
     }
     return choices;
 }
