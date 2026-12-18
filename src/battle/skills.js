@@ -8013,14 +8013,15 @@ export const __SKILLS__ = [
             // 80谋略为5%/层；402谋略为13%/层。施加时锁定数值。
             const perLayer = clacSkillAdditionRate(5, 8 / 322, self.Attrs.int);
             effectTargets(self, this.limit, this.target, 3, this).forEach(ally => {
-                const tag = makeSkillTag(self, this, '策略增伤');
-                ally.Storage.jiuzhanBonuses ||= {};
-                const bonus = { layers: 0, perLayer };
-                ally.Storage.jiuzhanBonuses[tag] = bonus;
+                // 指挥阶段即占用策略增伤，即使尚未叠层也与后续同类指挥效果冲突。
+                const bonus = ally.addState('inteDamageAdd', 0, -1, this, self);
+                if (!bonus) return;
+                let layers = 0;
                 ally.addHook('造成伤害后', '久战熟谋叠层', (attacker, target, damageInfo, sourceSkill, damage) => {
-                    if (attacker !== ally || damage <= 0 || ![2, 4].includes(damageInfo.type) || bonus.layers >= 5) return;
-                    bonus.layers++;
-                    self.Manger.Record.pushRecord(ally, `【${this.name}】已叠加${bonus.layers}/5层，策略伤害提高${bonus.layers * perLayer}%`, 1);
+                    if (attacker !== ally || damage <= 0 || ![2, 4].includes(damageInfo.type) || layers >= 5) return;
+                    if (ally.getState('inteDamageAdd', this.type, true) !== bonus) return;
+                    bonus.value = ++layers * perLayer;
+                    self.Manger.Record.pushRecord(ally, `【${this.name}】已叠加${layers}/5层，策略伤害提高${bonus.value}%`, 1);
                 }, this, self);
             });
         }

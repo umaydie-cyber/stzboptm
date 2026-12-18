@@ -268,9 +268,6 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         add(target, "beAttackDamageSub", -1);
     } else if (type == 2 || type == 4) {
         add(attacker, "inteDamageAdd", 1);
-        for (const bonus of Object.values(attacker.Storage.jiuzhanBonuses || {})) {
-            entries.push({ name: '久战熟谋', hero: attacker.Name, value: bonus.layers * bonus.perLayer });
-        }
         const lianwei = attacker.Storage.lianweiQiongji;
         if (lianwei) {
             const elapsed = Math.min(6, Math.max(0, (attacker.Manger.Round || 1) - 1));
