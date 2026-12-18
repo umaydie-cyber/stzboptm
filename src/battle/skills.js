@@ -5327,7 +5327,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1147, name: '靖边*5',
-        desc: '有90.0%几率移除我军全体的有害效果；使友军全体下2次造成的攻击伤害提高64.0%（概率受士气影响）',
+        desc: '有90.0%几率移除我军全体的有害效果；使除自身外的友军全体下2次造成的攻击伤害提高64.0%（概率受士气影响）',
         level: 'S', type: 2, target: 3, target_type: 'team', limit: 5, rate: 50, study: true,
         callskill(self, currentRate) {
             if (!getRandomBool(currentRate)) return false;
@@ -5339,6 +5339,7 @@ export const __SKILLS__ = [
                 `的【${this.name}】净化判定：基础90%，士气修正后${cleanseRate}%：${cleansed ? '成功' : '失败'}`, 1);
             if (cleansed) for (const ally of allies) ally.clearAllHarmfulEffects(this);
             for (const ally of allies) {
+                if (ally === self) continue;
                 ally.Storage.jingbianAttackBonus = { value: 64, remaining: 2, source: self, skill: this };
                 self.Manger.Record.pushRecord(ally, `的【${this.name}】下2次造成的攻击伤害提高64%`, 1);
             }
