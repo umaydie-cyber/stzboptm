@@ -11,7 +11,7 @@ try {
     const { validateBuild } = await vite.ssrLoadModule('/src/buildPresets.js');
     const heroes = __HEROS__.filter(hero => !hero.landGuard);
     const horse = heroes.find(hero => hero.army === 3);
-    const foot = heroes.find(hero => hero.army === 2);
+    const foot = heroes.find(hero => hero.army === 2 && !hero.cavalryConversion);
     const config = (id, cavalryType = 'basic') => ({ id, cavalryType, level: 40, up: 5, arms: 10000,
         equipskill: [1045, 0], extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 } });
     const manager = { Round: 1, Over: false, Record: { pushRecord() {} } };
@@ -105,7 +105,7 @@ try {
     build.heros[1].cavalryType = 'basic';
     for (const hero of heroes) {
         const choice = armyTypesForHero(hero).find(type => type.id === 'fulong');
-        assert.equal(Boolean(choice), hero.army === 3, hero.name);
+        assert.equal(Boolean(choice), hero.army === 3 || hero.name === '特性诸葛亮', hero.name);
         if (!choice) continue;
         build.heros[0] = withArmyChoice({ ...config(hero.id), cavalryTraits: ['swift', 'surprise'] }, choice);
         assert.deepEqual(validateBuild(build).heros[0].cavalryTraits, ['swift', 'surprise']);
