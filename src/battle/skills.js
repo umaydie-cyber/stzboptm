@@ -6542,7 +6542,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1079, name: "战必断金",
-        desc: "战斗开始后前3回合，距离4内的2名敌军每回合分别判定怯战，成功时无法普攻。基础概率45.0%（1级）、75.0%（7级）或90.0%（10级），受士气影响。",
+        desc: "战斗开始后前3回合，距离4内的2名敌军在各自行动前分别判定怯战，成功时无法普攻。基础概率45.0%（1级）、75.0%（7级）或90.0%（10级），受士气影响。",
         level: "S", type: 1, target: 2, target_type: "enemy", limit: 4, rate: "--", study: true,
         callskill: function (self) {
             const targets = self.getTarget(this.limit, this.target);
@@ -6550,7 +6550,7 @@ export const __SKILLS__ = [
             self.Manger.Record.pushRecord(self, `发动【${this.name}】，目标：${targets.map(target => target.Name).join('、')}`);
             for (const target of targets) {
                 if (target.blocksCommandEffect(this, self)) continue;
-                target.addHook('回合开始时', '战必断金逐回合怯战', () => {
+                target.addHook('行动前', '战必断金逐回合怯战', () => {
                     const round = self.Manger.Round;
                     if (round < 1 || round > 3 || target.Arms <= 0) return;
                     const rate = self.getRealSkillRate(baseRate);
