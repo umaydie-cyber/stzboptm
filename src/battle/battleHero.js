@@ -1658,7 +1658,7 @@ export class BattleHero {
         const jianzuScale = jianzu ? 1 + ((jianzu.battleLevel ?? 10) - 1) / 9 : 0;
         const jianzuReduction = Math.round(25 * jianzuScale * 10) / 10;
         const reductionRate = jianzu ? this.getRealSkillRate(50) : 0;
-        const reduceThisHit = jianzu && getRandomBool(reductionRate);
+        const jianzuTriggered = jianzu && getRandomBool(reductionRate);
         const jishiCharges = commandSnapshot ? [] : this.Storage.xinghanJishiCharges || [];
         const jishiReduction = jishiCharges.reduce((sum, charge) => sum + charge.value, 0);
         const jishiReductions = Object.entries(jishiCharges.reduce((groups, charge) => {
@@ -1785,9 +1785,12 @@ export class BattleHero {
         }
         if (firstWhiteCloakHit) hitModifiers.push(WHITE_CLOAK_INFANTRY.ambushReduction);
         const baizhan = this.Storage.baizhanWuqie;
-        if (baizhan?.stacks && [1, 2, 3, 4].includes(damageInfo.type)) {
+        const baizhanActive = baizhan?.stacks > 0 && [1, 2, 3, 4].includes(damageInfo.type);
+        if (baizhanActive) {
             passiveHitModifiers.push({ name: baizhan.name, value: -baizhan.stacks * baizhan.reductionPerStack });
         }
+        // 百战的层数在受伤后才消耗，最后一层仍占用本次被动减伤。
+        const reduceThisHit = jianzuTriggered && !baizhanActive;
         const bingwu = this.Storage.bingwuReduction;
         if (bingwu && [1, 2, 3, 4].includes(damageInfo.type)) passiveHitModifiers.push(bingwu);
         const resolvedInfo = { ...damageInfo, ...(reduceThisHit ? { jianzuReduction } : {}),
@@ -1800,7 +1803,10 @@ export class BattleHero {
         const qiqinActive = attacker.Storage.qiqinAllDamageSub?.round === this.Manger.Round;
         const qiqinInSnapshot = damageInfo.damageModifiers?.entries?.some(entry => entry.name === '七擒七纵');
         const applyQiqinToSnapshot = num != null && qiqinActive && !qiqinInSnapshot;
-        if (jianzu) this.Manger.Record.pushRecord(this,
+        if (jianzuTriggered && baizhanActive) {
+            this.recordEffectConflict(physicalDamage ? '受到攻击伤害降低' : '受到策略攻击伤害降低',
+                { skill: jianzu, hero: this }, { skill: baizhan, hero: this });
+        } else if (jianzu) this.Manger.Record.pushRecord(this,
             `的【健卒不殆】减伤判定（${reductionRate}%）：${reduceThisHit ? `成功，本次伤害降低${jianzuReduction}%` : '未触发'}`, 1);
         const taoyuan = this.Storage.taoyuanStrategyReduction;
         if (taoyuan && this.Manger.Round >= 1 && this.Manger.Round <= 3 && taoyuan.round !== this.Manger.Round) {

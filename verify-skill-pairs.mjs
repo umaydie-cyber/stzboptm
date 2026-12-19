@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
 try {
-    const { prepareSkillPairEvaluation, rankSkillPairs } = await vite.ssrLoadModule('/src/battle/buildEvaluation.js');
+    const { prepareSkillPairEvaluation, prepareBuildEvaluation, rankSkillPairs } = await vite.ssrLoadModule('/src/battle/buildEvaluation.js');
     const { blue, red } = JSON.parse(readFileSync(new URL('./src/defaultTeams.json', import.meta.url)));
     const hero = blue.heros[0];
     hero.equipskill = [1079, 1080];
@@ -14,6 +14,21 @@ try {
         opponents: [{ build: red, weight: 1 }, { build: red, weight: 3 }],
         skillIds: [1079, 1080, 1018, 1020, 1023, 1044, 1079, blue.heros[1].equipskill[0]]
     };
+    const dianwei = { ...hero, id: 1044, equipskill: [1117, 1069] };
+    for (const skillIds of [[1117, 1069, 1079], [1069, 1117, 1079]]) {
+        const result = prepareSkillPairEvaluation({ ...context, build: { ...blue, heros: [dianwei] }, skillIds });
+        assert.equal(result.pairCount, 2, '不推荐典韦双带百战无怯与健卒不殆');
+        assert.equal(result.total, 18, '原队仍作为对照');
+    }
+    for (const equipskill of [[1117, 1079], [1079, 1069]]) {
+        const build = { ...blue, heros: [{ ...dianwei, equipskill }] };
+        const replacements = prepareBuildEvaluation({ ...context, build, evaluation: 'skill' });
+        assert(replacements.jobCount > 2);
+        for (let i = 0; i < replacements.jobCount; i++) {
+            const ids = replacements.job(i).config.red.heros[0].equipskill;
+            assert(!(ids.includes(1117) && ids.includes(1069)), '单槽替换也不推荐冲突减伤');
+        }
+    }
     const preview = prepareSkillPairEvaluation(context);
     assert.equal(preview.pairCount, 15);
     assert.equal(preview.total, 90); // 原搭配已在集合中，只算一次。

@@ -32,6 +32,10 @@ function heroAllocationVariants(config) {
     }));
 }
 
+// 百战无怯与健卒不殆的被动减伤冲突。仍允许手动搭配、测评原队。
+const conflictsWithPassiveReduction = (a, b) =>
+    (a === 1117 && b === 1069) || (a === 1069 && b === 1117);
+
 function evaluationSlots(build, evaluation, heroPool) {
     if (evaluation === 'treasure') {
         const variants = treasureEvaluationVariants();
@@ -87,7 +91,9 @@ function evaluationSlots(build, evaluation, heroPool) {
         return hero.equipskill.flatMap((skillId, slotIndex) => {
             if (!Number(skillId)) return [];
             return [{ heroId: hero.id, heroIndex, slotIndex, skillId,
-                candidates: eligible.filter(skill => canEquipZhenjiCuifengSkill(build, heroIndex, slotIndex, skill.id)) }];
+                candidates: eligible.filter(skill =>
+                    !conflictsWithPassiveReduction(skill.id, Number(hero.equipskill[1 - slotIndex])) &&
+                    canEquipZhenjiCuifengSkill(build, heroIndex, slotIndex, skill.id)) }];
         });
     });
 }
@@ -146,6 +152,7 @@ function skillPairCandidates(build, heroIndex, skillIds) {
     const pairs = [];
     for (let i = 0; i < eligible.length; i++) {
         for (let j = i + 1; j < eligible.length; j++) {
+            if (conflictsWithPassiveReduction(eligible[i], eligible[j])) continue;
             const equipskill = [eligible[i], eligible[j]];
             const heros = [...build.heros];
             heros[heroIndex] = { ...current, equipskill,

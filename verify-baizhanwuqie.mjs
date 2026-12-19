@@ -18,7 +18,7 @@ try {
     manager.Record = new Record(manager);
     const hero = (id, camp, pos, equipped = 0) => {
         const config = {
-            id, level: 40, up: 0, arms: 10000, equipskill: [equipped, 0],
+            id, level: 40, up: 0, arms: 10000, equipskill: Array.isArray(equipped) ? equipped : [equipped, 0],
             extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 }
         };
         return Object.assign(new BattleHero(config, camp, manager, 100), { Posname: pos });
@@ -77,6 +77,33 @@ try {
     }
     assert.equal(hit(front, opponent, { type: 1, rate: 100 }).modifier, -60);
     assert.equal(stacks(front), 2);
+    Math.random = () => 0;
+    for (const slots of [[1117, 1069], [1069, 1117]]) {
+        const dianwei = hero(1044, 'blue', '前锋', slots);
+        manager.BlueTeam.hero = [dianwei];
+        dianwei.callPassiveSkill();
+        const start = manager.Record.Records.length;
+        const strike = info => {
+            const offset = manager.Record.Records.length;
+            // 隔离舍身卫主的反击补层，单独检查健卒反击。
+            hit(dianwei, opponent, { rate: 100, isDianweiCounter: true, ...info });
+            return manager.Record.Records.slice(offset).filter(r => r.hero1 === dianwei)
+                .flatMap(r => r.damageModifiers?.entries || [])
+                .filter(entry => ['百战无怯', '健卒不殆'].includes(entry.name)).map(entry => entry.value);
+        };
+        assert.deepEqual(strike({ type: 1 }), [-60]);
+        assert.deepEqual(strike({ type: 2 }), [-40]);
+        assert.deepEqual(strike({ type: 2 }), [-20]);
+        assert.equal(stacks(dianwei), 0);
+        assert.deepEqual(strike({ type: 2 }), [-50]);
+        assert.equal(manager.Record.Records.slice(start).filter(r =>
+            /冲突.*百战无怯.*健卒不殆/.test(r.msg)).length, 3);
+        hit(opponent, dianwei, { type: 1, rate: 50 });
+        assert.equal(stacks(dianwei), 1);
+        const beforeCounter = opponent.Arms;
+        assert.deepEqual(strike({ type: 1, isBasicAttack: true }), [-20]);
+        assert(opponent.Arms < beforeCounter, '减伤冲突不影响健卒反击');
+    }
     originalLog('百战无怯站位、减伤快照、回合及受击恢复、规避和叠层上限验证通过');
 } finally {
     Math.random = originalRandom;

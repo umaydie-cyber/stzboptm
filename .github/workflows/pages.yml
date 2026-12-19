@@ -41,6 +41,11 @@ jobs:
       - run: node verify-lusu.mjs
       - run: node verify-hezonglianheng.mjs
       - run: node verify-dianwei.mjs
+      - run: node verify-baizhanwuqie.mjs
+      - run: node verify-jianzubudai.mjs
+      - run: node verify-skill-pairs.mjs
+      - run: node verify-weiguan.mjs
+      - run: node verify-huangyueying.mjs
       - run: node verify-damage-labels.mjs
       - run: node verify-sima-family-title.mjs
       - run: node verify-tianzizhaoling.mjs
