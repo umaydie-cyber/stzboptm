@@ -1647,7 +1647,9 @@ export class BattleHero {
         }
         if ([1, 2, 3, 4].includes(damageInfo.type)) {
             this.applyChijieStack('def');
-            if (num != null && damageInfo.chijieSnapshotRound !== this.Manger.Round) {
+            // 匠心不竭只在准备回合预计算时叠谋略，后续三种持续伤害只结算快照。
+            const yueyingTick = damageInfo.commandSnapshot && skill?.id === 1140;
+            if (num != null && !yueyingTick && damageInfo.chijieSnapshotRound !== this.Manger.Round) {
                 attacker.applyChijieStack?.([1, 3].includes(damageInfo.type) ? 'atk' : 'int');
             }
         }

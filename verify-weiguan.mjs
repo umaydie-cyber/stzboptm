@@ -83,7 +83,29 @@ try {
         delete ally.Storage.chijieZhenxi;
         assert(protectedDamage < hit(enemy, ally, 1));
     }
-    originalLog('卫瓘属性、加成来源、指挥快照、三类叠层和回合清理验证通过');
+    for (const weiFirst of [true, false]) {
+        manager.Round = 0;
+        const wei = createHero(hero.id, 'blue');
+        const yueying = createHero(1058, 'blue');
+        const enemy = createHero(1003, 'red');
+        manager.BlueTeam = { hero: [yueying, wei] };
+        manager.RedTeam = { hero: [enemy] };
+        const initial = yueying.Attrs.int;
+        for (const unit of weiFirst ? [wei, yueying] : [yueying, wei]) unit.callCommandSkill();
+        const stacks = yueying.Storage.chijieZhenxi.stacks;
+        assert.equal(stacks.int, weiFirst ? 3 : 0, '仅先发动的持节镇西参与匠心不竭预计算');
+        for (manager.Round = 1; manager.Round <= 8; manager.Round++) {
+            yueying.callHook('速度排序前');
+            enemy.Arms = 10000;
+            enemy.triggerContinuousDamage();
+            assert(enemy.Arms < 10000);
+            assert.equal(stacks.int, 0, '匠心不竭正式回合结算不叠谋略');
+            assert.equal(yueying.Attrs.int, initial);
+            enemy.beHurt(yueying, { type: 2, rate: 100 });
+            assert.equal(stacks.int, 1, '黄月英其他策略攻击仍能叠谋略');
+        }
+    }
+    originalLog('卫瓘属性、加成来源、匠心不竭指挥快照、三类叠层和回合清理验证通过');
 } finally {
     console.log = originalLog;
     Math.random = originalRandom;
