@@ -8,17 +8,19 @@ try {
     const { getDamageAddition } = await vite.ssrLoadModule('/src/battle/battleCalcFunc.js');
     const skill = __SKILLS__.find(s => s.name === '一夫当关');
     assert.deepEqual([skill.type, skill.level, skill.rate, skill.limit], [1, 'A', '--', 3]);
-    const manager = { Round: 1, Record: { pushRecord() {} } };
-    const guard = { Name: '前锋', Arms: 1000, BattleCamp: 'blue', Posname: '前锋',
-        Attrs: { def: 100 }, Storage: {}, State: {}, Manger: manager, getDamageStateValue: () => 0 };
-    skill.callskill(guard);
-    const ally = { Name: '友军', Arms: 1000, BattleCamp: 'blue', Posname: '大营' };
-    const attacker = { Name: '敌军', BattleCamp: 'red', BisicArm: 1, Storage: {}, State: {},
-        Manger: manager, getDamageStateValue: () => 0,
-        resolveBasicAttackGuard: BattleHero.prototype.resolveBasicAttackGuard };
-    const enemy = { BisicArm: 1 };
+    const manager = { Round: 1, Record: { pushRecord() {}, pushActionRecord() {} } };
+    const unit = (id, camp, pos) => {
+        const hero = new BattleHero({ id, level: 40, up: 0, arms: 10000, equipskill: [0, 0],
+            extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 } }, camp, manager, 100);
+        hero.Posname = pos;
+        return hero;
+    };
+    const guard = unit(1040, 'blue', '前锋');
+    const ally = unit(1009, 'blue', '大营');
+    const attacker = unit(1040, 'red', '大营');
     manager.BlueTeam = { hero: [ally, guard] };
-    manager.RedTeam = { hero: [enemy] };
+    manager.RedTeam = { hero: [attacker] };
+    skill.callskill(guard);
     assert.equal(attacker.resolveBasicAttackGuard(ally), guard);
     for (const [def, expected] of [[100, 57], [150, 76], [200, 95], [250, 114], [400, 171]]) {
         guard.Attrs.def = def;
@@ -28,6 +30,8 @@ try {
     }
     manager.Round = 3;
     assert.equal(attacker.resolveBasicAttackGuard(ally), ally);
+    assert(!guard.addState('beAttackDamageSub', 90, 2, skill, guard));
+    guard.clearStateRounds();
     const info = { type: 1 };
     getDamageAddition(attacker, guard, info, null);
     assert(!info.damageModifiers.entries.some(entry => entry.name === '一夫当关'));

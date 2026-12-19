@@ -36,6 +36,7 @@ try {
         assert.equal(caster.getState('activeDamageAdd', 2), 0);
         manager.Round = 2;
         fast.LastActionRound = 2;
+        manager.ActingHero = caster;
         const rolls = [0, 0.99, 0, 0];
         Math.random = () => rolls.shift();
         caster.callActiveSkill();
@@ -46,9 +47,12 @@ try {
         assert.equal(slow.State.attackLimit.rounds, 0);
         assert.equal(clean.Storage.dangyangPending, undefined);
         assert.equal(slow.clearActiveDebuffs({ name: '敛众定气' }), 2);
-        caster.Arms = 0;
+        manager.ActingHero = null;
+        // 普通版验证施法者阵亡后预备效果依旧生效，觉醒版验证增伤自然到期。
+        if (!awakened) caster.Arms = 0;
 
         manager.Round = 3;
+        if (awakened) caster.clearStateRounds();
         for (const target of [slow, fast]) {
             target.clearStateRounds();
             target.callHook('行动前');
@@ -56,6 +60,7 @@ try {
         assert.equal(slow.State.activeLimit.rounds, 0);
         assert.equal(fast.State.activeLimit.rounds, 0);
         manager.Round = 4;
+        if (awakened) caster.clearStateRounds();
         fast.clearStateRounds();
         fast.callHook('行动前');
         assert.equal(fast.State.activeLimit.rounds, 1);
@@ -65,7 +70,10 @@ try {
         fast.clearStateRounds();
         fast.callHook('行动前');
         assert.equal(fast.State.attackLimit.rounds, 1);
+        if (!awakened) continue;
         caster.callHook('回合开始时');
+        assert.equal(caster.getState('activeDamageAdd', 2), bonus);
+        caster.clearStateRounds();
         assert.equal(caster.getState('activeDamageAdd', 2), 0);
     }
     Math.random = () => 0.4829;

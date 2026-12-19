@@ -54,12 +54,16 @@ try {
         assert.equal(effect.remaining, 0);
         source.basicAttack(first);
         assert.equal(effect.remaining, 0);
+        second.clearStateRounds();
         manager.Round = 2;
+        second.clearStateRounds();
         source.basicAttack(second);
         assert.equal(second.Storage.weizhenShaken.remaining, 1);
         manager.Round = 3;
         source.basicAttack(second);
         assert.equal(second.Storage.weizhenShaken.remaining, 1);
+        assert(modifiers(second, 1).some(entry => entry.name === name));
+        second.clearStateRounds();
         assert(!modifiers(second, 1).some(entry => entry.name === name));
     }
     originalLog('威震逍遥双版本、速度翻倍、普攻触发、净化与张辽无视规避验证通过');

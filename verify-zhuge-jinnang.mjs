@@ -49,15 +49,26 @@ try {
         assert.deepEqual(buffs(h), [35, 35, 14, 14]);
         assert.equal(h.Arms, 7000);
     }
+    for (const h of battle.BlueTeam.hero) h.clearStateRounds();
     assert.equal(round(2), zhuge);
     cleared.clearActiveBuffs();
     zhuge.Attrs.int = 383;
     assert(skill.callskill(zhuge, 100));
     assert.equal(cleared.Arms, 7000);
     for (const h of [zhuge, ally]) assert.equal(h.Arms, 7000 + calcRecoverAtRate(7000, 150));
+    for (const h of battle.BlueTeam.hero) h.clearStateRounds();
     assert.equal(round(3), zhuge);
-    for (const h of battle.BlueTeam.hero) assert.deepEqual(buffs(h), [111, 111, 44, 44]);
+    for (const h of [zhuge, ally]) {
+        assert.deepEqual(buffs(h), [35, 35, 14, 14], '重复发动不能覆盖原数值');
+        h.clearStateRounds();
+        assert.deepEqual(buffs(h), [0, 0, 0, 0], '保持原到期时间');
+    }
+    assert.equal(battle.Record.Records.filter(r => /效果冲突.*诸葛锦囊/.test(r.msg)).length, 8);
+    cleared.clearStateRounds();
+    assert.deepEqual(buffs(cleared), [111, 111, 44, 44], '已净化者可以获得新效果');
     assert.equal(round(4), zhuge);
+    cleared.clearStateRounds();
+    assert.deepEqual(buffs(cleared), [0, 0, 0, 0]);
     assert.deepEqual(buffs(ally), [0, 0, 0, 0]);
     assert.notEqual(round(5), zhuge);
     blue.heros[0] = withArmyChoice(blue.heros[0], { ...conversions[0], traits: ['break', 'rear'] });

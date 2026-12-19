@@ -176,11 +176,6 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         entries.push({ name, hero: hero.Name, value: amount });
     };
     if (damageInfo.shoujingBonus) special('守静却敌', damageInfo.shoujingBonus);
-    const chenwang = attacker.Storage.chenwangDamageReduction;
-    if (chenwang && [1, 2, 3, 4].includes(type)) {
-        const remaining = chenwang.round + 3 - attacker.Manger.Round;
-        if (remaining > 0) special('陈王求隐', -keepTwoDecimal(chenwang.value * remaining / 3), chenwang.source);
-    }
     const dingjunshan = attacker.Storage.dingjunshanFirstSkill;
     if (dingjunshan?.pending && [2, 3].includes(skill?.type)) {
         dingjunshan.selectedSkill ||= skill;
@@ -200,7 +195,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         for (const effect of target.Storage.rusuTongchou || [])
             special('同仇敌忾', -effect.stacks * effect.perStack, effect.source);
     }
-    if (target.Storage.maliangReduction?.round === target.Manger.Round)
+    if (target.Storage.maliangReduction)
         special('雅虑适时', -target.Storage.maliangReduction.value, target.Storage.maliangReduction.source);
     // 基础兵种相克：骑克步、步克弓、弓克骑。被克制方造成的所有伤害降低30%。
     const counteredBy = { 1: 2, 2: 3, 3: 1 };
@@ -255,10 +250,8 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         const quanjunBonus = attacker.Storage.quanjunAttackBonus;
         if (type === 1 && quanjunBonus) special(quanjunBonus.skill.name, quanjunBonus.value, quanjunBonus.source);
         if (attacker.Storage.chengjianStacks) special('乘间击隙', attacker.Storage.chengjianStacks * 15, attacker);
-        const weizhen = target.Storage.weizhenAttackDamageTaken;
-        if (weizhen?.expiresRound > target.Manger.Round) special(weizhen.skill.name, weizhen.value, weizhen.source);
-        if (!target.CommandImmune && target.Storage.yifudangguan && target.Posname === '前锋' &&
-            target.Manger.Round >= 1 && target.Manger.Round <= 2) {
+        if (!target.CommandImmune && target.Storage.yifudangguan?.damageReductionScale &&
+            target.Posname === '前锋' && target.Manger.Round >= 1) {
             special('一夫当关', -(19 + target.Attrs.def * 0.38) * target.Storage.yifudangguan.damageReductionScale, target);
         }
         if (attacker.Storage.jishiDamageRound === attacker.Manger.Round) special('击势', 50, attacker);
@@ -606,7 +599,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         if (effect.stacks > 0) special('避锐治气', -effect.stacks * 10, effect.source);
     }
     if (damageInfo.danqiReduction) {
-        special('单骑救主', -damageInfo.danqiReduction.value, damageInfo.danqiReduction.source);
+        special(damageInfo.danqiReduction.from.name, -damageInfo.danqiReduction.value, damageInfo.danqiReduction.hero);
     }
 
     if (value < 10) entries.push({ name: '增减伤下限', hero: '', value: 10 - value });

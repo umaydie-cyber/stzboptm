@@ -51,7 +51,12 @@ try {
     assert.equal(archer.Storage.quanjunAttackBonus, undefined);
     target.beHurt = originalHurt;
 
+    caster.Attrs.int = 300;
+    assert.equal(skill.callskill(caster, 35), true);
+    assert.equal(caster.Storage.quanjunAttackBonus.remaining, 1, '本次伤害消耗一次，不能刷新次数');
+    assert.equal(infantry.Storage.quanjunAttackBonus.value, 28, '不能覆盖旧倍率');
     for (const [int, bonus] of [[80, 28], [150, 36.4], [170, 38.8], [200, 42.4], [250, 48.4], [300, 54.4]]) {
+        for (const ally of [caster, infantry]) ally.clearActiveBuffs();
         caster.Attrs.int = int;
         target.Arms = 10000;
         assert.equal(skill.callskill(caster, 35), true);

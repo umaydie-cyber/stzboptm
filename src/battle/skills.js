@@ -134,11 +134,7 @@ function createDangyangSkill(id, name, rate, damageBonus, awakened = false) {
             if (!getRandomBool(currentRate)) return false;
             const manager = self.Manger;
             const applyControl = (target, state, label, rounds) => {
-                if (target.State[state].rounds > 0) return;
-                const control = { rounds, from: { hero: self, skill: this } };
-                target.State[state] = control;
-                if (target.State[state] !== control) return;
-                target.StateFlag[state] = false;
+                if (!target.applyControl(state, rounds, this, self)) return;
                 manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, `陷入${label}${rounds}回合`, 1);
             };
             return self.addReadySkill(this, 1, () => {
@@ -148,7 +144,10 @@ function createDangyangSkill(id, name, rate, damageBonus, awakened = false) {
                     const pending = target.Storage.dangyangPending ??= {};
                     const startRound = manager.Round + Number(target.LastActionRound === manager.Round);
                     for (const [state, label, delay] of [['activeLimit', '犹豫', 1], ['attackLimit', '怯战', 2]]) {
-                        if (pending[state]) continue;
+                        if (pending[state]) {
+                            target.recordEffectConflict(label + '预备', { skill: this, hero: self }, target.getHookObj('行动前')[pending[state]]);
+                            continue;
+                        }
                         const cleanup = () => { delete pending[state]; };
                         pending[state] = target.addHook('行动前', `${label}预备`, () => {
                             if (manager.Round < startRound + delay) return;
@@ -160,16 +159,7 @@ function createDangyangSkill(id, name, rate, damageBonus, awakened = false) {
                     }
                 }
                 if (self.Name !== '张飞') return;
-                const bonus = self.addState('activeDamageAdd', damageBonus, 3, this, self);
-                if (!bonus) return;
-                const expiresRound = manager.Round + 3;
-                const tag = self.addHook('回合开始时', '主动战法增伤到期', () => {
-                    if (manager.Round < expiresRound) return;
-                    if (self.getState('activeDamageAdd', this.type, true) === bonus) {
-                        self.delState('activeDamageAdd', this, 1);
-                    }
-                    self.clearHook('回合开始时', tag);
-                }, this, self);
+                self.addState('activeDamageAdd', damageBonus, 3, this, self);
             });
         }
     };
@@ -197,12 +187,8 @@ function createWeizhenSkill(id, name, damageRate, baseBonus, awakened = false) {
                         manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, '陷入动摇，持续2回合，最多触发2次', 1);
                     }
                 }
-                const previousBonus = enemy.Storage.weizhenAttackDamageTaken;
-                if (!previousBonus || previousBonus.expiresRound <= manager.Round || value >= previousBonus.value) {
-                    enemy.Storage.weizhenAttackDamageTaken = { source: self, skill: this, value, expiresRound };
-                    manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`,
-                        `受到的攻击伤害提高${keepTwoDecimal(value)}%，持续2回合`, 1);
-                }
+                const bonus = enemy.addState('beAttackDamageAdd', value, 2, this, self);
+                if (bonus) bonus.unclearable = true;
             }
             return true;
         }
@@ -509,27 +495,11 @@ export const __SKILLS__ = [
             const recovery = calcRecoverAtRate(self.Arms, 150 * scale);
             for (const ally of self.getTarget(this.limit, this.target, 2)) {
                 let repeat = false;
-                const applied = [];
                 for (const [name, value] of Object.entries(effects)) {
-                    let effect = ally.getState(name, this.type, true);
-                    if (effect?.from?.id === this.id) {
-                        repeat = true;
-                        Object.assign(effect, { value, rounds: 2, hero: self, from: this });
-                    } else {
-                        effect = ally.addState(name, value, 2, this, self);
-                    }
-                    if (effect) applied.push([name, effect]);
+                    if (ally.getState(name, this.type, true)?.from?.id === this.id) repeat = true;
+                    ally.addState(name, value, 2, this, self);
                 }
                 if (repeat) ally.revocer(recovery, self, this.name);
-                if (!applied.length) continue;
-                // 同一来源再次发动会替换到期钩子。只清除仍属于本次锦囊的效果。
-                const tag = ally.addHook('速度排序前', '诸葛锦囊到期', () => {
-                    if (manager.Round < expiresRound) return;
-                    for (const [name, effect] of applied) {
-                        if (ally.getState(name, this.type, true) === effect) ally.delState(name, this, 1);
-                    }
-                    ally.clearHook('速度排序前', tag);
-                }, this, self, 'other', false);
             }
             return true;
         }
@@ -829,6 +799,7 @@ export const __SKILLS__ = [
             for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
                 watch(ally, true);
                 if (ally.Posname === '中军' || ally.Posname === '前锋') {
+                    if (ally.hasDamageConflict('beActiveDamageSub', this, self)) continue;
                     ally.Storage.fuwangProtection = { source: self, skill: this, value: reduction, remaining: 2 };
                 }
             }
@@ -1105,13 +1076,8 @@ export const __SKILLS__ = [
             record.pushRecord(self, `的攻击发动【${this.name}】，伤害率${rate}%`);
             target.beHurt(self, { type: 1, rate }, this);
             if (self.Manger.Over || self.Arms <= 0) return;
-            if (target.Arms > 0 && !target.isActiveLimit() && !target.tryQiqinDefense('控制', self)) {
-                const hesitation = { rounds: 2, from: { hero: self, skill: this } };
-                target.State.activeLimit = hesitation;
-                if (target.State.activeLimit === hesitation) {
-                    target.StateFlag.activeLimit = false;
-                    record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入犹豫2回合', 1);
-                }
+            if (target.Arms > 0 && target.applyControl('activeLimit', 2, this, self)) {
+                record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入犹豫2回合', 1);
             }
             if (self.Storage.fenzhouAttackPenaltyRound !== self.Manger.Round) {
                 self.Storage.fenzhouAttackPenaltyRound = self.Manger.Round;
@@ -1638,7 +1604,8 @@ export const __SKILLS__ = [
                 for (const enemy of enemies) {
                     if (manager.Over || self.Arms <= 0) break;
                     enemy.beHurt(self, { type: 1, rate }, this);
-                    if (enemy.Arms <= 0 || (enemy.Storage.rattanAssault?.value ?? 0) >= value) continue;
+                    if (enemy.Arms <= 0 || enemy.hasStoredConflict('下次攻击或策略攻击伤害降低', this, self,
+                        enemy.Storage.rattanAssault ?? enemy.Storage.duanshouNextAttack)) continue;
                     enemy.Storage.rattanAssault = { value, source: self, skill: this };
                     manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, `下次攻击或策略攻击伤害降低${value}%`, 1);
                 }
@@ -1773,27 +1740,14 @@ export const __SKILLS__ = [
             const allies = self.getTarget(range, this.target, 3);
             if (!allies.length) return false;
             const { Manger: manager } = self;
-            const firstRound = manager.Round;
             const base = 6 * (1 + ((this.battleLevel ?? 10) - 1) / 9);
             const increase = getRandomBool(50);
             const name = increase ? 'attackDamageAdd' : 'beAttackDamageSub';
-            const label = increase ? '造成的攻击伤害提高' : '受到的攻击伤害降低';
             const roundValue = rounds => Math.round(base * rounds * 10) / 10;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             for (const ally of allies) {
-                const state = ally.addState(name, roundValue(1), -1, this, self);
-                if (!state) continue;
-                const tag = ally.addHook('回合开始时', this.name, () => {
-                    const elapsed = manager.Round - firstRound;
-                    const active = ally.getState(name, this.type, true) === state;
-                    if (!active || elapsed >= 3) {
-                        if (active) ally.delState(name, this);
-                        ally.clearHook('回合开始时', tag);
-                        return;
-                    }
-                    state.value = roundValue(elapsed + 1);
-                    manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`, `${label}${state.value}%`, 1);
-                }, this, self);
+                const state = ally.addState(name, roundValue(1), 3, this, self);
+                if (state) state.valueAtAction = remaining => roundValue(3 - remaining);
             }
             return true;
         }
@@ -1889,13 +1843,8 @@ export const __SKILLS__ = [
             const expiresRound = manager.Round + 2;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             for (const target of targets) {
-                if (target.State.rage.rounds < 2) {
-                    const rage = { rounds: 2, from: { hero: self, skill: this } };
-                    target.State.rage = rage;
-                    if (target.State.rage === rage) {
-                        target.StateFlag.rage = false;
-                        manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入暴走，持续2回合', 1);
-                    }
+                if (target.applyControl('rage', 2, this, self)) {
+                    manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入暴走，持续2回合', 1);
                 }
 
                 if (!getRandomBool(self.getRealSkillRate(chance))) continue;
@@ -1951,16 +1900,9 @@ export const __SKILLS__ = [
             const manager = self.Manger;
             const base = Math.round(8 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
             const reduction = clacSkillAdditionRate(base, base / 150, self.Attrs.int, keepTwoDecimal);
-            const expiresRound = manager.Round + 2;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             for (const ally of allies) {
-                const effect = ally.addState('beInteDamageSub', reduction, 2, this, self);
-                if (!effect) continue;
-                const tag = ally.addHook('速度排序前', '策略减伤到期', () => {
-                    if (manager.Round < expiresRound) return;
-                    if (ally.getState('beInteDamageSub', this.type, true) === effect) ally.delState('beInteDamageSub', this, 1);
-                    ally.clearHook('速度排序前', tag);
-                }, this, self, 'other', false);
+                ally.addState('beInteDamageSub', reduction, 2, this, self);
             }
             return true;
         }
@@ -2097,11 +2039,7 @@ export const __SKILLS__ = [
                     const chance = self.getRealSkillRate(base);
                     const triggered = getRandomBool(chance);
                     manager.Record.pushRecord(target, `的【${this.name}】怯战判定（${chance}%）：${triggered ? '成功' : '失败'}`, 1);
-                    if (!triggered || (target.State.attackLimit.rounds > 0 && target.State.attackLimit.from.skill !== this)) return;
-                    const attackLimit = { rounds: 1, from: { hero: self, skill: this } };
-                    target.State.attackLimit = attackLimit;
-                    if (target.State.attackLimit !== attackLimit) return;
-                    target.StateFlag.attackLimit = false;
+                    if (!triggered || !target.applyControl('attackLimit', 1, this, self)) return;
                     manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入怯战1回合', 1);
                 }, this, self, 'debuff');
             }
@@ -2127,13 +2065,8 @@ export const __SKILLS__ = [
             const [target] = self.getTarget(range, this.target);
             if (!target) return true;
             target.beHurt(self, { type: 1, rate }, this);
-            if (!manager.Over && target.Arms > 0 && target.State.confusion.rounds < 2) {
-                const confusion = { rounds: 2, from: { hero: self, skill: this } };
-                target.State.confusion = confusion;
-                if (target.State.confusion === confusion) {
-                    target.StateFlag.confusion = false;
-                    manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入混乱，持续2回合', 1);
-                }
+            if (!manager.Over && target.Arms > 0 && target.applyControl('confusion', 2, this, self)) {
+                manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入混乱，持续2回合', 1);
             }
             return true;
         }
@@ -2150,12 +2083,9 @@ export const __SKILLS__ = [
             manager.Record.pushRecord(self, `发动【${this.name}】，获得全程先手`);
             self.addHook('造成伤害后', '普攻命中判定混乱', (_attacker, target, info, _skill, damage) => {
                 if (manager.Round < 3 || !info.isBasicAttack || info.isSplitAttack || info.isCounterattack ||
-                    damage <= 0 || target.Arms <= 0 || target.State.confusion.rounds > 0 ||
+                    damage <= 0 || target.Arms <= 0 ||
                     !getRandomBool(self.getRealSkillRate(chance))) return;
-                const confusion = { rounds: 1, from: { hero: self, skill: this } };
-                target.State.confusion = confusion;
-                if (target.State.confusion === confusion) {
-                    target.StateFlag.confusion = false;
+                if (target.applyControl('confusion', 1, this, self)) {
                     manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入混乱，持续1回合', 1);
                 }
             }, this, self, 'other', false);
@@ -2297,25 +2227,10 @@ export const __SKILLS__ = [
             const base = Math.round(14 * scale * 10) / 10;
             const bonus = clacSkillAdditionRate(base, base / 150, self.Attrs.int, keepTwoDecimal);
             manager.Record.pushRecord(self, `发动【${this.name}】`);
-            if (target.State.activeLimit.rounds <= 0 && !target.tryQiqinDefense('控制', self)) {
-                const activeLimit = { rounds: 2, from: { hero: self, skill: this } };
-                target.State.activeLimit = activeLimit;
-                if (target.State.activeLimit === activeLimit) {
-                    target.StateFlag.activeLimit = false;
-                    manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入犹豫，持续2回合', 1);
-                }
+            if (target.applyControl('activeLimit', 2, this, self)) {
+                manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入犹豫，持续2回合', 1);
             }
-            const increase = target.addState('beInteDamageAdd', bonus, 2, this, self);
-            if (increase) {
-                const expiresRound = manager.Round + 2;
-                const tag = target.addHook('速度排序前', '策略易伤到期', () => {
-                    if (manager.Round < expiresRound) return;
-                    if (target.getState('beInteDamageAdd', this.type, true) === increase) {
-                        target.delState('beInteDamageAdd', this, 1);
-                    }
-                    target.clearHook('速度排序前', tag);
-                }, this, self, 'other', false);
-            }
+            target.addState('beInteDamageAdd', bonus, 2, this, self);
             return true;
         }
     },
@@ -2334,15 +2249,7 @@ export const __SKILLS__ = [
             const manager = self.Manger;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             payTroopCost(self, this);
-            const damageBonus = self.addState('activeDamageAdd', bonus, 1, this, self);
-            if (damageBonus) {
-                const tag = self.addHook('速度排序前', '主动战法增伤到期', () => {
-                    if (self.getState('activeDamageAdd', this.type, true) === damageBonus) {
-                        self.delState('activeDamageAdd', this, 1);
-                    }
-                    self.clearHook('速度排序前', tag);
-                }, this, self);
-            }
+            self.addState('activeDamageAdd', bonus, 1, this, self);
             for (const target of targets) {
                 if (manager.Over || self.Arms <= 0) break;
                 if (target.Arms > 0) target.beHurt(self, { type: 1, rate }, this);
@@ -2385,11 +2292,7 @@ export const __SKILLS__ = [
             const record = self.Manger.Record;
             record.pushRecord(self, `的攻击发动【${this.name}】`);
             target.beHurt(self, { type: 1, rate }, this);
-            if (self.Manger.Over || target.Arms <= 0 || target.isActiveLimit() || target.tryQiqinDefense('控制', self)) return;
-            const hesitation = { rounds: 1, from: { hero: self, skill: this } };
-            target.State.activeLimit = hesitation;
-            if (target.State.activeLimit !== hesitation) return;
-            target.StateFlag.activeLimit = false;
+            if (self.Manger.Over || target.Arms <= 0 || !target.applyControl('activeLimit', 1, this, self)) return;
             record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入犹豫1回合', 1);
         }
     },
@@ -2497,7 +2400,8 @@ export const __SKILLS__ = [
             const manager = self.Manger;
             manager.Record.pushRecord(self, `发动【${this.name}】，前2回合减伤${reduction}%，第4回合起攻击伤害恢复率${recoveryRate}%`);
             for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
-                ally.Storage.jiuchiRoulin = { skill: this, source: self, reduction };
+                const conflict = ally.hasAllReductionConflict(this, self);
+                ally.Storage.jiuchiRoulin ??= { skill: this, source: self, reduction, protected: !conflict };
             }
             self.addHook('造成伤害后', this.name, (_attacker, _target, info, _skill, damage) => {
                 if (manager.Round < 4 || self.Arms <= 0 || damage <= 0 || ![1, 3].includes(info.type)) return;
@@ -2554,6 +2458,7 @@ export const __SKILLS__ = [
             const record = manager.Record;
             record.pushRecord(self, `发动【${this.name}】`);
             for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
+                if (ally.Posname === '前锋' && ally.hasAllReductionConflict(this, self)) continue;
                 if (ally.Storage.xingbingLiezhen) continue;
                 ally.Storage.xingbingLiezhen = { skill: this, source: self };
                 let message;
@@ -2668,6 +2573,7 @@ export const __SKILLS__ = [
             const survivors = targets.filter(target => target.Arms > 0);
             if (!survivors.length) return true;
             const target = survivors[getRandomInt(0, survivors.length - 1)];
+            if (target.hasDamageConflict('attackDamageSub', this, self)) return true;
             target.tryChengyuDebuff('special', self);
             target.Storage.shanjiNextAttack = { skill: this, source: self };
             record.pushActionRecord(self, target, `的【${this.name}】使`, '下一次攻击伤害大幅降低', 1);
@@ -2847,17 +2753,10 @@ export const __SKILLS__ = [
             const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
             const rate = Math.round(67.5 * scale * 10) / 10;
             const reduction = Math.round(12.5 * scale * 10) / 10;
-            const round = manager.Round;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             payTroopCost(self, this);
-            self.Storage.linweiReduction = { round, value: reduction, skill: this };
-            const remove = () => { delete self.Storage.linweiReduction; };
-            const tag = self.addHook('回合开始时', this.name, () => {
-                if (manager.Round <= round) return;
-                remove();
-                self.clearHook('回合开始时', tag);
-            }, this, self, 'buff', true, remove);
-            manager.Record.pushRecord(self, `受到的所有伤害降低${reduction}%，持续1回合`, 1);
+            self.addState('beAttackDamageSub', reduction, 1, this, self);
+            self.addState('beInteDamageSub', reduction, 1, this, self);
             for (const target of targets) {
                 if (manager.Over || self.Arms <= 0) break;
                 if (target.Arms > 0) target.beHurt(self, { type: 1, rate }, this);
@@ -2925,13 +2824,9 @@ export const __SKILLS__ = [
             const round = manager.Round;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             self.addState('attackDamageAdd', bonus, 0, this, self);
-            const state = self.getState('attackDamageAdd', this.type, true);
             self.Storage.weiciEvasionRound = round;
             const remove = () => {
                 delete self.Storage.weiciEvasionRound;
-                if (state?.from === this && self.getState('attackDamageAdd', this.type, true) === state) {
-                    self.delState('attackDamageAdd', this);
-                }
             };
             const tag = self.addHook('回合开始时', this.name, () => {
                 if (manager.Round <= round) return;
@@ -3115,11 +3010,7 @@ export const __SKILLS__ = [
             record.pushRecord(self, `发动【${this.name}】`);
             for (const enemy of enemies) {
                 enemy.addState('pursuitDamageSub', reduction, 2, this, self);
-                if (enemy.isActiveLimit() || enemy.tryQiqinDefense('控制', self)) continue;
-                const limit = { rounds: 2, from: { hero: self, skill: this } };
-                enemy.State.activeLimit = limit;
-                if (enemy.State.activeLimit !== limit) continue;
-                enemy.StateFlag.activeLimit = false;
+                if (!enemy.applyControl('activeLimit', 2, this, self)) continue;
                 record.pushActionRecord(self, enemy, `的【${this.name}】使`, '陷入犹豫2回合', 1);
             }
             return true;
@@ -3198,7 +3089,7 @@ export const __SKILLS__ = [
             const counterRate = Math.round(40 * multiplier * 10) / 10;
             const reduction = Math.round(15 * multiplier * 10) / 10;
             const endRound = manager.Round + 2;
-            self.Storage.bajianHuzhu = { skill: this, counterRate, reduction, endRound };
+            self.Storage.bajianHuzhu = { skill: this, counterRate, endRound };
             const remove = () => { delete self.Storage.bajianHuzhu; };
             const tag = self.addHook('回合开始时', this.name, () => {
                 if (manager.Round < endRound) return;
@@ -3206,7 +3097,9 @@ export const __SKILLS__ = [
                 self.clearHook('回合开始时', tag);
             }, this, self, 'buff', true, remove);
             manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
-            manager.Record.pushRecord(self, `反击伤害率${counterRate}%，受到攻击和策略伤害降低${reduction}%，持续2回合`, 1);
+            manager.Record.pushRecord(self, `反击伤害率${counterRate}%，持续2回合`, 1);
+            self.addState('beAttackDamageSub', reduction, 2, this, self);
+            self.addState('beInteDamageSub', reduction, 2, this, self);
             return true;
         }
     },
@@ -3223,13 +3116,8 @@ export const __SKILLS__ = [
             const rate = 90 + ((this.battleLevel ?? 10) - 1) * 10;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             target.beHurt(self, { type: 1, rate }, this);
-            if (!manager.Over && target.Arms > 0 && !target.isRage() && !target.tryQiqinDefense('控制', self)) {
-                const rage = { rounds: 1, from: { hero: self, skill: this } };
-                target.State.rage = rage;
-                if (target.State.rage === rage) {
-                    target.StateFlag.rage = false;
-                    manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入暴走，持续1回合', 1);
-                }
+            if (!manager.Over && target.Arms > 0 && target.applyControl('rage', 1, this, self)) {
+                manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入暴走，持续1回合', 1);
             }
             return true;
         }
@@ -3391,11 +3279,7 @@ export const __SKILLS__ = [
             if (!target) return false;
             const record = self.Manger.Record;
             record.pushRecord(self, `发动【${this.name}】`);
-            if (target.State.attackLimit.rounds > 0 || target.tryQiqinDefense('控制', self)) return true;
-            const attackLimit = { rounds: 2, from: { hero: self, skill: this } };
-            target.State.attackLimit = attackLimit;
-            if (target.State.attackLimit === attackLimit) {
-                target.StateFlag.attackLimit = false;
+            if (target.applyControl('attackLimit', 2, this, self)) {
                 record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入怯战，持续2回合', 1);
             }
             return true;
@@ -3761,11 +3645,7 @@ export const __SKILLS__ = [
             manager.Record.pushRecord(self, `的攻击发动【${this.name}】`);
             // 战法未给出自损比例，暂沿用幻花乱影的自损伤害率。
             self.beHurt(self, { type: 1, rate: 45 }, this);
-            if (manager.Over || self.Arms <= 0 || target.Arms <= 0 || target.isConfusion()) return;
-            const confusion = { rounds: 1, from: { hero: self, skill: this } };
-            target.State.confusion = confusion;
-            if (target.State.confusion !== confusion) return;
-            target.StateFlag.confusion = false;
+            if (manager.Over || self.Arms <= 0 || target.Arms <= 0 || !target.applyControl('confusion', 1, this, self)) return;
             manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入混乱，持续1回合', 1);
         }
     },
@@ -3810,15 +3690,7 @@ export const __SKILLS__ = [
             if (!forced && !getRandomBool(currentRate)) return false;
             const bonus = Math.round(22.5 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
-            const state = self.addState('attackDamageAdd', bonus, -1, this, self);
-            if (state) {
-                const expiresRound = self.Manger.Round + 2;
-                const tag = self.addHook('回合开始时', this.name, () => {
-                    if (self.Manger.Round < expiresRound) return;
-                    if (self.getState('attackDamageAdd', this.type, true) === state) self.delState('attackDamageAdd', this);
-                    self.clearHook('回合开始时', tag);
-                }, this, self, 'other');
-            }
+            self.addState('attackDamageAdd', bonus, 2, this, self);
             self.applySplitAttack(100, 2, this, self);
             return true;
         }
@@ -3975,17 +3847,7 @@ export const __SKILLS__ = [
             }
 
             const states = ['beAttackDamageAdd', 'beInteDamageAdd'];
-            const applied = states.map(name => {
-                const current = self.getState(name, this.type, true);
-                return current?.from === this ? current : self.addState(name, 12, -1, this, self);
-            });
-            const damageTag = self.addHook('回合结算前', '受到伤害提高到期', () => {
-                if (manager.Round < expiresRound) return;
-                states.forEach((name, index) => {
-                    if (applied[index] && self.getState(name, this.type, true) === applied[index]) self.delState(name, this);
-                });
-                self.clearHook('回合结算前', damageTag);
-            }, this, self, 'other');
+            for (const name of states) self.addState(name, 12, 2, this, self);
 
             for (const enemy of self.getTarget(range, getRandomInt(...this.target))) {
                 if (manager.Over || self.Arms <= 0) break;
@@ -4072,15 +3934,12 @@ export const __SKILLS__ = [
             for (const ally of effectTargets(self, this.limit, this.target, 3, this)) {
                 ally.applyAttributeIncrease(this, { int: intelligenceBonus }, { origin: true });
                 record.pushActionRecord(self, ally, `的【${this.name}】使`, `谋略提高${intelligenceBonus}点`, 1);
-                let applied;
                 ally.addHook('回合结算前', this.name, () => {
-                    if (applied && ally.getState(state, this.type, true) === applied) ally.delState(state, this);
-                    applied = undefined;
                     if (ally.Arms <= 0) return;
                     const chance = self.getRealSkillRate(50);
                     const success = getRandomBool(chance);
                     record.pushRecord(ally, `的【${this.name}】减伤判定（${chance}%）：${success ? '成功' : '失败'}`, 1);
-                    if (success) applied = ally.addState(state, reduction, 1, this, self);
+                    if (success) ally.addState(state, reduction, 1, this, self);
                 }, this, self);
             }
         }
@@ -4116,11 +3975,7 @@ export const __SKILLS__ = [
             if (!target) return false;
             const record = self.Manger.Record;
             record.pushRecord(self, `发动【${this.name}】（${this.battleLevel ?? 10}级）`);
-            if (target.State.activeLimit.rounds > 0) return true;
-            const hesitation = { rounds: 2, from: { hero: self, skill: this } };
-            target.State.activeLimit = hesitation;
-            if (target.State.activeLimit === hesitation) {
-                target.StateFlag.activeLimit = false;
+            if (target.applyControl('activeLimit', 2, this, self)) {
                 record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入犹豫，持续2回合', 1);
             }
             return true;
@@ -4138,11 +3993,7 @@ export const __SKILLS__ = [
             const record = self.Manger.Record;
             record.pushRecord(self, `发动【${this.name}】（${this.battleLevel ?? 10}级）`);
             for (const target of [self, ...targets]) {
-                if (target.State.attackLimit.rounds > 0) continue;
-                const attackLimit = { rounds: 2, from: { hero: self, skill: this } };
-                target.State.attackLimit = attackLimit;
-                if (target.State.attackLimit !== attackLimit) continue;
-                target.StateFlag.attackLimit = false;
+                if (!target.applyControl('attackLimit', 2, this, self)) continue;
                 record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入怯战，持续2回合', 1);
             }
             return true;
@@ -4195,9 +4046,8 @@ export const __SKILLS__ = [
                     if (manager.Over || self.Arms <= 0) break;
                     target.applyContinuousDamage('燃烧', self, this, burnRate, 1, false, null, { atAction: true });
                     if (manager.Over || target.Arms <= 0) continue;
+                    if (target.hasDamageConflict('beActiveDamageAdd', this, self)) continue;
                     target.tryChengyuDebuff('special', self);
-                    const current = target.Storage.jihuoVulnerability;
-                    if (current && current.value > bonus) continue;
                     target.Storage.jihuoVulnerability = { value: bonus, source: self, skill: this };
                     manager.Record.pushActionRecord(self, target, `的【${this.name}】使`,
                         `下1次受到的主动战法伤害提高${bonus}%`, 1);
@@ -4222,21 +4072,12 @@ export const __SKILLS__ = [
             const base = Math.round(19.5 * (1 + (skillLevel - 1) / 9) * 10) / 10;
             // 20级守军有114.66谋略，5级战报的首段降幅为35%。
             const value = clacSkillAdditionRate(base, 0.1962, self.Attrs.int, keepTwoDecimal);
-            const effect = { round: manager.Round, value, source: self };
             manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
             for (const enemy of targets) {
-                enemy.tryChengyuDebuff('special', self);
-                enemy.Storage.chenwangDamageReduction = effect;
-                const cleanup = () => {
-                    if (enemy.Storage.chenwangDamageReduction === effect) delete enemy.Storage.chenwangDamageReduction;
-                };
-                const tag = enemy.addHook('回合结算前', this.name, () => {
-                    if (manager.Round < effect.round + 3) return;
-                    cleanup();
-                    enemy.clearHook('回合结算前', tag);
-                }, this, self, 'debuff', true, cleanup);
-                manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`,
-                    `造成的所有伤害降低${value}%，并在3回合内逐步恢复`, 1);
+                for (const name of ['attackDamageSub', 'inteDamageSub']) {
+                    const state = enemy.addState(name, value, 3, this, self);
+                    if (state) state.valueAtAction = remaining => keepTwoDecimal(value * (remaining + 1) / 3);
+                }
             }
             return true;
         }
@@ -4255,15 +4096,7 @@ export const __SKILLS__ = [
             const states = ['beAttackDamageSub', 'beInteDamageSub'];
             manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
             for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
-                const applied = states.map(state => ally.addState(state, reduction, 4, this, self));
-                if (!applied.some(Boolean)) continue;
-                const tag = ally.addHook('回合结算前', this.name, () => {
-                    if (manager.Round <= 4) return;
-                    states.forEach((state, index) => {
-                        if (applied[index] && ally.State[state].command === applied[index]) ally.delState(state, this);
-                    });
-                    ally.clearHook('回合结算前', tag);
-                }, this, self);
+                for (const state of states) ally.addState(state, reduction, 4, this, self);
             }
         }
     },
@@ -4321,7 +4154,7 @@ export const __SKILLS__ = [
             const manager = self.Manger;
             const ally = self.getTarget(range, Infinity, 3).find(hero => hero.Posname === '大营');
             const endRound = manager.Round + 2;
-            self.Storage.baierQinbingGuard = { ally, endRound, skill: this, reduction };
+            self.Storage.baierQinbingGuard = { ally, endRound, skill: this };
             const remove = () => { delete self.Storage.baierQinbingGuard; };
             const tag = self.addHook('回合开始时', this.name, () => {
                 if (manager.Round < endRound) return;
@@ -4330,7 +4163,8 @@ export const __SKILLS__ = [
             }, this, self, 'buff', true, remove);
             manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
             if (ally) manager.Record.pushRecord(self, `援护${ally.Name}，持续2回合`, 1);
-            manager.Record.pushRecord(self, `受到的所有伤害降低${reduction}%，持续2回合`, 1);
+            self.addState('beAttackDamageSub', reduction, 2, this, self);
+            self.addState('beInteDamageSub', reduction, 2, this, self);
             return true;
         }
     },
@@ -4383,13 +4217,10 @@ export const __SKILLS__ = [
             const rate = clacSkillAdditionRate(base, base / 200, self.Attrs.int, keepTwoDecimal);
             manager.Record.pushRecord(self, `的攻击发动【${this.name}】（${skillLevel}级），策略伤害率${rate}%`);
             target.beHurt(self, { type: 2, rate }, this);
-            if (manager.Over || self.Arms <= 0 || target.Arms <= 0 || target.isRage()) return;
+            if (manager.Over || self.Arms <= 0 || target.Arms <= 0) return;
             const chance = Math.round(20 * multiplier * 10) / 10;
             if (!getRandomBool(self.getRealSkillRate(chance))) return;
-            const rage = { rounds: 1, from: { hero: self, skill: this } };
-            target.State.rage = rage;
-            if (target.State.rage !== rage) return;
-            target.StateFlag.rage = false;
+            if (!target.applyControl('rage', 1, this, self)) return;
             manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入暴走，持续1回合', 1);
         }
     },
@@ -4416,11 +4247,7 @@ export const __SKILLS__ = [
                     }, 3);
                     manager.Record.pushActionRecord(self, target, `的【${this.name}】使`,
                         `攻击、防御、谋略和速度各降低${reduction}点，持续3回合`, 1);
-                    if (target.isRage()) continue;
-                    const rage = { rounds: 3, from: { hero: self, skill: this } };
-                    target.State.rage = rage;
-                    if (target.State.rage !== rage) continue;
-                    target.StateFlag.rage = false;
+                    if (!target.applyControl('rage', 3, this, self)) continue;
                     manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入暴走，持续3回合', 1);
                 }
             };
@@ -4476,8 +4303,9 @@ export const __SKILLS__ = [
             const record = self.Manger.Record;
             record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
             for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
+                if (ally.Posname === '前锋' && ally.hasAllReductionConflict(this, self)) continue;
                 if (ally.Storage.xingbingZhiji) continue;
-                const effect = { name: this.name, hero: self };
+                const effect = { name: this.name, hero: self, source: self, skill: this };
                 if (ally.Posname === '大营' && [2, 3].includes(ally.Skills[ally.Skill]?.type)) {
                     effect.rateBonus = atLevel(5);
                     record.pushRecord(ally, `的主动或追击主战法发动率提高${effect.rateBonus}个百分点`, 1);
@@ -4538,8 +4366,7 @@ export const __SKILLS__ = [
             const damageBonus = Math.round(17.5 * multiplier * 10) / 10;
             const attackRate = Math.round(40 * multiplier * 10) / 10;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
-            const activeBonus = self.getState('activeDamageAdd', this.type, true);
-            if (activeBonus?.from !== this) self.addState('activeDamageAdd', damageBonus, -1, this, self);
+            self.addState('activeDamageAdd', damageBonus, -1, this, self);
             target.beHurt(self, { type: 1, rate: attackRate }, this);
             return true;
         }
@@ -4632,11 +4459,7 @@ export const __SKILLS__ = [
                 const controls = [['activeLimit', '犹豫'], ['attackLimit', '怯战']];
                 const choices = self.LandGuard?.landLevel === 8 ? [controls[getRandomInt(0, 1)]] : controls;
                 for (const [state, label] of choices) {
-                    if (target.State[state].rounds > 0 || !getRandomBool(self.getRealSkillRate(controlRate))) continue;
-                    const control = { rounds: 2, from: { hero: self, skill: this } };
-                    target.State[state] = control;
-                    if (target.State[state] !== control) continue;
-                    target.StateFlag[state] = false;
+                    if (!getRandomBool(self.getRealSkillRate(controlRate)) || !target.applyControl(state, 2, this, self)) continue;
                     record.pushActionRecord(self, target, `的【${this.name}】使`, `陷入${label}，持续2回合`, 1);
                 }
             }
@@ -4679,11 +4502,7 @@ export const __SKILLS__ = [
             record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），恐慌伤害率${rate}%`);
             for (const target of targets) {
                 target.applyContinuousDamage('恐慌', self, this, rate, 2, false, null, { atAction: true });
-                if (target.State.attackLimit.rounds > 0) continue;
-                const attackLimit = { rounds: 2, from: { hero: self, skill: this } };
-                target.State.attackLimit = attackLimit;
-                if (target.State.attackLimit !== attackLimit) continue;
-                target.StateFlag.attackLimit = false;
+                if (!target.applyControl('attackLimit', 2, this, self)) continue;
                 record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入怯战，持续2回合', 1);
             }
             return true;
@@ -4838,10 +4657,7 @@ export const __SKILLS__ = [
                 const chance = self.getRealSkillRate(50);
                 const triggered = getRandomBool(chance);
                 record.pushRecord(target, `的【${this.name}】混乱判定（${chance}%）：${triggered ? '成功' : '失败'}`, 1);
-                if (!triggered || target.State.confusion.rounds > 0) return;
-                const confusion = { rounds: 1, from: { hero: self, skill: this } };
-                target.State.confusion = confusion;
-                if (target.State.confusion !== confusion) return;
+                if (!triggered || !target.applyControl('confusion', 1, this, self)) return;
                 target.StateFlag.confusion = true;
                 record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入混乱，持续本次行动', 1);
             };
@@ -4872,10 +4688,7 @@ export const __SKILLS__ = [
                 }
                 const chance = self.getRealSkillRate(baseChance);
                 for (const [state, label] of [['confusion', '混乱'], ['rage', '暴走'], ['attackLimit', '怯战'], ['activeLimit', '犹豫']]) {
-                    if (!getRandomBool(chance) || target.State[state].rounds > 0) continue;
-                    const control = { rounds: 1, from: { hero: self, skill: this } };
-                    target.State[state] = control;
-                    if (target.State[state] !== control) continue;
+                    if (!getRandomBool(chance) || !target.applyControl(state, 1, this, self)) continue;
                     // 行动已开始，即使混乱跳过主动战法和普攻，各项控制也只占本次行动。
                     target.StateFlag[state] = true;
                     manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, `陷入${label}1回合（判定概率${chance}%）`, 1);
@@ -4930,13 +4743,8 @@ export const __SKILLS__ = [
             const record = self.Manger.Record;
             record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
             target.beHurt(self, { type: 1, rate }, this);
-            if (target.Arms > 0 && !target.isConfusion()) {
-                const confusion = { rounds: 1, from: { hero: self, skill: this } };
-                target.State.confusion = confusion;
-                if (target.State.confusion === confusion) {
-                    target.StateFlag.confusion = false;
-                    record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入混乱，持续1回合', 1);
-                }
+            if (target.Arms > 0 && target.applyControl('confusion', 1, this, self)) {
+                record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入混乱，持续1回合', 1);
             }
             return true;
         }
@@ -5031,7 +4839,8 @@ export const __SKILLS__ = [
         callskill(self) {
             const skillLevel = this.battleLevel ?? 10;
             const reduction = Math.round((5.5 + (skillLevel - 1) * 5.5 / 9) * 10) / 10;
-            const modifier = { name: this.name, value: -reduction };
+            if (self.hasAllReductionConflict(this, self)) return;
+            const modifier = { name: this.name, value: -reduction, skill: this, source: self };
             self.Storage.bubuWeiying = modifier;
             const manager = self.Manger;
             manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），受到的所有伤害降低${reduction}%`);
@@ -5236,14 +5045,7 @@ export const __SKILLS__ = [
             const manager = self.Manger;
             self.grantInsight(this, 3);
             manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），前3回合获得洞察`);
-            const damageBonus = self.addState('attackDamageAdd', bonus, 3, this, self);
-            if (damageBonus) {
-                const tag = self.addHook('速度排序前', this.name, () => {
-                    if (manager.Round <= 3) return;
-                    if (self.State.attackDamageAdd.command === damageBonus) self.delState('attackDamageAdd', this);
-                    self.clearHook('速度排序前', tag);
-                }, this, self);
-            }
+            self.addState('attackDamageAdd', bonus, 3, this, self);
         }
     },
     {
@@ -5339,7 +5141,7 @@ export const __SKILLS__ = [
                 `的【${this.name}】净化判定：基础90%，士气修正后${cleanseRate}%：${cleansed ? '成功' : '失败'}`, 1);
             if (cleansed) for (const ally of allies) ally.clearAllHarmfulEffects(this);
             for (const ally of allies) {
-                if (ally === self) continue;
+                if (ally === self || ally.hasDamageConflict('attackDamageAdd', this, self)) continue;
                 ally.Storage.jingbianAttackBonus = { value: 64, remaining: 2, source: self, skill: this };
                 self.Manger.Record.pushRecord(ally, `的【${this.name}】下2次造成的攻击伤害提高64%`, 1);
             }
@@ -5670,11 +5472,8 @@ export const __SKILLS__ = [
                 if (manager.Over || self.Arms <= 0) break;
                 manager.Record.pushActionRecord(self, enemy, `的【${this.name}】对`, '发动策略攻击', 1);
                 enemy.beHurt(self, { type: 2, rate }, this);
-                if (enemy !== physicalTarget || enemy.Arms <= 0 || enemy.State.confusion.rounds > 0) continue;
-                const confusion = { rounds: 1, from: { hero: self, skill: this } };
-                enemy.State.confusion = confusion;
-                if (enemy.State.confusion === confusion) {
-                    enemy.StateFlag.confusion = false;
+                if (enemy !== physicalTarget || enemy.Arms <= 0) continue;
+                if (enemy.applyControl('confusion', 1, this, self)) {
                     manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, '陷入混乱1回合', 1);
                 }
             }
@@ -5692,8 +5491,11 @@ export const __SKILLS__ = [
             const { Record: record } = self.Manger;
             const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
             const reduction = keepTwoDecimal(25 * scale);
-            self.Storage.dangdiZhijueReduction = { name: this.name, value: -reduction, hero: self };
-            record.pushRecord(self, `发动【${this.name}】，受到的伤害降低${reduction}%`);
+            record.pushRecord(self, `发动【${this.name}】`);
+            if (!self.hasAllReductionConflict(this, self)) {
+                self.Storage.dangdiZhijueReduction = { name: this.name, value: -reduction, hero: self, skill: this, source: self };
+                record.pushRecord(self, `受到的伤害降低${reduction}%`, 1);
+            }
             self.addHook('实际受伤后', this.name, (_damage, _info, attacker) => {
                 if (!attacker || attacker === self || attacker.Arms <= 0 || attacker.blocksCommandEffect(this, self)) return;
                 const value = keepTwoDecimal((8 + 0.025 * (self.Attrs.def - 80)) * scale / 2);
@@ -5734,13 +5536,8 @@ export const __SKILLS__ = [
                 if (attempted.type !== 2) return;
                 if (getRandomBool(self.getRealSkillRate(30))) {
                     const [target] = effectTargets(self, this.limit, this.target, 1, this);
-                    if (target && !target.isRage()) {
-                        const rage = { rounds: 1, from: { hero: self, skill: this } };
-                        target.State.rage = rage;
-                        if (target.State.rage === rage) {
-                            target.StateFlag.rage = false;
-                            manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入暴走，持续1回合', 1);
-                        }
+                    if (target?.applyControl('rage', 1, this, self)) {
+                        manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入暴走，持续1回合', 1);
                     }
                 }
                 if (!getRandomBool(50)) return;
@@ -5764,6 +5561,8 @@ export const __SKILLS__ = [
             const { Manger: manager } = self;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             self.addHook('行动时', this.name, () => {
+                if (self.hasAllReductionConflict(this, self)) return;
+                self.Storage.duanshouEffect = { skill: this, source: self, round: manager.Round };
                 self.Storage.duanshouReduction = 80;
                 manager.Record.pushRecord(self, `的【${this.name}】使受到的所有伤害降低80%`, 1);
             }, this, self);
@@ -5776,9 +5575,9 @@ export const __SKILLS__ = [
                 }
                 if (!attacker || attacker === self || attacker.Arms <= 0 || !getRandomBool(60)) return;
                 const value = keepTwoDecimal(42 + 0.25 * (self.Attrs.def - 80));
-                const current = attacker.Storage.duanshouNextAttack;
-                if (current && current.value >= value) return;
-                attacker.Storage.duanshouNextAttack = { value, source: self };
+                if (attacker.hasStoredConflict('下次攻击或策略攻击伤害降低', this, self,
+                    attacker.Storage.duanshouNextAttack ?? attacker.Storage.rattanAssault)) return;
+                attacker.Storage.duanshouNextAttack = { value, source: self, skill: this };
                 manager.Record.pushActionRecord(self, attacker, `的【${this.name}】使`,
                     `下一次攻击或策略攻击伤害降低${value}%`, 1);
             }, this, self);
@@ -6006,8 +5805,8 @@ export const __SKILLS__ = [
                     removeIncrease = self.applyAttributeIncrease(this, { atk: attributeIncrease, def: attributeIncrease, int: attributeIncrease });
                     manager.Record.pushRecord(self, `的【${this.name}】使攻击、防御、谋略各提高${attributeIncrease}，持续1回合`, 1);
                 }
-                if (omitted !== 2) {
-                    self.Storage.bingwuReduction = { name: this.name, value: -reduction };
+                if (omitted !== 2 && !self.hasAllReductionConflict(this, self)) {
+                    self.Storage.bingwuReduction = { name: this.name, value: -reduction, skill: this, source: self };
                     manager.Record.pushRecord(self, `的【${this.name}】使受到的所有伤害降低${reduction}%，持续1回合`, 1);
                 }
             }, this, self);
@@ -6062,7 +5861,7 @@ export const __SKILLS__ = [
 
             const value = keepTwoDecimal(14 * multiplier + (self.Attrs.int - 80) * 0.12);
             for (const ally of allies) {
-                if (ally.Arms <= 0) continue;
+                if (ally.Arms <= 0 || ally.hasDamageConflict('attackDamageAdd', this, self)) continue;
                 ally.Storage.quanjunAttackBonus = { source: self, skill: this, value, remaining: 2 };
                 manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`, `接下来2次攻击的伤害提高${value}%`, 1);
             }
@@ -6128,11 +5927,7 @@ export const __SKILLS__ = [
                 const tag = enemy.addHook('行动前', '白楼独舞暴走', () => {
                     if (manager.Round < 4) return;
                     enemy.clearHook('行动前', tag);
-                    if (enemy.isRage() || enemy.tryQiqinDefense('控制', self)) return;
-                    const rage = { rounds: 2, from: { hero: self, skill: this.id } };
-                    enemy.State.rage = rage;
-                    if (enemy.State.rage === rage) {
-                        enemy.StateFlag.rage = false;
+                    if (enemy.applyControl('rage', 2, this, self)) {
                         manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, '陷入暴走，持续2回合', 1);
                     }
                 }, this, self, 'other');
@@ -6211,18 +6006,7 @@ export const __SKILLS__ = [
                 }
                 if (enemy.blocksCommandEffect(this, self)) return;
                 const value = 25 + (self.Attrs.def - 80) * 0.125;
-                const reduction = { round: manager.Round, value, source: self };
-                enemy.tryChengyuDebuff('special', self);
-                enemy.Storage.danqiDamageReduction = reduction;
-                const cleanup = () => {
-                    if (enemy.Storage.danqiDamageReduction === reduction) delete enemy.Storage.danqiDamageReduction;
-                };
-                const tag = enemy.addHook('回合开始时', this.name, () => {
-                    if (manager.Round <= reduction.round) return;
-                    cleanup();
-                    enemy.clearHook('回合开始时', tag);
-                }, this, self, 'debuff', true, cleanup);
-                manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, `本回合造成的所有伤害降低${keepTwoDecimal(value)}%`, 1);
+                enemy.addState('allDamageSub', value, 1, this, self);
             }, this, self);
         }
     },
@@ -6323,7 +6107,9 @@ export const __SKILLS__ = [
             const allies = commandRecipients(self.BattleCamp === 'blue' ? self.Manger.BlueTeam.hero : self.Manger.RedTeam.hero, this);
             const reduction = Math.max(0, 30 + (self.Attrs.int - 80) / 6);
             for (const ally of allies) {
-                ally.Storage.simayanReduction = { source: self, skill: this, value: reduction };
+                if (!ally.hasAllReductionConflict(this, self)) {
+                    ally.Storage.simayanReduction = { source: self, skill: this, value: reduction };
+                }
                 ally.addHook('回合开始时', '谋议宏图士气', () => {
                     ally.Morale = Math.min(200, ally.Morale + 8);
                     self.Manger.Record.pushRecord(ally, `受【${this.name}】影响士气提升8（当前${ally.Morale}）`, 1);
@@ -6385,13 +6171,7 @@ export const __SKILLS__ = [
                 for (const target of self.getTarget(this.limit, 3)) {
                     target.beHurt(self, { type: 1, rate }, this);
                     if (target.Arms <= 0) continue;
-                    if (target.State.activeLimit.rounds > 0) {
-                        self.Manger.Record.pushRecord(target, '已存在犹豫效果', 1);
-                        continue;
-                    }
-                    target.State.activeLimit = { rounds: 1, from: { hero: self, skill: this } };
-                    if (target.State.activeLimit.from?.hero === self) {
-                        target.StateFlag.activeLimit = false;
+                    if (target.applyControl('activeLimit', 1, this, self)) {
                         self.Manger.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入犹豫1回合', 1);
                     }
                 }
@@ -6519,23 +6299,7 @@ export const __SKILLS__ = [
                 if (!target) break;
                 target.beHurt(self, { type: 1, rate: 140, ignoreTroopCounter: true }, this);
                 if (i !== 0 || target.Arms <= 0) continue;
-                const round = self.Manger.Round;
-                // 同一目标隔一回合才能再次中此效果，八回合最多被施加四次。
-                if (target.Storage.yuanmenShejiDebuff ||
-                    (target.Storage.yuanmenShejiLastAppliedRound != null &&
-                        target.Storage.yuanmenShejiLastAppliedRound >= round - 1)) continue;
-                const state = target.addState('attackDamageSub', 9999, -1, this, self);
-                if (!state || state.from !== this || state.hero !== self) continue;
-                target.Storage.yuanmenShejiLastAppliedRound = round;
-                const expire = () => {
-                    if (target.State.attackDamageSub.active === state) target.delState('attackDamageSub', this);
-                    if (target.Storage.yuanmenShejiDebuff?.state === state) delete target.Storage.yuanmenShejiDebuff;
-                    target.clearHook('行动前', tag);
-                };
-                const tag = target.addHook('行动前', '辕门射戟降伤到期', () => {
-                    if (target.Manger.Round > round) expire();
-                }, this, self, 'debuff', true, expire);
-                target.Storage.yuanmenShejiDebuff = { state, round };
+                target.addState('attackDamageSub', 9999, 1, this, self);
             }
             return true;
         }
@@ -6549,7 +6313,8 @@ export const __SKILLS__ = [
             const skillLevel = this.battleLevel ?? 10;
             const baseReduction = Math.round((25 + (skillLevel - 1) * 25 / 9) * 10) / 10;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
-            self.Storage.yifudangguan = { skill: this, damageReductionScale: baseReduction / 50 };
+            const conflict = self.hasDamageConflict('beAttackDamageSub', this, self);
+            self.Storage.yifudangguan ??= { skill: this, source: self, damageReductionScale: conflict ? 0 : baseReduction / 50 };
         }
     },
     {
@@ -6578,13 +6343,7 @@ export const __SKILLS__ = [
             const reduction = keepTwoDecimal(48 + (self.Attrs.int - 80) * 18 / 80);
             for (const target of self.getTarget(this.limit, this.target)) {
                 target.addState('attackDamageSub', reduction, 2, this, self);
-                if (target.State.activeLimit.rounds > 0) {
-                    self.Manger.Record.pushRecord(target, '已存在犹豫效果', 1);
-                    continue;
-                }
-                target.State.activeLimit = { rounds: 2, from: { hero: self, skill: this } };
-                if (target.State.activeLimit.from?.hero !== self) continue;
-                target.StateFlag.activeLimit = false;
+                if (!target.applyControl('activeLimit', 2, this, self)) continue;
                 self.Manger.Record.pushActionRecord(self, target, `的【${this.name}】使`, `陷入犹豫${target.State.activeLimit.rounds}回合`, 1);
             }
             return true;
@@ -6618,13 +6377,7 @@ export const __SKILLS__ = [
             ];
             for (const target of self.getTarget(this.limit, this.target)) {
                 const [state, label] = effects[getRandomInt(0, effects.length - 1)];
-                if (target.State[state].rounds > 0) {
-                    self.Manger.Record.pushRecord(target, `已存在${label}效果`, 1);
-                    continue;
-                }
-                target.State[state] = { rounds: 2, from: { hero: self, skill: this } };
-                if (target.State[state].from?.hero !== self) continue;
-                target.StateFlag[state] = false;
+                if (!target.applyControl(state, 2, this, self)) continue;
                 self.Manger.Record.pushActionRecord(self, target, `的【${this.name}】使`, `陷入${label}${target.State[state].rounds}回合`, 1);
             }
             return true;
@@ -6804,9 +6557,7 @@ export const __SKILLS__ = [
                     const success = getRandomBool(rate);
                     self.Manger.Record.pushRecord(target, `的【${this.name}】怯战判定：${rate}%（受${self.Name}士气影响），${success ? '成功' : '失败'}`, 1);
                     if (!success) return;
-                    if (target.isAttackLimit() && target.State.attackLimit.from?.skill !== this) return;
-                    target.State.attackLimit = { rounds: 1, from: { hero: self, skill: this } };
-                    target.StateFlag.attackLimit = false;
+                    if (!target.applyControl('attackLimit', 1, this, self)) return;
                     self.Manger.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入怯战1回合', 1);
                 }, this, self, 'debuff');
             }
@@ -7104,19 +6855,9 @@ export const __SKILLS__ = [
             if (self.Manger.Over || self.Arms <= 0 || !target || target.Arms <= 0) return;
             self.Manger.Record.pushRecord(self, '的攻击发动【方阵突击】');
             target.beHurt(self, { type: 1, rate: levelValue(this.battleLevel, 100) }, this);
-            if (self.Manger.Over || target.Arms <= 0 || target.tryQiqinDefense('控制', self)) return;
-            if (!target.isConfusion()) {
-                target.StateFlag.confusion = false;
-                target.State.confusion = {
-                    rounds: 1,
-                    from: {
-                        hero: self,
-                        skill: this
-                    }
-                }
+            if (self.Manger.Over || target.Arms <= 0) return;
+            if (target.applyControl('confusion', 1, this, self)) {
                 self.Manger.Record.pushActionRecord(self, target, '的【方阵突击】使', '陷入混乱1回合', 1);
-            } else {
-                self.Manger.Record.pushRecord(target, '已存在混乱效果', 1);
             }
         }
     },
@@ -7180,14 +6921,7 @@ export const __SKILLS__ = [
             manager.Record.pushRecord(self, `的攻击发动【${this.name}】`);
             target.beHurt(self, { type: 1, rate }, this);
             if (manager.Over || target.Arms <= 0) return;
-            if (target.isAttackLimit()) {
-                manager.Record.pushRecord(target, '已存在怯战效果', 1);
-                return;
-            }
-            const attackLimit = { rounds: 1, from: { hero: self, skill: this } };
-            target.State.attackLimit = attackLimit;
-            if (target.State.attackLimit !== attackLimit) return;
-            target.StateFlag.attackLimit = false;
+            if (!target.applyControl('attackLimit', 1, this, self)) return;
             manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入怯战1回合', 1);
         }
     },
@@ -7433,17 +7167,8 @@ export const __SKILLS__ = [
                     rate: 280,
                 }, this)
                 // 使其陷入犹豫1回合
-                if (!target[0].isActiveLimit()) {
-                    target[0].State.activeLimit = {
-                        rounds: 1,
-                        from: {
-                            hero: self,
-                            skill: this
-                        }
-                    }
+                if (target[0].applyControl('activeLimit', 1, this, self)) {
                     self.Manger.Record.pushActionRecord(self, target[0], '的【忠克猛烈】使', `陷入犹豫${target[0].State.activeLimit.rounds}回合`);
-                } else {
-                    self.Manger.Record.pushRecord(target[0], '已存在犹豫效果', 1);
                 }
 
                 // 施加受到伤害时陈到对其发动攻击
@@ -7491,15 +7216,10 @@ export const __SKILLS__ = [
             if (manger.Round == "-1") {
                 const bonus = Math.round(5 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
                 self.Manger.Record.pushRecord(self, '的战法【愈战愈勇】生效');
-                self.State.attackDamageAdd.passive = {
-                    value: bonus,
-                    rounds: -1,
-                    from: this,
-                    hero: self
-                }
-                self.Manger.Record.pushRecord(self, `造成的攻击伤害提高${bonus}%`, 1);
+                const state = self.addState('attackDamageAdd', bonus, -1, this, self);
+                if (!state) return;
                 let subskill = () => {
-                    self.State.attackDamageAdd.passive.value = keepTwoDecimal(self.State.attackDamageAdd.passive.value + bonus);
+                    state.value = keepTwoDecimal(state.value + bonus);
                     self.Manger.Record.pushActionRecord(self, self, '的【愈战愈勇】使', '造成的攻击伤害提高' + self.State.attackDamageAdd.passive.value + '%');
                 }
 
@@ -7525,9 +7245,7 @@ export const __SKILLS__ = [
             const applyNextDamageModifier = (target, amount, stateNames) => {
                 if (!target || target.Arms <= 0 || target.blocksCommandEffect(this, self)) return;
                 const effects = stateNames.map(name => {
-                    const current = target.getState(name, this.type, true);
-                    const effect = current?.from === this && current.hero === self
-                        ? current : target.addState(name, amount, 1, this, self, false, 2);
+                    const effect = target.addState(name, amount, 1, this, self, false, 2);
                     return [name, effect];
                 });
                 if (!effects.some(([, effect]) => effect)) return;
@@ -7576,14 +7294,8 @@ export const __SKILLS__ = [
                     let targets = self.getTarget(this.limit, this.target);
 
                     targets.forEach(target => {
-                        if (!target.isConfusion()) {
-                            target.State.confusion = {
-                                rounds: 2,
-                                from: { hero: self, skill: this }
-                            }
+                        if (target.applyControl('confusion', 2, this, self)) {
                             self.Manger.Record.pushRecord(target, `陷入混乱2回合`, 1);
-                        } else {
-                            self.Manger.Record.pushRecord(target, '已存在混乱效果', 1);
                         }
                     })
                 }
@@ -7883,20 +7595,8 @@ export const __SKILLS__ = [
                 }, this, self, 'debuff');
             }
             for (const enemy of effectTargets(self, this.limit, this.target, 1, this)) {
-                if (enemy.State.activeLimit.rounds >= 2) continue;
-                const hesitation = { rounds: 2, from: { hero: self, skill: this } };
-                enemy.State.activeLimit = hesitation;
-                if (enemy.State.activeLimit !== hesitation) continue;
-                enemy.StateFlag.activeLimit = false;
-                const lastRound = manager.Round + hesitation.rounds;
-                const tag = enemy.addHook('速度排序前', '明其虚实犹豫到期', () => {
-                    if (manager.Round <= lastRound) return;
-                    if (enemy.State.activeLimit === hesitation) {
-                        enemy.State.activeLimit = { rounds: 0, from: { hero: null, skill: 0 } };
-                        enemy.StateFlag.activeLimit = false;
-                    }
-                    enemy.clearHook('速度排序前', tag);
-                }, this, self);
+                const hesitation = enemy.applyControl('activeLimit', 2, this, self);
+                if (!hesitation) continue;
                 manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, `陷入犹豫${hesitation.rounds}回合`, 1);
             }
         }
@@ -8054,8 +7754,7 @@ export const __SKILLS__ = [
                 effectRound = scheduledRound;
                 let hesitationApplied = false;
                 effectTargets(self, this.limit, this.target, 1, this).forEach(enemy => {
-                    if (enemy.isActiveLimit()) return;
-                    enemy.State.activeLimit = { rounds: 1, from: { hero: self, skill: this } };
+                    if (!enemy.applyControl('activeLimit', 1, this, self)) return;
                     hesitationApplied = true;
                     self.Manger.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, `陷入犹豫${enemy.State.activeLimit.rounds}回合`, 1);
                 });
@@ -8100,17 +7799,8 @@ export const __SKILLS__ = [
             const disarmed = self.LandGuard?.landLevel === 7 ? effectTargets(self, this.limit, 2, 1, this) : enemy;
 
             disarmed.forEach(e => {
-                if (!e.isAttackLimit()) {
-                    e.State.attackLimit = {
-                        rounds: 2,
-                        from: {
-                            hero: self,
-                            skill: this
-                        }
-                    }
+                if (e.applyControl('attackLimit', 2, this, self)) {
                     self.Manger.Record.pushActionRecord(self, e, `的【${this.name}】使`, '陷入怯战2回合', 1);
-                } else {
-                    self.Manger.Record.pushRecord(e, '已存在怯战效果', 1);
                 }
             });
 
@@ -8193,20 +7883,8 @@ export const __SKILLS__ = [
             enemy.forEach(e => {
                 e.addState("activeDamageSub", 9999, 3, this, self)
                 if (skillLevel < 10 && !getRandomBool(self.getRealSkillRate(chance))) return;
-                if (!e.isActiveLimit()) {
-                    const activeLimit = {
-                        rounds: 1,
-                        from: {
-                            hero: self,
-                            skill: this
-                        }
-                    }
-                    e.State.activeLimit = activeLimit;
-                    if (e.State.activeLimit !== activeLimit) return;
-                    e.StateFlag.activeLimit = false;
+                if (e.applyControl('activeLimit', 1, this, self)) {
                     self.Manger.Record.pushActionRecord(self, e, `的【${this.name}】使`, '陷入犹豫1回合', 1);
-                } else {
-                    self.Manger.Record.pushRecord(e, '已存在犹豫效果', 1);
                 }
             });
         },
@@ -8634,12 +8312,7 @@ export const __SKILLS__ = [
             if (!getRandomBool(currentRate)) return false;
             const applyRage = () => {
                 self.getTarget(this.limit, this.target).forEach(target => {
-                    if (target.isRage()) {
-                        self.Manger.Record.pushRecord(target, '已处于暴走状态，无法再次施加', 1);
-                        return;
-                    }
-                    target.State.rage = { rounds: 2, from: { hero: self, skill: this.id } };
-                    target.StateFlag.rage = false;
+                    if (!target.applyControl('rage', 2, this, self)) return;
                     self.Manger.Record.pushRecord(target, '陷入暴走，持续2次行动', 1);
                 });
             };
@@ -8663,9 +8336,7 @@ export const __SKILLS__ = [
             });
             if (alreadyBlocked) {
                 const target = self.getTarget(this.limit, 1)[0];
-                if (target && !target.isRage()) {
-                    target.State.rage = { rounds: 1, from: { hero: self, skill: this.id } };
-                    target.StateFlag.rage = false;
+                if (target?.applyControl('rage', 1, this, self)) {
                     self.Manger.Record.pushRecord(target, '陷入暴走，持续1次行动', 1);
                 }
             }
@@ -8684,6 +8355,7 @@ export const __SKILLS__ = [
                 e.beHurt(self, { type: 2, rate: 240 }, this);
             });
             self.getTarget(this.limit, this.target, 2).forEach(e => {
+                if (e.hasDamageConflict('beInteDamageSub', this, self)) return;
                 e.State.nextInteDamageSub = { value: 9999, from: this, hero: self };
                 self.Manger.Record.pushRecord(e, '受到的下一次策略攻击伤害降低9999%', 1);
             });
@@ -8721,13 +8393,7 @@ export const __SKILLS__ = [
             self.Manger.Record.pushRecord(self, `的攻击发动【${this.name}】`);
             target.beHurt(self, { type: 1, rate: 260 }, this);
             if (target.Arms <= 0 || target.Morale < 100) return;
-            if (target.isConfusion()) {
-                self.Manger.Record.pushRecord(target, '已存在混乱效果', 1);
-                return;
-            }
-            target.State.confusion = { rounds: 1, from: { hero: self, skill: this } };
-            if (target.State.confusion.rounds <= 0) return;
-            target.StateFlag.confusion = false;
+            if (!target.applyControl('confusion', 1, this, self)) return;
             self.Manger.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入混乱1回合', 1);
         }
     },
@@ -8845,9 +8511,7 @@ export const __SKILLS__ = [
             const rate = clacSkillAdditionRate(baseRate, growth, self.Attrs.int,
                 skillLevel === 10 ? Math.round : keepTwoDecimal);
             target.beHurt(self, { type: 2, rate }, this);
-            if (target.Arms > 0 && !target.isConfusion()) {
-                target.State.confusion = { rounds: 1, from: { hero: self, skill: this } };
-                target.StateFlag.confusion = false;
+            if (target.Arms > 0 && target.applyControl('confusion', 1, this, self)) {
                 self.Manger.Record.pushRecord(target, '陷入混乱，持续1回合', 1);
             }
             return true;
@@ -9016,10 +8680,8 @@ export const __SKILLS__ = [
                         if (attack && target.State.attackDamageSub.command === attack) target.delState('attackDamageSub', this);
                         if (strategy && target.State.inteDamageSub.command === strategy) target.delState('inteDamageSub', this);
                     }, this, self, 'debuff');
-                } else rageEffect: {
-                    target.State.rage = { rounds: 1, from: { hero: self, skill: this.id } };
-                    if (target.State.rage.rounds <= 0) break rageEffect;
-                    target.StateFlag.rage = false;
+                } else {
+                    const rage = target.applyControl('rage', 1, this, self);
                     const originalLimit = target.Limit;
                     target.Limit = Math.max(0, originalLimit - 2);
                     const skills = [];
@@ -9037,7 +8699,7 @@ export const __SKILLS__ = [
                         for (const [id, original, reduced] of skills) {
                             if (target.Skills[id] === reduced) target.Skills[id] = original;
                         }
-                        if (target.State.rage.from?.skill === this.id) target.State.rage.rounds = 0;
+                        if (rage && target.State.rage === rage) target.State.rage.rounds = 0;
                     };
                     target.addHook('回合结束时', '锦车持节恢复距离', () => {
                         if (target.Manger.Round !== round) return;
@@ -9184,11 +8846,8 @@ export const __SKILLS__ = [
                 for (const target of targets) {
                     if (config.effect !== 'panic') target.beHurt(self, { type: 2, rate: damageRate }, this);
                     if (target.Arms <= 0) continue;
-                    if (config.effect === 'rage' && !target.isRage()) {
-                        const rage = { rounds: 1, from: { hero: self, skill: this } };
-                        target.State.rage = rage;
-                        if (target.State.rage === rage) {
-                            target.StateFlag.rage = false;
+                    if (config.effect === 'rage') {
+                        if (target.applyControl('rage', 1, this, self)) {
                             self.Manger.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入暴走，持续1回合', 1);
                         }
                     } else if (config.effect === 'attackDown' || config.effect === 'attackIntelDown') {

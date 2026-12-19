@@ -5,12 +5,12 @@ const vite = await createServer({ server: { middlewareMode: true }, appType: 'cu
 const { random } = Math;
 const { log } = console;
 try {
-    const { __HEROS__ } = await vite.ssrLoadModule('/src/battle/heros.js');
+    const { regularHeroes } = await vite.ssrLoadModule('/src/battle/heros.js');
     const { __SKILLS__ } = await vite.ssrLoadModule('/src/battle/skills.js');
     const { BattleManger } = await vite.ssrLoadModule('/src/battle/battleManger.js');
     const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
     const { Record } = await vite.ssrLoadModule('/src/battle/record.js');
-    const hero = __HEROS__.find(item => item.name === '关银屏');
+    const hero = regularHeroes.find(item => item.name === '关银屏');
     assert.deepEqual([hero.camp, hero.star, hero.army, hero.cost, hero.limit], [1, 5, 2, 30, 2]);
     assert.deepEqual(hero.attrs, { atk: 80, def: 84, int: 63, spd: 33, des: 15 });
     assert.deepEqual(hero.attrs_grow, { atk: 1.52, def: 1.85, int: 0.63, spd: 0.43, des: 1.17 });

@@ -46,6 +46,9 @@ try {
     assert.equal(allies[1].Storage.insight?.untilRound, manager.Round, '直接受到攻击仍触发始计洞察');
     manager.Round = 4;
     assert.notEqual(allies[0].Storage.maliangSharedRound, manager.Round);
+    assert.equal(allies[0].Storage.maliangReduction.value, 24);
+    allies[0].clearStateRounds();
+    assert.equal(allies[0].Storage.maliangReduction, undefined);
     console.log('Verified Ma Liang data, round buff, damage reduction and typed shared damage');
 } finally {
     await vite.close();

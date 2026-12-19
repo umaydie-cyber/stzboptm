@@ -28,16 +28,18 @@ try {
         return arms - owner.Arms;
     };
     console.log = () => {};
+    manager.ActingHero = enemy;
     assert.equal(hit(), 100);
-    assert.equal(enemy.Storage.danqiDamageReduction.value, 37.5);
+    assert.equal(enemy.getState('allDamageSub', 1), 37.5);
     assert.equal(hit(), 0);
     assert.equal(hit({ ignoreEvasion: true, isCounterattack: true }), 70);
     assert.equal(hit(), 0);
     owner.Attrs.def = 81;
     assert.equal(hit({ ignoreEvasion: true }), 70);
-    assert.equal(enemy.Storage.danqiDamageReduction.value, 25.125);
+    assert.equal(enemy.getState('allDamageSub', 1), 37.5, '同回合再次施加不覆盖');
+    assert(manager.Record.Records.some(r => /效果冲突.*单骑救主/.test(r.msg)));
     owner.Attrs.def = 180;
-    assert.equal(hit({ ignoreEvasion: true }), 80);
+    assert.equal(hit({ ignoreEvasion: true }), 70);
     for (let i = 0; i < 3; i++) assert.equal(hit({ ignoreEvasion: true }), 70);
     assert.equal(hit(), 0, '第七次提供的规避仍可使用');
     assert.equal(hit(), 70, '第八次受伤不会再获得规避');
@@ -45,8 +47,12 @@ try {
     assert.equal(manager.Record.Records.filter(record => record.msg.includes('/7次触发')).length, 7);
     assert(manager.Record.Records.some(record => record.damageModifiers?.entries.some(entry =>
         entry.name === '单骑救主' && entry.value === -37.5)));
+    manager.ActingHero = null;
     manager.Round = 2;
     enemy.callHook('回合开始时');
+    assert.equal(hit(), 70, '目标尚未开始下次行动，原减伤仍在');
+    assert(!enemy.addState('allDamageSub', 50, 1, skill, owner));
+    enemy.clearStateRounds();
     assert.equal(hit(), 100);
 
     // 当前卡池尚无赵云，用同一武将实例验证名称匹配和怯战状态入口。

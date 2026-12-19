@@ -55,9 +55,9 @@ try {
   enemy.State.confusion = { rounds: 1, from: { hero: owner, skill: main } };
   enemy.State.rage = { rounds: 1, from: { hero: owner, skill: main.id } };
   enemy.State.activeLimit = { rounds: 1, from: { hero: owner, skill: main } };
-  assert.equal(enemy.State.confusion.rounds, 2);
+  assert.equal(enemy.State.confusion.rounds, 1, '重复混乱不续期且不消耗惑言');
   assert.equal(enemy.State.rage.rounds, 2);
-  assert.equal(enemy.State.activeLimit.rounds, 1, '超过所选个数后不再延长');
+  assert.equal(enemy.State.activeLimit.rounds, 2, '犹豫获得第二次惑言');
   assert.equal(owner.Storage.qianjunHuoyanCount, 2);
   enemy.State.attackLimit = { rounds: 1, from: { hero: owner, skill: { id: 9999, type: 2 } } };
   assert.equal(enemy.State.attackLimit.rounds, 1, '携带战法不触发惑言');

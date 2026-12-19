@@ -469,18 +469,18 @@ export class BattleManger {
                         e.callCommandSkill()
                     }else{
                         if(this.Over)return;
+                        this.ActingHero = e;
                         e.LastActionRound = this.Round;
                         e.Manger.Record.pushHeroRoundStart(e);
                         e.clearStateRounds();
                         if (e.Storage.budongrushan) e.clearAllHarmfulEffects(e.Storage.budongrushan);
                         e.applyTreasureBeforeAction();
                         e.callHook("行动前");
-                        // 本次行动仍受暴走影响；第三次行动前才会递减至零。
-                        if (e.isRage()) e.StateFlag.rage = true;
                         this.Record.pushRecord(e,"行动开始");
                         e.triggerContinuousDamage(false, true);
                         if (e.Arms <= 0 || this.Over) return;
                         e.callHook("行动时");
+                        e.markActionControls();
                         // 判断混乱
                         if(e.isConfusion()){
                             e.skipRoundByConfusion();
@@ -512,6 +512,8 @@ export class BattleManger {
                     // this.pushRecord(`[${e.Name}] 由于阵亡 跳过回合`);
                 }
             });
+
+            this.ActingHero = null;
 
             if(this.Round == 0){
                 this.recordSettledAttrs('攻方', this.BlueTeam);

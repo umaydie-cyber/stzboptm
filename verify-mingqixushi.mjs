@@ -5,10 +5,10 @@ const vite = await createServer({ server: { middlewareMode: true }, appType: 'cu
 const random = Math.random;
 try {
     const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
-    const { __HEROS__ } = await vite.ssrLoadModule('/src/battle/heros.js');
+    const { regularHeroes } = await vite.ssrLoadModule('/src/battle/heros.js');
     const { __SKILLS__ } = await vite.ssrLoadModule('/src/battle/skills.js');
     const { Record } = await vite.ssrLoadModule('/src/battle/record.js');
-    const zhuge = __HEROS__.find(hero => hero.name === '诸葛亮');
+    const zhuge = regularHeroes.find(hero => hero.name === '诸葛亮');
     assert.deepEqual([zhuge.army, zhuge.camp, zhuge.star, zhuge.cost, zhuge.limit], [1, 1, 5, 30, 3]);
     assert.deepEqual(zhuge.attrs, { atk: 49, def: 95, int: 108, spd: 55, des: 12 });
     assert.equal(__SKILLS__.find(skill => skill.name === '胜兵求战').study, true);
@@ -34,6 +34,8 @@ try {
             enemy.callHook('速度排序前');
             enemy.callHook('速度排序前');
             assert.equal(enemy.Attrs.int, expected);
+            if (round === 3 && enemy !== rear) assert(enemy.isActiveLimit(), '行动前仍保留原犹豫');
+            enemy.clearStateRounds();
         }
         assert.deepEqual(enemies.map(hero => hero.isActiveLimit()), [false, round <= 2, round <= 2]);
     }

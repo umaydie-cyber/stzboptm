@@ -4,14 +4,17 @@ import { createServer } from 'vite';
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
 try {
     const { __SKILLS__ } = await vite.ssrLoadModule('/src/battle/skills.js');
+    const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
     const skill = __SKILLS__.find(s => s.name === '靖边*5');
     for (const cleanse of [true, false]) {
-        const team = Array.from({ length: 3 }, () => ({
-            Storage: {}, cleansed: false,
-            clearAllHarmfulEffects() { this.cleansed = true; }
-        }));
+        const manager = { Round: 1, Record: { pushRecord() {} } };
+        const team = [1040, 1016, 1009].map(id => {
+            const hero = new BattleHero({ id, level: 40, extraAttrsAlloc: {}, equipskill: [] }, 'blue', manager, 100);
+            hero.cleansed = false;
+            hero.clearAllHarmfulEffects = () => { hero.cleansed = true; };
+            return hero;
+        });
         const self = team[1];
-        self.Manger = { Record: { pushRecord() {} } };
         self.getTarget = (range, count, type) => {
             assert.equal(range, 5);
             assert.equal(type, 2);

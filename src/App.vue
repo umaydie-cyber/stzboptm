@@ -545,7 +545,8 @@ const scoreEnvironment = ({ workerCount, environmentLabel, ...payload }) => {
 		</div>
 		<div class="record" v-if="showBattleRecord">
 			<div class="record-item" v-for="e in battleinfo.Record?.Records"
-				:class="{ 'round-title': e.roundTitle == 1, 'hero-round-start': e.heroRoundStart == 1 }">
+				:class="{ 'round-title': e.roundTitle == 1, 'hero-round-start': e.heroRoundStart == 1,
+					'effect-conflict': typeof e.msg === 'string' && e.msg.includes('效果冲突') }">
 				<div v-if="e.heroRoundStart == 1 && e.hero1" class="record-hero-art"
 					:class="{ 'portrait-card-art': isPortraitCard(e.hero1.Id) }"
 					:style="{ backgroundImage: `url(${recordCardImage(e.hero1)})` }"></div>
@@ -1025,6 +1026,12 @@ const scoreEnvironment = ({ workerCount, environmentLabel, ...payload }) => {
 			display: flex;
 			position: relative;
 			padding: 0 7.2vw;
+			&.effect-conflict {
+				color: #ffce86;
+				background-color: rgba(142, 83, 19, .18);
+				& > span { flex-shrink: 0; }
+			}
+
 			.damage-modifiers {
 				margin-left: 0.6em;
 				color: #e4dd9e;

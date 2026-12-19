@@ -12,26 +12,15 @@ try {
     assert.deepEqual([hero.camp, hero.star, hero.cost, hero.army, hero.limit], [5, 5, 35, 1, 4]);
     assert.deepEqual([skill.name, skill.type, skill.limit, skill.rate], ['辕门射戟', 2, 5, 35]);
 
-    const manager = { Round: 1, Over: false, Record: { pushRecord() {}, pushActionRecord() {} } };
+    const logs = [];
+    const manager = { Round: 1, Over: false, Record: { pushRecord: (_, msg) => logs.push(msg), pushActionRecord() {} } };
     const hits = [];
-    const target = {
-        Arms: 10000, Storage: {}, State: { attackDamageSub: { active: null } }, Manger: manager,
-        beHurt(_self, info, source) { hits.push({ info, source }); },
-        addState(name, value, rounds, source, self) {
-            assert.equal(name, 'attackDamageSub');
-            const state = { value, rounds, from: source, hero: self };
-            this.State.attackDamageSub.active = state;
-            this.applied = (this.applied || 0) + 1;
-            return state;
-        },
-        addHook(_on, _name, callback) { this.beforeAction = callback; return 'expire'; },
-        clearHook() { this.beforeAction = null; },
-        delState() { this.State.attackDamageSub.active = null; }
-    };
+    const target = new BattleHero({ id: 1040, level: 40, equipskill: [], extraAttrsAlloc: {} }, 'red', manager, 100);
+    target.beHurt = (_self, info, source) => hits.push({ info, source });
     const self = { Arms: 10000, Manger: manager, getTarget() { return [target]; } };
     for (let round = 1; round <= 8; round++) {
         manager.Round = round;
-        if (round > 1) target.beforeAction?.();
+        const prior = target.State.attackDamageSub.active;
         const before = hits.length;
         assert.equal(skill.callskill(self, 100), true);
         assert([2, 3].includes(hits.length - before));
@@ -40,15 +29,12 @@ try {
             assert.equal(hit.info.rate, 140);
             assert.equal(hit.source, skill);
         }
-        assert.equal(target.applied, Math.ceil(round / 2));
-        if (round % 2 === 1) {
-            assert.equal(target.State.attackDamageSub.active.value, 9999);
-            assert.equal(target.State.attackDamageSub.active.rounds, -1);
-            target.beforeAction?.(); // 同一回合行动时仍生效
-            assert.equal(target.State.attackDamageSub.active.value, 9999);
-        } else assert.equal(target.State.attackDamageSub.active, null);
+        assert.equal(target.State.attackDamageSub.active.value, 9999);
+        if (round % 2 === 0) assert.equal(target.State.attackDamageSub.active, prior);
+        target.clearStateRounds();
+        assert.equal(target.getState('attackDamageSub', 2), round % 2 ? 9999 : 0);
     }
-    assert.equal(target.applied, 4);
+    assert.equal(logs.filter(msg => /效果冲突.*辕门射戟/.test(msg)).length, 4);
     const config = { id: hero.id, level: 40, up: 5, arms: 10000,
         equipskill: [0, 0], extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 } };
     const attacker = new BattleHero(config, 'blue', manager, 100);

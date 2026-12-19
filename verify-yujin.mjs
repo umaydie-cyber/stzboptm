@@ -68,9 +68,16 @@ try {
     defender.Skills[defender.Skill] = { ...skill, battleLevel: 1 };
     defender.callCommandSkill();
     hit(otherEnemy, defender, 2);
-    assert.deepEqual(modifiers, [-25]);
+    assert.deepEqual(modifiers, [-50], "已有的指挥减伤不能被重复施加覆盖");
     hit(ally, otherEnemy, 1);
     assert.deepEqual(modifiers, [22.5]);
+
+    const levelOne = unit(yujin.id, 'blue', 1);
+    levelOne.Skills[levelOne.Skill] = { ...skill, battleLevel: 1 };
+    observeDamage(levelOne);
+    levelOne.callCommandSkill();
+    hit(otherEnemy, levelOne, 2);
+    assert.deepEqual(modifiers, [-25]);
     originalLog('五星于禁与当敌制决验证通过');
 } finally {
     console.log = originalLog;

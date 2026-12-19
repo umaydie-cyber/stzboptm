@@ -9,7 +9,7 @@ try {
   const manager = {
     Round: 1, Over: false,
     addStat() {},
-    Record: { pushRecord: (...v) => records.push(v), pushActionRecord: (...v) => records.push(v) },
+    Record: { Records: records, pushRecord: (...v) => records.push(v), pushActionRecord: (...v) => records.push(v) },
     BlueTeam: { hero: [] }, RedTeam: { hero: [] }
   };
   const config = id => ({ id, level: 50, up: 0, extraAttrsAlloc: {}, equipskill: [] });
