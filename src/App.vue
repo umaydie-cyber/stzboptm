@@ -457,17 +457,20 @@ const scoreEnvironment = ({ workerCount, environmentLabel, ...payload }) => {
 		</div>
 
 		<div class="stbtn-box">
-			<!-- <button @click="testfunc">Debug</button> -->
-			<!-- <div class="stbtn-1" @click="testfunc">DeBug</div> -->
-			<div class="stbtn-1" @click="battleStart">开始战斗</div>
-			<div class="stbtn-1" @click="simulate">{{ simulating ? `模拟中 ${simulationProgress}/${simulationCount}` : '战斗模拟' }}</div>
-			<div class="stbtn-1" @click="showStatistics = !showStatistics; showEnvironmentReport = false">统计</div>
-			<div v-if="earlyGameEnvironmentReport === earlyGameMode && (environmentReport || environmentScoring || environmentError)" class="stbtn-1" @click="showEnvironmentReport = true; showStatistics = false">环境报告</div>
-			<div class="stbtn-1" @click="showTeamConfig = true">配置队伍</div>
-			<button type="button" class="stbtn-1 hero-pool-button" @click="teamConfigRef?.openHeroPool()">武将池</button>
-			<button type="button" class="stbtn-1 hero-pool-button" @click="teamConfigRef?.openSkillPool()">战法池</button>
-			<div class="stbtn-1" @click="showBattleRecord = !showBattleRecord">{{ showBattleRecord ? '隐藏战报' : '显示战报' }}
-			</div>
+			<button type="button" class="stbtn-1" @click="battleStart">开始战斗</button>
+			<button type="button" class="stbtn-1" @click="simulate" :aria-busy="simulating">
+				<template v-if="simulating">
+					<span>模拟中</span>
+					<span class="simulation-progress">{{ simulationProgress }}/{{ simulationCount }}</span>
+				</template>
+				<template v-else>战斗模拟</template>
+			</button>
+			<button type="button" class="stbtn-1" @click="showStatistics = !showStatistics; showEnvironmentReport = false">统计</button>
+			<button type="button" v-if="earlyGameEnvironmentReport === earlyGameMode && (environmentReport || environmentScoring || environmentError)" class="stbtn-1" @click="showEnvironmentReport = true; showStatistics = false">环境报告</button>
+			<button type="button" class="stbtn-1" @click="showTeamConfig = true">配置队伍</button>
+			<button type="button" class="stbtn-1" @click="teamConfigRef?.openHeroPool()">武将池</button>
+			<button type="button" class="stbtn-1" @click="teamConfigRef?.openSkillPool()">战法池</button>
+			<button type="button" class="stbtn-1" @click="showBattleRecord = !showBattleRecord">{{ showBattleRecord ? '隐藏战报' : '显示战报' }}</button>
 		</div>
 		<div class="statistics" v-if="showStatistics">
 			<div class="statistics-header"><h2>战斗统计</h2><button type="button" @click="showStatistics = false" aria-label="关闭统计">关闭 ✕</button></div>
@@ -595,6 +598,7 @@ const scoreEnvironment = ({ workerCount, environmentLabel, ...payload }) => {
 .main {
 	// width: calc((100vh - 4vh) / 0.5625);
 	// height: calc(100vh - 4vh);
+	flex-shrink: 0;
 	width: min(100vw, calc(100vh / 0.5625));
 	height: min(100vh, calc(100vw * 0.5625));
 	// background-image: url(assets/ui/bg.png);
@@ -657,7 +661,7 @@ const scoreEnvironment = ({ workerCount, environmentLabel, ...payload }) => {
 		position: relative;
 		width: 98%;
 		height: 75%;
-		margin-top: 10vh;
+		margin-top: max(54px, min(10vh, 5.625vw));
 		// background-color: rebeccapurple;
 
 		.header-area {
@@ -1015,6 +1019,7 @@ const scoreEnvironment = ({ workerCount, environmentLabel, ...payload }) => {
 		width: 100%;
 		// background-color: red;
 		border-top: solid 1px rgba(240, 221, 167, .2);
+		box-sizing: border-box;
 		padding-top: 1vh;
 		padding-left: 1vw;
 		font-size: 0.8vw;
@@ -1118,44 +1123,33 @@ const scoreEnvironment = ({ workerCount, environmentLabel, ...payload }) => {
 	.card-area .card { cursor: pointer; }
 
 	&>.stbtn-box {
-		position: relative;
-		display: flex;
-		align-self: flex-end;
-		justify-content: flex-end;
-		width: 80%;
-		height: 10%;
-		flex-shrink: 0;
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
 		align-items: center;
-
-		&>* {
-			position: relative;
-		}
-
-		&>.hero-pool-button {
-			background-color: transparent;
-			border: 0;
-			color: inherit;
-		}
+		gap: min(1vw, 1.78vh);
+		width: 98%;
+		min-height: 10%;
+		flex-shrink: 0;
 
 		&>.stbtn-1 {
-			background-image: url(/assets/ui/stbtn-1.png);
-			background-size: cover;
-			background-repeat: no-repeat;
-			background-position: center;
-			font-size: 1.7vw;
-			min-width: 7.4vw;
-			text-align: center;
-			padding: .287vw .998vw;
-			cursor: pointer;
-			// font-weight: 600;
-			letter-spacing: 0.1vw;
-			font-family: "FZLBJW_B";
-			margin: 0 .4vw;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			box-sizing: border-box;
+			min-width: 0;
+			height: 2.2em;
+			padding: 0 4px;
+			font-size: clamp(14px, min(1.6vw, 2.84vh), 42px);
+			line-height: 1.1;
+			white-space: nowrap;
+		}
 
-
-			&:active {
-				transform: scale(.9)
-			}
+		.simulation-progress {
+			font: 0.72em/1.1 Arial, sans-serif;
+			font-variant-numeric: tabular-nums;
+			letter-spacing: normal;
 		}
 	}
 }
@@ -1234,22 +1228,13 @@ const scoreEnvironment = ({ workerCount, environmentLabel, ...payload }) => {
 
 		&>.stbtn-box {
 			width: 100%;
-			height: auto;
-			align-self: stretch;
-			display: grid;
+			min-height: 0;
+			grid-auto-flow: row;
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: 10px;
 			&>.stbtn-1 {
-				min-width: 0;
-				min-height: 44px;
-				margin: 0;
-				padding: 7px 4px;
-				box-sizing: border-box;
-				display: flex;
-				align-items: center;
-				justify-content: center;
+				height: 44px;
 				font-size: 16px;
-				letter-spacing: 0;
 			}
 		}
 		&>.record {
