@@ -584,8 +584,9 @@ export class BattleHero {
             }, { name: '重步兵', type: 4 }, this);
         }
         if (this.CavalryType === 'light') {
-            this.addHook('造成伤害后', '轻骑兵伤害次数', (_attacker, _target, _info, _skill, damage) => {
-                if (damage > 0 && (this.Storage.lightCavalryHits || 0) < 4) {
+            this.addHook('造成伤害后', '轻骑兵伤害次数', (_attacker, _target, info, _skill, damage) => {
+                if (damage > 0 && !info.attackGroup?.lightUsed && (this.Storage.lightCavalryHits || 0) < 4) {
+                    if (info.attackGroup) info.attackGroup.lightUsed = true;
                     this.Storage.lightCavalryHits = (this.Storage.lightCavalryHits || 0) + 1;
                     this.Manger.Record.pushRecord(this, `的【轻骑兵】已造成${this.Storage.lightCavalryHits}/4次伤害`, 1);
                 }
@@ -1681,9 +1682,13 @@ export class BattleHero {
             ? LARGE_DAMAGE_REDUCTION : 0;
         const jixianFront = this.Storage.jixianFront;
         const jixianReduction = jixianFront?.round === this.Manger.Round && !jixianFront.used && [1, 2].includes(damageInfo.type) ? 50 : 0;
-        const shengbingBonus = skill?.type === 2 && attacker.Storage.shengbingStacks &&
+        // 同一段群攻共用 attackGroup。首个有效目标消耗次数，后续目标只复用本段的次数效果。
+        // 各目标的防御、规避、受伤事件仍独立结算，追加攻击另建一组。
+        const group = damageInfo.attackGroup;
+        const bonuses = group?.spent ?? attacker.Storage;
+        const shengbingBonus = skill?.type === 2 && bonuses.shengbingStacks &&
             (attacker.LandGuard ? attacker.Skills[skill.id] === skill : skill.id === attacker.Skill)
-            ? keepTwoDecimal(attacker.Storage.shengbingStacks * attacker.Storage.shengbingPerStack) : 0;
+            ? keepTwoDecimal(bonuses.shengbingStacks * attacker.Storage.shengbingPerStack) : 0;
         const wenfaSource = damageInfo.type === 2 ? this.State.wenfaSource : null;
         const danqiReduction = attacker.getState('allDamageSub', 1, true);
         const qizheng = !commandSnapshot && [2, 4].includes(damageInfo.type) ? this.Storage.fulongQizheng : null;
@@ -1735,7 +1740,7 @@ export class BattleHero {
                 passiveHitModifiers.push({ name: front.name, value: -front.damageReduction, hero: front.hero });
             }
             const middle = attacker.Storage.xingbingZhiji;
-            if (this.Manger.Round <= 4 && middle?.firstDamageBonus && middle.usedRound !== this.Manger.Round) {
+            if (this.Manger.Round <= 4 && middle?.firstDamageBonus && (group?.spent?.firstDamageBonus || middle.usedRound !== this.Manger.Round)) {
                 firstDamageBonus = middle;
                 passiveHitModifiers.push({ name: middle.name, value: middle.firstDamageBonus, hero: middle.hero });
             }
@@ -1847,7 +1852,7 @@ export class BattleHero {
             }
             // 指挥战法可能在战前缓存伤害；第三次策略命中不能继续沿用机先的快照增伤。
             if (attacker.Treasure?.id === 'chengying' && [2, 4].includes(damageInfo.type) &&
-                (attacker.Storage.chengyingStrategyHits || 0) >= 2 &&
+                (bonuses.chengyingStrategyHits || 0) >= 2 &&
                 damageInfo.damageModifiers?.entries?.some(entry => entry.name === '承影·机先')) {
                 const base = damageInfo.troopBaseDamage ?? (damageInfo.type === 2
                     ? attacker.Arms * 178 / (6459 + attacker.Arms)
@@ -1935,7 +1940,15 @@ export class BattleHero {
             this.Arms -= damage;
         }
 
-        if (realDamage > 0 && firstDamageBonus) firstDamageBonus.usedRound = this.Manger.Round;
+        const consumeBonus = realDamage > 0 && !group?.spent;
+        if (group && consumeBonus) {
+            const { lightCavalryHits, chengyingStrategyHits, wentaoUsedRound, shengbingStacks,
+                lingwukongxuanStacks, jingbianAttackBonus, quanjunAttackBonus } = attacker.Storage;
+            group.spent = { lightCavalryHits, chengyingStrategyHits, wentaoUsedRound, shengbingStacks,
+                lingwukongxuanStacks, firstDamageBonus: !!firstDamageBonus, quanjunAttackBonus,
+                jingbianAttackBonus: jingbianAttackBonus && { ...jingbianAttackBonus } };
+        }
+        if (consumeBonus && firstDamageBonus) firstDamageBonus.usedRound = this.Manger.Round;
         if (realDamage > 0 && jihuo && this.Storage.jihuoVulnerability === jihuo) delete this.Storage.jihuoVulnerability;
         if (realDamage > 0 && protection && --protection.remaining === 0) delete this.Storage.fuwangProtection;
         if (realDamage > 0 && wenfaSource) this.State.wenfaSource = null;
@@ -1953,11 +1966,11 @@ export class BattleHero {
             delete attacker.Storage.rattanAssault;
         }
         const quanjunBonus = damageInfo.type === 1 && attacker.Storage.quanjunAttackBonus;
-        if (realDamage > 0 && quanjunBonus && --quanjunBonus.remaining === 0) {
+        if (consumeBonus && quanjunBonus && --quanjunBonus.remaining === 0) {
             delete attacker.Storage.quanjunAttackBonus;
         }
         const jingbian = [1, 3].includes(damageInfo.type) && attacker.Storage.jingbianAttackBonus;
-        if (realDamage > 0 && jingbian && --jingbian.remaining === 0) {
+        if (consumeBonus && jingbian && --jingbian.remaining === 0) {
             delete attacker.Storage.jingbianAttackBonus;
             this.Manger.Record.pushRecord(attacker, `的【${jingbian.skill.name}】攻击增伤次数已用尽`, 1);
         }
@@ -1973,17 +1986,17 @@ export class BattleHero {
             if (ally.Posname === '大营' && ally.Arms <= 0) this.Manger.Over = true;
             ally.callHook('实际受伤后', loss, null, attacker);
         }
-        if (!commandSnapshot && realDamage > 0 && attacker.InfantryTraits?.includes('strategy') &&
+        if (!commandSnapshot && consumeBonus && attacker.InfantryTraits?.includes('strategy') &&
             [2, 4].includes(damageInfo.type) && attacker.Manger.Round >= 3 &&
             attacker.Storage.wentaoUsedRound !== attacker.Manger.Round) {
             attacker.Storage.wentaoUsedRound = attacker.Manger.Round;
             attacker.Manger.Record.pushRecord(attacker, '的【步兵·文韬】本回合首次策略伤害已触发', 1);
         }
-        if (!attacker.LandGuard && realDamage > 0 && shengbingBonus && [1, 2, 4].includes(damageInfo.type)) {
+        if (!attacker.LandGuard && consumeBonus && shengbingBonus && [1, 2, 4].includes(damageInfo.type)) {
             attacker.Storage.shengbingStacks = 0;
             attacker.Manger.Record.pushRecord(attacker, '的【胜兵求战】下次主动主战法伤害加成已消耗', 1);
         }
-        if (realDamage > 0 && [1, 2].includes(damageInfo.type) && skill?.type === 2 && attacker.Storage.lingwukongxuanStacks) {
+        if (consumeBonus && [1, 2].includes(damageInfo.type) && skill?.type === 2 && attacker.Storage.lingwukongxuanStacks) {
             attacker.Storage.lingwukongxuanStacks = 0;
             attacker.Manger.Record.pushRecord(attacker, '的【令无空悬】下次主动战法伤害加成已消耗', 1);
         }
@@ -1991,7 +2004,7 @@ export class BattleHero {
         if (realDamage > 0 && jixianReduction) jixianFront.used = true;
         if (realDamage > 0 && firstWhiteCloakHit) this.Storage.whiteCloakFirstHitTaken = true;
         if (realDamage > 0 && this.Storage.madaiDefenseStacks) this.Storage.madaiDefenseStacks = 0;
-        if (realDamage > 0 && attacker.Treasure?.id === 'chengying' && [2, 4].includes(damageInfo.type) &&
+        if (consumeBonus && attacker.Treasure?.id === 'chengying' && [2, 4].includes(damageInfo.type) &&
             this.Manger.Round >= 1 && (attacker.Storage.chengyingStrategyHits || 0) < 2) {
             attacker.Storage.chengyingStrategyHits = (attacker.Storage.chengyingStrategyHits || 0) + 1;
             this.Manger.Record.pushRecord(attacker, `的【承影·机先】已造成${attacker.Storage.chengyingStrategyHits}/2次策略伤害`, 1);

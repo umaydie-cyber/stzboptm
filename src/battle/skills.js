@@ -557,13 +557,14 @@ export const __SKILLS__ = [
                 if (manager.Round < 5 || manager.Round > 8 || self.Arms <= 0) return;
                 const targets = self.getTarget(this.limit, Infinity).filter(enemy =>
                     enemy.BattleCamp !== self.BattleCamp && enemy.Attrs.int < self.Attrs.int);
+                const attackGroup = {};
                 for (const enemy of targets) {
                     if (manager.Over || self.Arms <= 0) break;
                     if (enemy.Arms <= 0 || !getRandomBool(self.getRealSkillRate(60))) continue;
                     const rate = liveIntelligenceRate(this, self, 140, 1.4);
                     self.Manger.Record.pushActionRecord(self, enemy, `的【${this.name}】对`,
                         `造成策略伤害（伤害率${rate}%）`, 1);
-                    enemy.beHurt(self, { type: 2, rate }, this);
+                    enemy.beHurt(self, { attackGroup, type: 2, rate }, this);
                 }
             }, this, self, 'buff', false);
         }
@@ -922,9 +923,10 @@ export const __SKILLS__ = [
             const execute = () => {
                 for (const [count, base] of [[this.target, 80], [2, 70]]) {
                     const rate = levelValue(this.battleLevel, base);
+                    const attackGroup = {};
                     for (const enemy of self.getTarget(range, count)) {
                         if (self.Manger.Over || self.Arms <= 0) return;
-                        enemy.beHurt(self, { type: 1, rate }, this);
+                        enemy.beHurt(self, { attackGroup, type: 1, rate }, this);
                     }
                 }
             };
@@ -1036,8 +1038,9 @@ export const __SKILLS__ = [
                 const loss = clacSkillAdditionRate(base, base / 150, self.Attrs.atk, keepTwoDecimal);
                 const attrs = value => ({ atk: value, def: value, int: value });
                 const { Record: record } = self.Manger;
+                const attackGroup = {};
                 for (const target of targets) {
-                    target.beHurt(self, { type: 1, rate }, this);
+                    target.beHurt(self, { attackGroup, type: 1, rate }, this);
                     if (self.Manger.Over || self.Arms <= 0) return;
                     if (target.Arms <= 0) continue;
                     reduceAttributesTemporarily(target, self, this, attrs(loss), 2);
@@ -1197,9 +1200,10 @@ export const __SKILLS__ = [
             const rate = levelValue(this.battleLevel, 75);
             const reduction = levelValue(this.battleLevel, 12.5);
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
+            const attackGroup = {};
             for (const target of targets) {
                 if (self.Manger.Over || self.Arms <= 0) break;
-                target.beHurt(self, { type: 1, rate }, this);
+                target.beHurt(self, { attackGroup, type: 1, rate }, this);
                 if (target.Arms > 0) target.addState('attackDamageSub', reduction, 2, this, self);
             }
             return true;
@@ -1444,10 +1448,11 @@ export const __SKILLS__ = [
             const reduction = Math.round(250 * scale) / 10;
             const vulnerability = Math.round(125 * scale) / 10;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
+            const attackGroup = {};
             for (const target of targets) {
                 if (manager.Over || self.Arms <= 0) break;
                 if (target.Arms <= 0) continue;
-                target.beHurt(self, { type: 1, rate }, this);
+                target.beHurt(self, { attackGroup, type: 1, rate }, this);
                 if (manager.Over || target.Arms <= 0) continue;
                 target.addState('activeDamageSub', reduction, 2, this, self);
                 target.addState('beActiveDamageAdd', vulnerability, 2, this, self);
@@ -1494,9 +1499,10 @@ export const __SKILLS__ = [
             const rate = clacSkillAdditionRate(damageBase, damageBase / 150, self.Attrs.int, keepTwoDecimal);
             const reduction = clacSkillAdditionRate(reductionBase, reductionBase / 150, self.Attrs.def, keepTwoDecimal);
             manager.Record.pushRecord(self, `发动【${this.name}】`);
+            const attackGroup = {};
             for (const enemy of enemies) {
                 if (manager.Over || self.Arms <= 0) break;
-                enemy.beHurt(self, { type: 2, rate }, this);
+                enemy.beHurt(self, { attackGroup, type: 2, rate }, this);
             }
             if (!manager.Over && self.Arms > 0) {
                 self.addState('beAttackDamageSub', reduction, 2, this, self);
@@ -1631,9 +1637,10 @@ export const __SKILLS__ = [
                 const enemies = self.getTarget(4, 2);
                 if (!enemies.length) return;
                 manager.Record.pushRecord(self, `触发【${this.name}】`);
+                const attackGroup = {};
                 for (const enemy of enemies) {
                     if (manager.Over || self.Arms <= 0) break;
-                    enemy.beHurt(self, { type: 1, rate }, this);
+                    enemy.beHurt(self, { attackGroup, type: 1, rate }, this);
                     if (enemy.Arms <= 0 || enemy.hasStoredConflict('下次攻击或策略攻击伤害降低', this, self,
                         enemy.Storage.rattanAssault ?? enemy.Storage.duanshouNextAttack)) continue;
                     enemy.Storage.rattanAssault = { value, source: self, skill: this };
@@ -1845,9 +1852,10 @@ export const __SKILLS__ = [
             const rate = Math.round(875 * scale) / 10;
             const defenseLoss = Math.round(150 * scale) / 10;
             const execute = () => {
+                const attackGroup = {};
                 for (const enemy of self.getTarget(range, this.target)) {
                     if (manager.Over || self.Arms <= 0) break;
-                    enemy.beHurt(self, { type: 1, rate }, this);
+                    enemy.beHurt(self, { attackGroup, type: 1, rate }, this);
                     if (manager.Over || enemy.Arms <= 0) continue;
                     reduceAttributesTemporarily(enemy, self, this, { def: defenseLoss }, 2);
                     manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, `防御降低${defenseLoss}点，持续2回合`, 1);
@@ -1952,10 +1960,11 @@ export const __SKILLS__ = [
             const shakenRate = Math.round(40 * scale * 10) / 10;
             const moraleLoss = Math.round(5 * scale * 10) / 10;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
+            const attackGroup = {};
             for (const target of targets) {
                 if (manager.Over || self.Arms <= 0) break;
                 if (target.Arms <= 0) continue;
-                target.beHurt(self, { type: 1, rate }, this);
+                target.beHurt(self, { attackGroup, type: 1, rate }, this);
                 if (manager.Over || self.Arms <= 0 || target.Arms <= 0) continue;
                 target.applyContinuousDamage('动摇', self, this, shakenRate, 1, false, null, { atAction: true });
                 target.Morale = Math.max(0, keepTwoDecimal(target.Morale - moraleLoss));
@@ -2136,10 +2145,11 @@ export const __SKILLS__ = [
             const manager = self.Manger;
             const round = manager.Round;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
+            const attackGroup = {};
             for (const target of targets) {
                 if (manager.Over || self.Arms <= 0) break;
                 if (target.Arms <= 0) continue;
-                target.beHurt(self, { type: 1, rate }, this);
+                target.beHurt(self, { attackGroup, type: 1, rate }, this);
                 if (manager.Over || self.Arms <= 0 || target.Arms <= 0) continue;
                 if (applyNoRecover(target, round + 2, self, this)) {
                     manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, '无法恢复兵力，持续2回合', 1);
@@ -2173,10 +2183,11 @@ export const __SKILLS__ = [
             const reduction = clacSkillAdditionRate(base, base / 150, self.Attrs.def, keepTwoDecimal);
             const manager = self.Manger;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
+            const attackGroup = {};
             for (const target of targets) {
                 if (manager.Over || self.Arms <= 0) break;
                 if (target.Arms <= 0) continue;
-                target.beHurt(self, { type: 1, rate }, this);
+                target.beHurt(self, { attackGroup, type: 1, rate }, this);
                 if (!manager.Over && target.Arms > 0 && !target.tryQiqinDefense('控制', self)) target.applyTaunt(self, this);
             }
             if (!manager.Over && self.Arms > 0) self.addState('beAttackDamageSub', reduction, 0, this, self);
@@ -2280,9 +2291,10 @@ export const __SKILLS__ = [
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             payTroopCost(self, this);
             self.addState('activeDamageAdd', bonus, 1, this, self);
+            const attackGroup = {};
             for (const target of targets) {
                 if (manager.Over || self.Arms <= 0) break;
-                if (target.Arms > 0) target.beHurt(self, { type: 1, rate }, this);
+                if (target.Arms > 0) target.beHurt(self, { attackGroup, type: 1, rate }, this);
             }
             return true;
         }
@@ -2303,9 +2315,10 @@ export const __SKILLS__ = [
                 target.clearActiveBuffs();
                 record.pushActionRecord(self, target, `的【${this.name}】使`, '移除可驱散的有益效果', 1);
             }
+            const attackGroup = {};
             for (const target of targets) {
                 if (self.Manger.Over || self.Arms <= 0) break;
-                if (target.Arms > 0) target.beHurt(self, { type: 1, rate }, this);
+                if (target.Arms > 0) target.beHurt(self, { attackGroup, type: 1, rate }, this);
             }
             return true;
         }
@@ -2407,9 +2420,10 @@ export const __SKILLS__ = [
             const reduction = Math.round(10 * multiplier * 10) / 10;
             const record = self.Manger.Record;
             record.pushRecord(self, `发动【${this.name}】`);
+            const attackGroup = {};
             for (const target of targets) {
                 if (self.Manger.Over || self.Arms <= 0) break;
-                target.beHurt(self, { type: 2, rate }, this);
+                target.beHurt(self, { attackGroup, type: 2, rate }, this);
                 if (self.Manger.Over || target.Arms <= 0 || target.Morale >= self.Morale) continue;
                 reduceAttributesTemporarily(target, self, this, { int: reduction }, 1);
                 record.pushActionRecord(self, target, `的【${this.name}】使`, `谋略降低${reduction}点，持续1回合`, 1);
@@ -2519,9 +2533,10 @@ export const __SKILLS__ = [
             const rate = Math.round(112.5 * (1 + (level - 1) / 9) * 10) / 10;
             const record = self.Manger.Record;
             record.pushRecord(self, `发动【${this.name}】`);
+            const attackGroup = {};
             for (const target of targets) {
                 if (self.Manger.Over || self.Arms <= 0) break;
-                target.beHurt(self, { type: 1, rate }, this);
+                target.beHurt(self, { attackGroup, type: 1, rate }, this);
             }
             if (!self.Manger.Over && self.Arms > 0) {
                 changeAttributesTemporarily(self, self, this, { atk: keepTwoDecimal(self.Attrs.atk * 0.5) }, 1, 'debuff');
@@ -2595,9 +2610,10 @@ export const __SKILLS__ = [
             const rate = Math.round(25 * (1 + (level - 1) / 9) * 10) / 10;
             const record = self.Manger.Record;
             record.pushRecord(self, `发动【${this.name}】`);
+            const attackGroup = {};
             for (const target of targets) {
                 if (self.Manger.Over || self.Arms <= 0) break;
-                target.beHurt(self, { type: 1, rate }, this);
+                target.beHurt(self, { attackGroup, type: 1, rate }, this);
             }
             if (self.Manger.Over) return true;
             const survivors = targets.filter(target => target.Arms > 0);
@@ -2755,13 +2771,15 @@ export const __SKILLS__ = [
                 const bonus = clacSkillAdditionRate(base, base / 200, self.Attrs.def, keepTwoDecimal);
                 self.addState('attackDamageAdd', bonus, -1, this, self);
                 const targets = self.getTarget(range, this.target);
+                const attackGroup = {};
                 for (const target of targets) {
                     if (manager.Over || self.Arms <= 0) return;
-                    target.beHurt(self, { type: 1, rate }, this);
+                    target.beHurt(self, { attackGroup, type: 1, rate }, this);
                 }
+                const followUpGroup = {};
                 for (const target of targets) {
                     if (manager.Over || self.Arms <= 0) return;
-                    if (target.BisicArm === 1 && target.Arms > 0) target.beHurt(self, { type: 1, rate: extraRate }, this);
+                    if (target.BisicArm === 1 && target.Arms > 0) target.beHurt(self, { attackGroup: followUpGroup, type: 1, rate: extraRate }, this);
                 }
             };
             if (!forced) return self.addReadySkill(this, 1, execute);
@@ -2787,9 +2805,10 @@ export const __SKILLS__ = [
             payTroopCost(self, this);
             self.addState('beAttackDamageSub', reduction, 1, this, self);
             self.addState('beInteDamageSub', reduction, 1, this, self);
+            const attackGroup = {};
             for (const target of targets) {
                 if (manager.Over || self.Arms <= 0) break;
-                if (target.Arms > 0) target.beHurt(self, { type: 1, rate }, this);
+                if (target.Arms > 0) target.beHurt(self, { attackGroup, type: 1, rate }, this);
             }
             return true;
         }
@@ -2808,9 +2827,10 @@ export const __SKILLS__ = [
             const rate = Math.round(100 * scale * 10) / 10;
             const reduction = Math.round(20 * scale * 10) / 10;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
+            const attackGroup = {};
             for (const target of targets) {
                 if (manager.Over || self.Arms <= 0) break;
-                target.beHurt(self, { type: 1, rate }, this);
+                target.beHurt(self, { attackGroup, type: 1, rate }, this);
                 if (manager.Over || target.Arms <= 0) continue;
                 reduceAttributesTemporarily(target, self, this, { spd: reduction }, 2);
                 manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, `速度降低${reduction}点，持续2回合`, 1);
@@ -2927,9 +2947,10 @@ export const __SKILLS__ = [
             const rate = Math.round(105 * scale * 10) / 10;
             const reduction = Math.round(32.5 * scale * 10) / 10;
             const execute = () => {
+                const attackGroup = {};
                 for (const enemy of self.getTarget(range, this.target)) {
                     if (manager.Over || self.Arms <= 0) break;
-                    enemy.beHurt(self, { type: 1, rate }, this);
+                    enemy.beHurt(self, { attackGroup, type: 1, rate }, this);
                     if (manager.Over || enemy.Arms <= 0) continue;
                     reduceAttributesTemporarily(enemy, self, this, { def: reduction, int: reduction }, 2);
                     manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, `防御和谋略各降低${reduction}点，持续2回合`, 1);
@@ -2953,9 +2974,10 @@ export const __SKILLS__ = [
             const rate = Math.round(99 * scale * 10) / 10;
             const intelLoss = Math.round(25 * scale * 10) / 10;
             const execute = () => {
+                const attackGroup = {};
                 for (const enemy of self.getTarget(range, this.target)) {
                     if (manager.Over || self.Arms <= 0) break;
-                    enemy.beHurt(self, { type: 1, rate }, this);
+                    enemy.beHurt(self, { attackGroup, type: 1, rate }, this);
                     if (manager.Over || enemy.Arms <= 0) continue;
                     reduceAttributesTemporarily(enemy, self, this, { int: intelLoss }, 1);
                     manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, `谋略降低${intelLoss}点，持续1回合`, 1);
@@ -3336,14 +3358,16 @@ export const __SKILLS__ = [
                 const burnRate = scaled(38);
                 const chance = Math.round((35 + (skillLevel - 1) * 15 / 9) * 10) / 10;
                 const roll = () => getRandomBool(self.getRealSkillRate(chance));
+                const attackGroup = {};
                 for (const target of targets) {
                     if (manager.Over || self.Arms <= 0) return;
-                    target.beHurt(self, { type: 2, rate: firstRate }, this);
+                    target.beHurt(self, { attackGroup, type: 2, rate: firstRate }, this);
                 }
+                const followUpGroup = {};
                 for (const target of targets) {
                     if (manager.Over || self.Arms <= 0) return;
                     if (target.Arms <= 0) continue;
-                    if (roll()) target.beHurt(self, { type: 2, rate: followUpRate }, this);
+                    if (roll()) target.beHurt(self, { attackGroup: followUpGroup, type: 2, rate: followUpRate }, this);
                     if (manager.Over || self.Arms <= 0) return;
                     if (target.Arms > 0) target.applyContinuousDamage('燃烧', self, this, burnRate, 2, false, roll);
                 }
@@ -3438,9 +3462,10 @@ export const __SKILLS__ = [
             const rate = Math.round(45 * multiplier * 10) / 10;
             const reduction = Math.round(8 * multiplier * 10) / 10;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
+            const attackGroup = {};
             for (const target of targets) {
                 if (manager.Over || self.Arms <= 0) break;
-                target.beHurt(self, { type: 1, rate }, this);
+                target.beHurt(self, { attackGroup, type: 1, rate }, this);
                 if (manager.Over || target.Arms <= 0) continue;
                 reduceAttributesTemporarily(target, self, this, { atk: reduction }, 2);
                 manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, `攻击降低${reduction}点，持续2回合`, 1);
@@ -3527,9 +3552,10 @@ export const __SKILLS__ = [
                 };
                 const rate = scaled(105);
                 const reduction = scaled(3.6);
+                const attackGroup = {};
                 for (const target of self.getTarget(range, this.target)) {
                     if (manager.Over || self.Arms <= 0) break;
-                    target.beHurt(self, { type: 2, rate }, this);
+                    target.beHurt(self, { attackGroup, type: 2, rate }, this);
                     if (manager.Over || target.Arms <= 0) continue;
                     reduceAttributesTemporarily(target, self, this, { def: reduction }, 2);
                     manager.Record.pushActionRecord(self, target, `的【${this.name}】使`, `防御降低${reduction}点，持续2回合`, 1);
@@ -3765,18 +3791,20 @@ export const __SKILLS__ = [
             record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
 
             payTroopCost(self, this);
+            const attackGroup = {};
             for (const enemy of targets) {
                 if (manager.Over || self.Arms <= 0) return true;
-                if (enemy.Arms > 0) enemy.beHurt(self, { type: 1, rate: firstRate }, this);
+                if (enemy.Arms > 0) enemy.beHurt(self, { attackGroup, type: 1, rate: firstRate }, this);
             }
             if (manager.Over || self.Arms <= 0 || !targets.some(enemy => enemy.Arms > 0)) return true;
             const chance = self.getRealSkillRate(40);
             const triggered = getRandomBool(chance);
             record.pushRecord(self, `的【${this.name}】追加猛攻判定（${chance}%）：${triggered ? '成功' : '失败'}`, 1);
             if (!triggered) return true;
+            const followUpGroup = {};
             for (const enemy of targets) {
                 if (manager.Over || self.Arms <= 0) break;
-                if (enemy.Arms > 0) enemy.beHurt(self, { type: 1, rate: followUpRate }, this);
+                if (enemy.Arms > 0) enemy.beHurt(self, { attackGroup: followUpGroup, type: 1, rate: followUpRate }, this);
             }
             return true;
         }
@@ -3879,9 +3907,10 @@ export const __SKILLS__ = [
             const states = ['beAttackDamageAdd', 'beInteDamageAdd'];
             for (const name of states) self.addState(name, 12, 2, this, self);
 
+            const attackGroup = {};
             for (const enemy of self.getTarget(range, getRandomInt(...this.target))) {
                 if (manager.Over || self.Arms <= 0) break;
-                enemy.beHurt(self, { type: 1, rate }, this);
+                enemy.beHurt(self, { attackGroup, type: 1, rate }, this);
             }
             return true;
         }
@@ -4160,9 +4189,10 @@ export const __SKILLS__ = [
                 const skillLevel = this.battleLevel ?? 10;
                 const base = Math.round((115.5 + (skillLevel - 1) * 115.5 / 9) * 10) / 10;
                 const rate = clacSkillAdditionRate(base, 2.45, self.Attrs.int, keepTwoDecimal);
+                const attackGroup = {};
                 for (const enemy of self.getTarget(range, getRandomInt(...this.target))) {
                     if (self.Manger.Over || self.Arms <= 0) break;
-                    enemy.beHurt(self, { type: 2, rate }, this);
+                    enemy.beHurt(self, { attackGroup, type: 2, rate }, this);
                 }
             };
             if (!forced) return self.addReadySkill(this, 1, execute);
@@ -4362,9 +4392,10 @@ export const __SKILLS__ = [
             const reduction = clacSkillAdditionRate(base, base / 300, self.Attrs.atk, value => Math.round(value * 10) / 10);
             const manager = self.Manger;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
+            const attackGroup = {};
             for (const enemy of self.getTarget(this.limit, this.target)) {
                 if (manager.Over || self.Arms <= 0) break;
-                enemy.beHurt(self, { type: 1, rate: damageRate }, this);
+                enemy.beHurt(self, { attackGroup, type: 1, rate: damageRate }, this);
                 if (enemy.Arms > 0) enemy.addState('inteDamageSub', reduction, 1, this, self);
             }
             return true;
@@ -4451,9 +4482,10 @@ export const __SKILLS__ = [
             const execute = () => {
                 const targets = self.getTarget(range, this.target);
                 if (!targets.length) return;
+                const attackGroup = {};
                 for (const target of targets) {
                     if (manager.Over || self.Arms <= 0) return;
-                    if (target.Arms > 0) target.beHurt(self, { type: 1, rate: attackRate }, this);
+                    if (target.Arms > 0) target.beHurt(self, { attackGroup, type: 1, rate: attackRate }, this);
                 }
                 if (manager.Over || self.Arms <= 0 || !getRandomBool(self.getRealSkillRate(50))) return;
                 const [target] = self.getTarget(range, 1);
@@ -4482,9 +4514,10 @@ export const __SKILLS__ = [
             const controlRate = Math.round(40 * multiplier * 10) / 10;
             const record = self.Manger.Record;
             record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            const attackGroup = {};
             for (const target of targets) {
                 if (self.Manger.Over) break;
-                target.beHurt(self, { type: 1, rate: attackRate }, this);
+                target.beHurt(self, { attackGroup, type: 1, rate: attackRate }, this);
                 if (target.Arms <= 0 || self.Manger.Over) continue;
                 const controls = [['activeLimit', '犹豫'], ['attackLimit', '怯战']];
                 const choices = self.LandGuard?.landLevel === 8 ? [controls[getRandomInt(0, 1)]] : controls;
@@ -4740,9 +4773,10 @@ export const __SKILLS__ = [
             const execute = () => {
                 const rate = clacSkillAdditionRate(baseRate, 1.375, self.Attrs.int, keepTwoDecimal);
                 const targets = self.getTarget(range, this.target);
+                const attackGroup = {};
                 for (const enemy of targets) {
                     if (manager.Over || self.Arms <= 0) return;
-                    enemy.beHurt(self, { type: 2, rate }, this);
+                    enemy.beHurt(self, { attackGroup, type: 2, rate }, this);
                 }
                 if (manager.Over || self.Arms <= 0) return;
                 const survivors = targets.filter(enemy => enemy.Arms > 0);
@@ -4897,9 +4931,10 @@ export const __SKILLS__ = [
             const shakenRate = atLevel(25);
             const extraRate = atLevel(70);
             const execute = () => {
+                const attackGroup = {};
                 for (const enemy of self.getTarget(range, getRandomInt(...this.target))) {
                     if (manager.Over || self.Arms <= 0) break;
-                    enemy.beHurt(self, { type: 1, rate: attackRate }, this);
+                    enemy.beHurt(self, { attackGroup, type: 1, rate: attackRate }, this);
                     if (manager.Over || enemy.Arms <= 0) continue;
                     const onFinalTick = () => {
                         const chance = self.getRealSkillRate(50);
@@ -5054,9 +5089,10 @@ export const __SKILLS__ = [
             };
             const attackRate = rateAtIntelligence(59.5);
             manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
+            const attackGroup = {};
             for (const target of self.getTarget(range, this.target)) {
                 if (manager.Over || self.Arms <= 0) break;
-                target.beHurt(self, { type: 2, rate: attackRate }, this);
+                target.beHurt(self, { attackGroup, type: 2, rate: attackRate }, this);
             }
             if (!manager.Over && self.Arms > 0) {
                 const recovery = calcRecoverAtRate(self.Arms, rateAtIntelligence(54.5));
@@ -5196,9 +5232,10 @@ export const __SKILLS__ = [
             const burnRate = clacSkillAdditionRate(burnBase, burnBase / 195, self.Attrs.int, tenth);
             const manager = self.Manger;
             manager.Record.pushRecord(self, `发动【${this.name}】（${this.battleLevel ?? 10}级）`);
+            const attackGroup = {};
             for (const enemy of self.getTarget(range, getRandomInt(1, 3))) {
                 if (manager.Over || self.Arms <= 0) break;
-                enemy.beHurt(self, { type: 1, rate: attackRate }, this);
+                enemy.beHurt(self, { attackGroup, type: 1, rate: attackRate }, this);
                 if (manager.Over || enemy.Arms <= 0) continue;
                 reduceAttributesTemporarily(enemy, self, this, { def: defenseLoss }, 2);
                 manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`,
@@ -5221,9 +5258,10 @@ export const __SKILLS__ = [
             const attackLoss = 22.5 + 22.5 * growth;
             const execute = () => {
                 const manager = self.Manger;
+                const attackGroup = {};
                 for (const enemy of self.getTarget(range, this.target)) {
                     if (manager.Over || self.Arms <= 0) break;
-                    enemy.beHurt(self, { type: 1, rate: attackRate }, this);
+                    enemy.beHurt(self, { attackGroup, type: 1, rate: attackRate }, this);
                     if (manager.Over || enemy.Arms <= 0) continue;
                     reduceAttributesTemporarily(enemy, self, this, { atk: attackLoss }, 2);
                     manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, `攻击降低${attackLoss}，持续2回合`, 1);
@@ -5498,10 +5536,11 @@ export const __SKILLS__ = [
 
             if (manager.Over || self.Arms <= 0) return true;
             const rate = Math.max(0, 160 + 1.75 * (self.Attrs.int - 80));
+            const attackGroup = {};
             for (const enemy of self.getTarget(this.limit, 2)) {
                 if (manager.Over || self.Arms <= 0) break;
                 manager.Record.pushActionRecord(self, enemy, `的【${this.name}】对`, '发动策略攻击', 1);
-                enemy.beHurt(self, { type: 2, rate }, this);
+                enemy.beHurt(self, { attackGroup, type: 2, rate }, this);
                 if (enemy !== physicalTarget || enemy.Arms <= 0) continue;
                 if (enemy.applyControl('confusion', 1, this, self)) {
                     manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`, '陷入混乱1回合', 1);
@@ -5573,12 +5612,13 @@ export const __SKILLS__ = [
                 if (!getRandomBool(50)) return;
                 const enemies = self.BattleCamp === 'blue' ? manager.RedTeam.hero : manager.BlueTeam.hero;
                 const rate = 220 + 1.585 * (self.Attrs.int - 80);
+                const attackGroup = {};
                 for (const enemy of enemies) {
                     if (manager.Over || self.Arms <= 0) break;
                     if (enemy.Arms <= 0 || !(enemy.State.confusion.rounds > 0 || enemy.isRage())) continue;
                     if (enemy.blocksCommandEffect(this, self)) continue;
                     manager.Record.pushActionRecord(self, enemy, `的【${this.name}】对`, '发动策略攻击', 1);
-                    enemy.beHurt(self, { type: 2, rate }, this);
+                    enemy.beHurt(self, { attackGroup, type: 2, rate }, this);
                 }
             }, this, self);
         }
@@ -5788,9 +5828,10 @@ export const __SKILLS__ = [
                 const recoveryBase = Math.round(74.5 * multiplier * 10) / 10;
                 const damageRate = intelligence >= 80 ? damageBase + 2.25 * (intelligence - 80)
                     : clacSkillAdditionRate(damageBase, 2.25, intelligence);
+                const attackGroup = {};
                 for (const target of self.getTarget(range, this.target)) {
                     if (manager.Over || self.Arms <= 0) return;
-                    if (target.Arms > 0) target.beHurt(self, { type: 2, rate: damageRate }, this);
+                    if (target.Arms > 0) target.beHurt(self, { attackGroup, type: 2, rate: damageRate }, this);
                 }
                 if (manager.Over || self.Arms <= 0) return;
                 const recovery = intelligence >= 80 ? calcRecoverAtRate(self.Arms, recoveryBase + 1.175 * (intelligence - 80))
@@ -5914,9 +5955,10 @@ export const __SKILLS__ = [
                 const enemies = self.getTarget(this.limit, 2);
                 if (!enemies.length) return;
                 record.pushRecord(self, `的【${this.name}】叠满3层，发动追加攻击`, 1);
+                const attackGroup = {};
                 for (const target of enemies) {
                     if (self.Manger.Over || self.Arms <= 0) break;
-                    if (target.Arms > 0) target.beHurt(self, { type: 1, rate: 240 }, this);
+                    if (target.Arms > 0) target.beHurt(self, { attackGroup, type: 1, rate: 240 }, this);
                 }
                 self.Storage.chengjianStacks = 0;
                 record.pushRecord(self, `的【${this.name}】攻击伤害提升效果消失`, 1);
@@ -5936,9 +5978,10 @@ export const __SKILLS__ = [
             const bonus = Math.round(20 * scale * 10) / 10;
             const rate = Math.round(60 * scale * 10) / 10;
             self.addState('attackDamageAdd', bonus, 0, this, self);
+            const attackGroup = {};
             for (const enemy of self.getTarget(this.limit, this.target)) {
                 if (self.Manger.Over || self.Arms <= 0) break;
-                if (enemy.Arms > 0) enemy.beHurt(self, { type: 1, rate }, this);
+                if (enemy.Arms > 0) enemy.beHurt(self, { attackGroup, type: 1, rate }, this);
             }
             return true;
         }
@@ -5980,10 +6023,11 @@ export const __SKILLS__ = [
             const attackRate = damageRate(176, 1.95);
             const burnRate = damageRate(86, 0.825);
             manager.Record.pushRecord(self, `发动【${this.name}】`);
+            const attackGroup = {};
             for (const enemy of self.getTarget(this.limit, this.target)) {
                 if (manager.Over) break;
                 if (enemy.Arms <= 0) continue;
-                enemy.beHurt(self, { type: 2, rate: attackRate }, this);
+                enemy.beHurt(self, { attackGroup, type: 2, rate: attackRate }, this);
                 if (!manager.Over && enemy.Arms > 0) {
                     enemy.applyContinuousDamage('燃烧', self, this, burnRate, 1, false,
                         target => target.Arms * 2 > target.OriginAttrs.arms);
@@ -6183,8 +6227,9 @@ export const __SKILLS__ = [
                     enemy.Arms > 0 && enemy.State.activeLimit.rounds > 0);
                 const rate = levelValue(this.battleLevel, enhanced ? 275 : 225);
                 if (enhanced) self.Manger.Record.pushRecord(self, `的【${this.name}】因敌军全体犹豫，本次攻击无视规避，伤害率提升至${rate}%`, 1);
+                const attackGroup = {};
                 for (const target of self.getTarget(this.limit, getRandomInt(2, 3))) {
-                    target.beHurt(self, { type: 1, rate, ignoreTroopCounter: true, ignoreEvasion: enhanced }, this);
+                    target.beHurt(self, { attackGroup, type: 1, rate, ignoreTroopCounter: true, ignoreEvasion: enhanced }, this);
                 }
             });
         }
@@ -6198,8 +6243,9 @@ export const __SKILLS__ = [
             if (!getRandomBool(currentRate)) return false;
             const rate = Math.round(950 * (1 + ((this.battleLevel ?? 10) - 1) / 9)) / 10;
             return self.addReadySkill(this, 1, () => {
+                const attackGroup = {};
                 for (const target of self.getTarget(this.limit, 3)) {
-                    target.beHurt(self, { type: 1, rate }, this);
+                    target.beHurt(self, { attackGroup, type: 1, rate }, this);
                     if (target.Arms <= 0) continue;
                     if (target.applyControl('activeLimit', 1, this, self)) {
                         self.Manger.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入犹豫1回合', 1);
@@ -6261,12 +6307,14 @@ export const __SKILLS__ = [
             const casts = self.Storage.zishanJiangbiaoCasts || 0;
             const increase = levelValue(this.battleLevel, 20);
             const strategyRate = keepTwoDecimal((levelValue(this.battleLevel, 100) + increase * casts) * scale);
+            const attackGroup = {};
             for (const ally of self.getTarget(this.limit, 2, 3)) {
-                ally.beHurt(self, { type: 1, rate: levelValue(this.battleLevel, 30) }, this);
+                ally.beHurt(self, { attackGroup, type: 1, rate: levelValue(this.battleLevel, 30) }, this);
             }
             self.revocer(calcRecover(self, levelValue(this.battleLevel, 60) * scale, 0, 2), self, this.name);
+            const followUpGroup = {};
             for (const enemy of self.getTarget(this.limit, 2, 1)) {
-                enemy.beHurt(self, { type: 2, rate: strategyRate }, this);
+                enemy.beHurt(self, { attackGroup: followUpGroup, type: 2, rate: strategyRate }, this);
             }
             self.Storage.zishanJiangbiaoCasts = casts + 1;
             self.RATE_VAL[this.id] = { value: 3 * (casts + 1), rounds: -1 };
@@ -6312,9 +6360,10 @@ export const __SKILLS__ = [
             if (self.LandGuard?.landLevel === 7) {
                 const rate = Math.round(70 * (1 + (this.battleLevel - 1) / 9) * 10) / 10;
                 for (let attack = 0; attack < 2; attack++) {
+                    const attackGroup = {};
                     for (const target of self.getTarget(this.limit, getRandomInt(...this.target))) {
                         if (self.Manger.Over || self.Arms <= 0) return true;
-                        target.beHurt(self, { type: 1, rate, ignoreTroopCounter: true }, this);
+                        target.beHurt(self, { attackGroup, type: 1, rate, ignoreTroopCounter: true }, this);
                         if (attack === 0 && target.Arms > 0 && !self.Manger.Over) {
                             target.addState('attackDamageSub', LARGE_DAMAGE_REDUCTION, 1, this, self);
                         }
@@ -7066,9 +7115,10 @@ export const __SKILLS__ = [
                 if (!bonus || bonus.value < 40) return;
 
                 record.pushRecord(self, `【${this.name}】增伤达到40%，发动攻击`, 1);
+                const attackGroup = {};
                 for (const target of effectTargets(self, 3, 2, 1, this)) {
                     if (manager.Over) break;
-                    target.beHurt(self, { type: 1, rate: 190 }, this);
+                    target.beHurt(self, { attackGroup, type: 1, rate: 190 }, this);
                     target.Attrs.spd = Math.max(0, keepTwoDecimal(target.Attrs.spd - 20));
                     record.pushActionRecord(self, target, `【${this.name}】使`, `速度降低20（当前${target.Attrs.spd}）`, 1);
                 }
@@ -7127,10 +7177,12 @@ export const __SKILLS__ = [
                     }
                     // console.log("【奇兵拒北】效果","debug",targets);
                     // 自身执行效果
+                    const attackGroup = {};
                     targets.forEach(e => {
                         if ((e.Posname == '大营' || e.Posname == '中军') && e.Arms > 0) {
                             // console.log("【奇兵拒北】效果","debug",e);
                             e.beHurt(self, {
+                                attackGroup,
                                 type: 1,
                                 rate: damageRate
                             }, this);
@@ -7149,9 +7201,11 @@ export const __SKILLS__ = [
                     // 速度最快友军执行效果 暂时没考虑暴走
                     if (spdhero && !spdhero.blocksCommandEffect(this, self)) {
                         self.Manger.Record.pushActionRecord(spdhero, self, '执行来自', '的【奇兵拒北】效果');
+                        const followUpGroup = {};
                         targets.forEach(e => {
                             if ((e.Posname == '大营' || e.Posname == '中军') && e.Arms > 0) {
                                 e.beHurt(self, {
+                                    attackGroup: followUpGroup,
                                     type: 1,
                                     rate: getRandomInt(teamMinDamageRate, teamMaxDamageRate)
                                 }, this);
@@ -7286,7 +7340,12 @@ export const __SKILLS__ = [
                 const tag = target.addHook('造成伤害后', stateNames[0], (_attacker, _defender, info) => {
                     if (![1, 2, 3, 4].includes(info.type)) return;
                     for (const [name, effect] of effects) {
-                        if (effect && target.getState(name, this.type, true) === effect) target.delState(name, this, 1);
+                        if (!effect || target.getState(name, this.type, true) !== effect) continue;
+                        if (info.attackGroup) {
+                            info.attackGroup.shiji ??= {};
+                            info.attackGroup.shiji[name] = effect;
+                        }
+                        target.delState(name, this, 1);
                     }
                     target.clearHook('造成伤害后', tag);
                 }, this, self, 'other', false);
@@ -7880,8 +7939,10 @@ export const __SKILLS__ = [
                     rounds: -1
                 }
                 let enemy = self.getTarget(5, 2);
+                const attackGroup = {};
                 enemy.forEach(e => {
                     e.beHurt(self, {
+                        attackGroup,
                         type: 1,
                         rate: levelValue(this.battleLevel, 120)
                     }, this);
@@ -8039,8 +8100,10 @@ export const __SKILLS__ = [
                     // 先获取目标
                     let targets = self.getTarget(this.limit, this.target);
 
+                    const attackGroup = {};
                     targets.forEach(target => {
                         target.beHurt(self, {
+                            attackGroup,
                             type: 1,
                             rate
                         }, this);
@@ -8145,8 +8208,10 @@ export const __SKILLS__ = [
                     const value = clacSkillAdditionRate(mainDamage, 0.95, self.Attrs.int, round);
                     const value2 = clacSkillAdditionRate(fireDamage, 2.45, self.Attrs.int, round);
 
+                    const attackGroup = {};
                     targets.forEach(target => {
                         target.beHurt(self, {
+                            attackGroup,
                             type: 2,
                             rate: value
                         }, this);
@@ -8324,8 +8389,9 @@ export const __SKILLS__ = [
             const extraTargetRate = self.getRealSkillRate(60);
             const targetCount = this.target + (getRandomBool(extraTargetRate) ? 1 : 0);
             self.Manger.Record.pushRecord(self, `发动【${this.name}】；弓宝物额外目标几率${extraTargetRate}%，本次目标数${targetCount}`);
+            const attackGroup = {};
             self.getTarget(this.limit, targetCount).forEach(target => {
-                target.beHurt(self, { type: 1, rate: 300 }, this);
+                target.beHurt(self, { attackGroup, type: 1, rate: 300 }, this);
             });
             return true;
         }
@@ -8365,8 +8431,9 @@ export const __SKILLS__ = [
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
             const enemies = self.BattleCamp == 'blue' ? self.Manger.RedTeam.hero : self.Manger.BlueTeam.hero;
             const alreadyBlocked = enemies.some(e => e.Arms > 0 && e.State.noRecoverUntil > self.Manger.Round);
+            const attackGroup = {};
             enemies.filter(e => e.Arms > 0).forEach(e => {
-                e.beHurt(self, { type: 2, rate: 153 }, this);
+                e.beHurt(self, { attackGroup, type: 2, rate: 153 }, this);
                 if (applyNoRecover(e, self.Manger.Round + 2, self, this))
                     self.Manger.Record.pushRecord(e, '无法恢复兵力，持续2回合', 1);
             });
@@ -8387,8 +8454,9 @@ export const __SKILLS__ = [
         callskill: function (self, currentRate) {
             if (!getRandomBool(currentRate)) return false;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
+            const attackGroup = {};
             self.getTarget(this.limit, this.target).forEach(e => {
-                e.beHurt(self, { type: 2, rate: 240 }, this);
+                e.beHurt(self, { attackGroup, type: 2, rate: 240 }, this);
             });
             self.getTarget(this.limit, this.target, 2).forEach(e => {
                 if (e.hasDamageConflict('beInteDamageSub', this, self)) return;
@@ -8562,9 +8630,10 @@ export const __SKILLS__ = [
             const targets = self.getTarget(range, 2);
             if (!targets.length) return false;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
+            const attackGroup = {};
             targets.forEach(target => {
                 const damageRate = 92.2 * (1 + (self.Attrs.int - 80) / 150);
-                target.beHurt(self, { type: 2, rate: damageRate }, this);
+                target.beHurt(self, { attackGroup, type: 2, rate: damageRate }, this);
                 if (target.Arms <= 0) return;
                 if (target.luoshiDefense && !target.luoshiDefense.restored) {
                     target.Attrs.def += target.luoshiDefense.reduction;
@@ -8602,9 +8671,10 @@ export const __SKILLS__ = [
                 const level = this.battleLevel ?? 10;
                 const baseRate = Math.round((115 + (level - 1) * 115 / 9) * 10) / 10;
                 const rate = clacSkillAdditionRate(baseRate, 2.25, self.Attrs.int, level === 10 ? Math.round : keepTwoDecimal);
+                const attackGroup = {};
                 for (const target of self.getTarget(range, getRandomInt(...this.target))) {
                     if (self.Manger.Over || self.Arms <= 0) break;
-                    target.beHurt(self, { type: 2, rate }, this);
+                    target.beHurt(self, { attackGroup, type: 2, rate }, this);
                     if (target.Arms > 0) {
                         if (applyNoRecover(target, self.Manger.Round + 1, self, this))
                             self.Manger.Record.pushRecord(target, '无法恢复兵力，持续1回合', 1);
@@ -8675,6 +8745,7 @@ export const __SKILLS__ = [
                 const index = enemies.indexOf(target);
                 if (index < 0) return;
                 const ratio = (15 + 5 * (self.Manger.Round - 1)) / 100 * scale;
+                const attackGroup = {};
                 for (const neighbor of [enemies[index - 1], enemies[index + 1]]) {
                     if (!neighbor || neighbor.Arms <= 0 || self.Manger.Over || neighbor.blocksCommandEffect(this, self)) continue;
                     const sourceName = sourceSkill?.name || '策略伤害';
@@ -8682,7 +8753,7 @@ export const __SKILLS__ = [
                         ? `【${sourceName}】`
                         : `【${attacker.Name}】的【${sourceName}】`;
                     self.Manger.Record.pushActionRecord(self, neighbor, `的【其徐如林】因${sourceText}命中【${target.Name}】对`, '造成策略分兵伤害');
-                    neighbor.beHurt(attacker, { type: 2, rate: damageInfo.rate * ratio, isStrategySplash: true }, this);
+                    neighbor.beHurt(attacker, { attackGroup, type: 2, rate: damageInfo.rate * ratio, isStrategySplash: true }, this);
                 }
             }, this, self));
         }
@@ -8879,8 +8950,9 @@ export const __SKILLS__ = [
                     ? clacSkillAdditionRate(config.base, config.grow, self.Attrs.int, config.roundDamage)
                     : clacSkillAdditionRate(baseAtLevel, config.fixedGrowth ? config.grow : config.grow * baseAtLevel / config.base,
                         self.Attrs.int, keepTwoDecimal);
+                const attackGroup = {};
                 for (const target of targets) {
-                    if (config.effect !== 'panic') target.beHurt(self, { type: 2, rate: damageRate }, this);
+                    if (config.effect !== 'panic') target.beHurt(self, { attackGroup, type: 2, rate: damageRate }, this);
                     if (target.Arms <= 0) continue;
                     if (config.effect === 'rage') {
                         if (target.applyControl('rage', 1, this, self)) {

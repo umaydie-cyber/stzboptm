@@ -149,6 +149,7 @@ const getLianweiWave = (attacker) => {
 // 计算伤害增减
 export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     const type = damageInfo.type;
+    const bonuses = damageInfo.attackGroup?.spent ?? attacker.Storage;
     let value = 100;
     const entries = [];
     const stateLabels = {
@@ -160,6 +161,8 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         beActiveDamageAdd: '受到主动战法伤害提高', beActiveDamageSub: '受到主动战法伤害降低'
     };
     const add = (hero, name, sign) => {
+        const consumed = hero === attacker && damageInfo.attackGroup?.shiji?.[name];
+        if (consumed) special('始计', sign * consumed.value, consumed.hero);
         const passive = damageInfo.commandSnapshot ? hero.getState(name, 4) : 0;
         value += sign * (hero.getDamageStateValue(name) - passive);
         for (const state of Object.values(hero.State?.[name] || {})) {
@@ -210,7 +213,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     }
     if (attacker.InfantryType === 'pike') special('长枪兵', 8, attacker);
     if (attacker.InfantryType === 'tribal') special('蛮兵', 18, attacker);
-    if (attacker.CavalryType === 'light' && (attacker.Storage.lightCavalryHits || 0) < 4) special('轻骑兵', 18, attacker);
+    if (attacker.CavalryType === 'light' && (bonuses.lightCavalryHits || 0) < 4) special('轻骑兵', 18, attacker);
     if (attacker.BowType === 'crossbow') special('弩兵', 8, attacker);
     if (target.BowTraits?.includes('detour')) special('弓兵·迂回', -8, target);
     if (target.InfantryTraits?.includes('defense')) special('步兵·守备', target.BattleCamp === 'red' ? -16 : -6, target);
@@ -226,7 +229,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         ['中军', '大营'].includes(target.Posname)) special('骑兵·扰后', 10, attacker);
     if (skill?.type === 2 && attacker.InfantryTraits?.includes('formation')) special('步兵·列阵', 10, attacker);
     if (attacker.InfantryTraits?.includes('strategy') && [2, 4].includes(type) &&
-        attacker.Manger.Round >= 3 && attacker.Storage.wentaoUsedRound !== attacker.Manger.Round)
+        attacker.Manger.Round >= 3 && bonuses.wentaoUsedRound !== attacker.Manger.Round)
         special('步兵·文韬', 15, attacker);
     if (target.InfantryTraits?.includes('brave') && [1, 2].includes(attacker.BisicArm) && [2, 4].includes(type))
         special('步兵·勇毅', -15, target);
@@ -246,9 +249,9 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     }
     if (skill?.type === 3 && target.InfantryType === 'guard') special('禁卫·追击防护', -20, target);
     if (type == 1 || type == 3) {
-        const jingbian = attacker.Storage.jingbianAttackBonus;
+        const jingbian = bonuses.jingbianAttackBonus;
         if (jingbian?.remaining > 0) special(jingbian.skill.name, jingbian.value, jingbian.source);
-        const quanjunBonus = attacker.Storage.quanjunAttackBonus;
+        const quanjunBonus = bonuses.quanjunAttackBonus;
         if (type === 1 && quanjunBonus) special(quanjunBonus.skill.name, quanjunBonus.value, quanjunBonus.source);
         if (attacker.Storage.chengjianStacks) special('乘间击隙', attacker.Storage.chengjianStacks * 15, attacker);
         if (!target.CommandImmune && target.Storage.yifudangguan?.damageReductionScale &&
@@ -300,7 +303,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
 
     if (skill && skill.type == 2){
         if (damageInfo.shengbingBonus && [1, 2, 4].includes(type)) special('胜兵求战', damageInfo.shengbingBonus);
-        if ([1, 2].includes(type) && attacker.Storage.lingwukongxuanStacks) special('令无空悬', attacker.Storage.lingwukongxuanStacks * 30, attacker);
+        if ([1, 2].includes(type) && bonuses.lingwukongxuanStacks) special('令无空悬', bonuses.lingwukongxuanStacks * 30, attacker);
         if (attacker.getTianfengBonus?.(skill)) special('尽言直谏', 30, attacker);
         add(attacker, "activeDamageAdd", 1);
         add(attacker, "activeDamageSub", -1);
@@ -516,7 +519,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         attacker.Treasure.forge === 'xianzhen') special('奋髯·陷阵', attacker.Treasure.forgeValue);
     if (target.Treasure?.id === 'youpiao' && [2, 4].includes(type)) special('游飘·先知', -target.Treasure.xianzhi, target);
     if (attacker.Treasure?.id === 'chengying' && [2, 4].includes(type) && attacker.Manger.Round >= 1 &&
-        (attacker.Storage.chengyingStrategyHits || 0) < 2) special('承影·机先', 20);
+        (bonuses.chengyingStrategyHits || 0) < 2) special('承影·机先', 20);
     if (attacker.Treasure?.id === 'jingyangwanren') {
         if (skill?.type === 2) special('旌阳万仞·亢厉', attacker.Treasure.kangli);
         const fire = /燃烧|焚烧/.test(damageInfo.kind || '') || /火攻|火辎|火势风威/.test(skill?.name || '');
