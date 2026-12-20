@@ -52,6 +52,36 @@ try {
     check(10, 180, '疲兵沮意燃烧', 264, 466);
     check(1, 80, '恐慌', 55.5, 110.5);
     check(1, 80, '指挥·燃烧', 84.5, 110.5);
+
+    // 火势风威先结算全体直伤，再逐目标施加燃烧。引爆时不应重复判定。
+    const chengyu = unit(1035, 'blue');
+    const enemies = [unit(1009), unit(1016)];
+    manager.BlueTeam = { hero: [source, chengyu] };
+    manager.RedTeam = { hero: enemies };
+    chengyu.Skills[chengyu.Skill].callskill(chengyu);
+    let rolls = 0, heals = 0, hits = 0, burns = 0;
+    chengyu.getRealSkillRate = rate => {
+        assert.equal(rate, 50);
+        assert.equal(hits, 2);
+        return ++rolls === 1 ? 100 : 0;
+    };
+    chengyu.getRecoveryTargets = () => [source];
+    source.revocer = () => heals++;
+    source.getTarget = () => enemies;
+    for (const enemy of enemies) {
+        enemy.beHurt = () => hits++;
+        enemy.beHurtByNum = () => burns++;
+    }
+    let release;
+    source.addReadySkill = (_, rounds, callback) => { release = callback; };
+    skill.callskill(source, 100);
+    assert.equal(rolls, 0);
+    release();
+    assert.deepEqual([rolls, heals], [2, 1]);
+    assert.equal(enemies[0].Storage.chengyuDamageTaken.round, manager.Round);
+    assert.equal(enemies[1].Storage.chengyuDamageTaken, undefined);
+    for (const enemy of enemies) Object.values(enemy.HOOKS.ON_HURT)[0].call();
+    assert.deepEqual([rolls, heals, burns], [2, 1, 2]);
     console.log('陆逊兵种、火势风威伤害和燃烧校验通过');
 } finally {
     await vite.close();

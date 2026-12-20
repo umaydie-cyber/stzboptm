@@ -8158,6 +8158,8 @@ export const __SKILLS__ = [
                             rate: value2,
                             kind: '燃烧'
                         };
+                        // 延迟燃烧走受伤钩子，需在记录伤害前补上通用持续伤害的特殊负面判定。
+                        target.tryChengyuDebuff('special', self);
                         let damage = clacInte2Damage(self, target, damageInfo, this);
                         let tag = target.addHook("受伤时","受伤时燃烧",() => {
                             //需先清除执行堆或者判断该伤害不是自己触发的否则会死循环
