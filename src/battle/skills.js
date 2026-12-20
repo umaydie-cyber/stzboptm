@@ -471,6 +471,36 @@ function liveIntelligenceRate(skill, self, base, growth) {
 
 export const __SKILLS__ = [
     {
+        id: 1366, name: '诱敌深入', level: 'A', type: 1, target: 1, target_type: 'self',
+        limit: 5, rate: '--', study: true, armies: [1, 2, 3], causesStrategyDamage: true,
+        desc: '战斗开始后第3回合起，我军全体（含自身）每名武将每回合首次受到伤害后，自身有50%几率对伤害来源发动一次策略攻击（伤害率68.0%→136.0%，受谋略属性影响）。判定失败也消耗该武将本回合的机会。',
+        callskill(self) {
+            const manager = self.Manger;
+            const scale = (1 + ((this.battleLevel ?? 10) - 1) / 9) / 2;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const ally of self.getTarget(this.limit, Infinity, 2)) {
+                let usedRound = 0;
+                ally.addHook('实际受伤后', this.name, (loss, _info, source) => {
+                    const round = manager.Round;
+                    if (round < 3 || round > 8 || usedRound === round || loss <= 0 || self.Arms <= 0) return;
+                    // 每人独立，先占用机会，避免判定失败或嵌套受伤再次触发。
+                    usedRound = round;
+                    const success = getRandomBool(50);
+                    manager.Record.pushActionRecord(self, ally, `的【${this.name}】因`,
+                        `本回合首次受伤，50%判定${success ? '成功' : '失败'}`, 1);
+                    if (!success || !source || source.Arms <= 0) return;
+                    const side = source.BattleCamp === self.BattleCamp ? 3 : 1;
+                    if (!self.getTarget(this.limit, Infinity, side).includes(source)) return;
+                    // 伤害率以百分数传入，80 谋略上下均按每点 1 个百分点线性变化。
+                    const rate = keepTwoDecimal((136 + (self.Attrs.int - 80)) * scale);
+                    manager.Record.pushActionRecord(self, source, `的【${this.name}】对`,
+                        `发动策略攻击（伤害率${rate}%）`, 1);
+                    source.beHurt(self, { type: 2, rate }, this);
+                }, this, self, 'buff', false);
+            }
+        }
+    },
+    {
         id: 1365, name: '诸葛锦囊', level: 'A', type: 2, target: 3, target_type: 'team',
         limit: 2, rate: 40, study: false, armies: [2],
         desc: '使我军全体受到的攻击和策略攻击伤害降低17.5%至35.0%，造成的攻击和策略攻击伤害提高7.0%至14.0%（均受谋略影响），自身获得先手，持续2回合。发动时已有诸葛锦囊效果的目标额外恢复兵力（恢复率75.0%至150.0%）。',
