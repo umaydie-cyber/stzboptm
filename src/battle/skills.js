@@ -6595,13 +6595,17 @@ export const __SKILLS__ = [
     },
     {
         id: 1078, name: "合纵连横",
+        damageBonusAgainstOtherCampsOnly: true,
         desc: "战斗中，我方3名武将无法获得阵营属性加成，令我军全体武将战法距离+1，对非自身阵营的武将造成攻击与策略伤害提高10%；对非自身阵营的武将普通攻击后有40%概率（受士气影响）使目标陷入围困状态，持续1回合",
         level: "A", type: 1, target: 3, target_type: "team", limit: 3, rate: "--", study: true,
         callskill: function (self) {
             const allies = commandRecipients(self.BattleCamp === 'blue' ? self.Manger.BlueTeam.hero : self.Manger.RedTeam.hero, this);
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
             for (const ally of allies) {
-                ally.Storage.hezongLianheng = true;
+                // 施加时分别占用指挥增伤，结算时才检查敌我阵营。
+                for (const name of ['attackDamageAdd', 'inteDamageAdd']) {
+                    ally.addState(name, 10, -1, this, self);
+                }
                 // 战法实例按武将保存，避免影响敌方和共享配置。
                 for (const [id, equipped] of Object.entries(ally.Skills)) {
                     if (([1, 2].includes(equipped?.type) || equipped?.passiveRangeBoost) && equipped.limit > 0) {

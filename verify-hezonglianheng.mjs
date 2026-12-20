@@ -8,13 +8,10 @@ try {
   const skill = __SKILLS__.find(item => item.name === '合纵连横');
   assert.equal(skill.type, 1);
   assert.equal(skill.study, true);
-  const makeHero = (name, camp) => ({
-    Name: name, Camp: camp, BattleCamp: 'blue', Arms: 1000,
-    Skills: { 1: { id: 1, type: 2, limit: 3 } }, Storage: {}, State: {},
-    hooks: {}, addHook(event, _name, callback) { this.hooks[event] = callback; },
-    getRealSkillRate(rate) { return rate; }, getDamageStateValue() { return 0; },
-    blocksCommandEffect() { return false; }
-  });
+  const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
+  const makeHero = (name, camp) => Object.assign(new BattleHero({
+    id: 1033, level: 41, up: 5, arms: 10000, equipskill: [], extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 }
+  }, 'blue', { Round: 0 }, 100), { Name: name, Camp: camp, Skills: { 1: { id: 1, type: 2, limit: 3 } } });
   const owner = makeHero('施术者', 1);
   const ally = makeHero('友军', 2);
   const sameCampTarget = makeHero('同阵营敌军', 2);
@@ -34,20 +31,50 @@ try {
   const random = Math.random;
   try {
     Math.random = () => 0;
-    ally.hooks['普通攻击后'](otherCampTarget);
+    ally.callHook('普通攻击后', otherCampTarget);
   } finally { Math.random = random; }
   assert.equal(otherCampTarget.State.noRecoverUntil, 3);
-  ally.hooks['普通攻击后'](sameCampTarget);
+  ally.callHook('普通攻击后', sameCampTarget);
   assert.equal(sameCampTarget.State.noRecoverUntil, undefined);
   const sameCampAllies = [makeHero('同阵营甲', 1), makeHero('同阵营乙', 1), makeHero('同阵营丙', 1)];
   manager.BlueTeam.hero = sameCampAllies;
   for (const hero of sameCampAllies) hero.Manger = manager;
   skill.callskill(sameCampAllies[0]);
   for (const hero of sameCampAllies) {
-    assert.equal(hero.Storage.hezongLianheng, true);
+    assert.equal(hero.getState('attackDamageAdd', 1), 10);
     assert.equal(hero.Skills[1].limit, 4);
   }
-  console.log('Verified range, faction damage, morale roll, and one-round siege');
+  for (const first of [1078, 1018]) {
+    const logs = [];
+    const m = { Round: 0, Over: false, Record: { pushRecord: (_, msg) => logs.push(msg), pushActionRecord() {} } };
+    const unit = (id, side, equipskill = []) => new BattleHero({
+      id, level: 41, up: 5, arms: 10000, equipskill, extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 }
+    }, side, m, 100);
+    const lu = unit(1033, 'blue');
+    const ma = unit(1024, 'blue', first === 1078 ? [1078, 1018] : [1018, 1078]);
+    const same = unit(1033, 'red'), other = unit(1039, 'red');
+    m.BlueTeam = { hero: [lu, ma] };
+    m.RedTeam = { hero: [same, other] };
+    ma.Attrs.int = 300;
+    ma.callCommandSkill();
+    m.Round = 1;
+    assert.equal(lu.Skills[1090].limit, 6);
+    assert.equal(logs.filter(s => s.includes('效果冲突') && s.includes('合纵连横') && s.includes('大赏三军')).length, 4);
+    for (const type of [1, 2, 3, 4]) {
+      for (const target of [same, other]) {
+        const info = { type, rate: 100, ignoreTroopCounter: true };
+        const expected = first === 1018 ? 63 : target === same ? 0 : 10;
+        assert.equal(getDamageAddition(lu, target, info, null), 1 + expected / 100);
+        assert.deepEqual(info.damageModifiers.entries.map(e => e.value), expected ? [expected] : []);
+      }
+    }
+    for (let round = 1; round <= 4; round++) {
+      m.Round = round;
+      lu.clearStateRounds();
+    }
+    assert.equal(lu.getState('attackDamageAdd', 1), first === 1078 ? 10 : 0);
+  }
+  console.log('合纵连横距离、阵营、围困、指挥增伤冲突及到期验证通过');
 } finally {
   await vite.close();
 }

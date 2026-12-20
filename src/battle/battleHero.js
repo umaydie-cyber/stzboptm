@@ -2999,7 +2999,7 @@ export class BattleHero {
             state = { type, value, rounds, from, hero };
             this.State[name][typename] = state;
         }
-        const msg = `${this.getStateName(name)}${state.value}%`;
+        const msg = `${from.damageBonusAgainstOtherCampsOnly ? '对异阵营目标' : ''}${this.getStateName(name)}${state.value}%`;
         if (this.Manger.Round < 1) this.Manger.Record.pushRecord(this, msg, 1);
         else this.Manger.Record.pushActionRecord(hero, this, `【${from.name}】使`, msg);
         return state;

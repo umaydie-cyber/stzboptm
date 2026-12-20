@@ -159,17 +159,18 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         activeDamageAdd: '造成主动战法伤害提高', activeDamageSub: '造成主动战法伤害降低',
         beActiveDamageAdd: '受到主动战法伤害提高', beActiveDamageSub: '受到主动战法伤害降低'
     };
-    const addStateEntries = (hero, name, sign) => {
-        for (const state of Object.values(hero.State?.[name] || {})) {
-            if (!state || !Number.isFinite(state.value) || (damageInfo.commandSnapshot && state.from?.type === 4)) continue;
-            entries.push({ name: state.from?.name || stateLabels[name] || name,
-                hero: state.hero?.Name || hero.Name, value: sign * state.value });
-        }
-    };
     const add = (hero, name, sign) => {
         const passive = damageInfo.commandSnapshot ? hero.getState(name, 4) : 0;
         value += sign * (hero.getDamageStateValue(name) - passive);
-        addStateEntries(hero, name, sign);
+        for (const state of Object.values(hero.State?.[name] || {})) {
+            if (!state || !Number.isFinite(state.value) || (damageInfo.commandSnapshot && state.from?.type === 4)) continue;
+            if (state.from?.damageBonusAgainstOtherCampsOnly && attacker.Camp === target.Camp) {
+                value -= sign * state.value;
+                continue;
+            }
+            entries.push({ name: state.from?.name || stateLabels[name] || name,
+                hero: state.hero?.Name || hero.Name, value: sign * state.value });
+        }
     };
     const special = (name, amount, hero = attacker) => {
         value += amount;
@@ -295,9 +296,6 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     if (damageInfo.jixianReduction) special('计险远近·前锋减伤', -damageInfo.jixianReduction, target);
     if (target.Storage.jixianVulnerability?.round === target.Manger.Round) {
         special('计险远近·受伤提高', target.Storage.jixianVulnerability.stacks * 15, target);
-    }
-    if (attacker.Storage.hezongLianheng && attacker.Camp !== target.Camp && [1, 2, 3, 4].includes(type)) {
-        special('合纵连横', 10, attacker);
     }
 
     if (skill && skill.type == 2){
