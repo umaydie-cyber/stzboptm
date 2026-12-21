@@ -249,8 +249,8 @@
             "extraAttrsAlloc": {
               "atk": 0,
               "def": 0,
-              "int": 80,
-              "spd": 10
+              "int": 77,
+              "spd": 13
             },
             "infantryType": "basic",
             "infantryTraits": [],
