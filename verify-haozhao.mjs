@@ -4,9 +4,9 @@ import { createServer } from 'vite';
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
 try {
     const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
-    const { __HEROS__ } = await vite.ssrLoadModule('/src/battle/heros.js');
+    const { regularHeroes } = await vite.ssrLoadModule('/src/battle/heros.js');
     const { __SKILLS__ } = await vite.ssrLoadModule('/src/battle/skills.js');
-    const hero = __HEROS__.find(item => item.name === '郝昭');
+    const hero = regularHeroes.find(item => item.name === '郝昭');
     const skill = __SKILLS__.find(item => item.name === '不动如山');
     const white = __SKILLS__.find(item => item.name === '白衣渡江');
     const gongqi = __SKILLS__.find(item => item.name === '攻其不备');
@@ -19,11 +19,14 @@ try {
         extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 }, equipskill: [] };
     const haozhao = new BattleHero(config, 'blue', manager, 120);
     const lvMeng = new BattleHero({ ...config, id: 1009 }, 'red', manager, 120);
-    const originalDefense = haozhao.Attrs.def;
-    const originalIntelligence = haozhao.Attrs.int;
+    const before = { ...haozhao.Attrs };
+    const originalIntelligence = haozhao.OriginAttrs.int;
     skill.callskill(haozhao);
-    assert.equal(haozhao.Attrs.def, originalDefense + 100);
-    assert.equal(haozhao.Attrs.int, originalIntelligence + 25);
+    for (const key of ['atk', 'def', 'int', 'spd', 'des']) {
+        assert.ok(Math.abs(haozhao.Attrs[key] - before[key] - 100) < 1e-6, key);
+    }
+    assert.ok(Math.abs(haozhao.OriginAttrs.int - originalIntelligence - 100) < 1e-6);
+    const boosted = { ...haozhao.Attrs };
 
     haozhao.State.attackLimit = { rounds: 2, from: { hero: lvMeng, skill: white } };
     haozhao.State.activeLimit = { rounds: 2, from: { hero: lvMeng, skill: gongqi } };
@@ -46,6 +49,7 @@ try {
     haozhao.clearStateRounds();
     if (haozhao.Storage.budongrushan) haozhao.clearAllHarmfulEffects(haozhao.Storage.budongrushan);
     haozhao.callHook('行动前');
+    assert.deepEqual(haozhao.Attrs, boosted);
     assert.equal(haozhao.State.attackLimit.rounds, 0);
     assert.equal(haozhao.State.activeLimit.rounds, 0);
     assert.equal(Object.keys(haozhao.State.continuousDamage).length, 0);

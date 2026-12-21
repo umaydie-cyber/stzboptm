@@ -7708,15 +7708,13 @@ export const __SKILLS__ = [
     {
         id: 1068,
         name: "不动如山",
-        desc: "战斗中，行动时移除自身所有有害效果，同时防御属性提高50至100点，谋略属性提高12.5至25点",
+        desc: "战斗中，自身所有属性提高50至100点，每次行动前移除自身所有有害效果",
         level: "A", type: 4, target: 1, target_type: "self", limit: 1, rate: "--", study: false,
         callskill: function (self) {
-            const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
-            const defense = Math.round(50 * scale * 10) / 10;
-            const intelligence = Math.round(12.5 * scale * 10) / 10;
-            self.applyAttributeIncrease(this, { def: defense });
-            self.applyAttributeIncrease(this, { int: intelligence }, { origin: true });
-            self.Manger.Record.pushRecord(self, `发动【${this.name}】，防御提高${defense}，谋略提高${intelligence}`);
+            const bonus = levelValue(this.battleLevel, 50);
+            self.applyAttributeIncrease(this, { atk: bonus, def: bonus, spd: bonus, des: bonus });
+            self.applyAttributeIncrease(this, { int: bonus }, { origin: true });
+            self.Manger.Record.pushRecord(self, `发动【${this.name}】，攻击、防御、谋略、速度、攻城各提高${bonus}点`);
             self.Storage.budongrushan = this;
         }
     },
