@@ -8374,18 +8374,18 @@ export const __SKILLS__ = [
     {
         id: 1033,
         name: "五兵之烈",
-        desc: "对敌军群体发动一次攻击（伤害率300.0%）。装备弓宝物时，有60%几率使本次战法目标数+1（受士气影响）。",
-        level: "A",
+        desc: "对有效距离5内的2名敌军发动一次猛烈攻击（伤害率300.0%）。模拟时统一按弓宝物结算，有60%几率使本次战法目标数+1（受士气影响）。",
+        level: "S",
         type: 2,
         target: 2,
         target_type: "enemy",
-        limit: 4,
+        limit: 5,
         rate: 35,
         study: false,
         callskill: function (self, currentRate) {
             if (!getRandomBool(currentRate)) return false;
 
-            // 当前仅实现弓宝物分支；两次概率判定均使用战斗中的士气修正。
+            // 所有宝物及未装备时均按弓结算。
             const extraTargetRate = self.getRealSkillRate(60);
             const targetCount = this.target + (getRandomBool(extraTargetRate) ? 1 : 0);
             self.Manger.Record.pushRecord(self, `发动【${this.name}】；弓宝物额外目标几率${extraTargetRate}%，本次目标数${targetCount}`);

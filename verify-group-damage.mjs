@@ -9,7 +9,7 @@ try {
     const { __SKILLS__ } = await vite.ssrLoadModule('/src/battle/skills.js');
     const skill = id => __SKILLS__.find(item => item.id === id);
 
-    function setup(count, alreadyUsed = 0, id = 1015) {
+    function setup(count, alreadyUsed = 0, id = 1015, { fullTeams = false } = {}) {
         const records = [];
         const manager = { Round: 3, Over: false, addStat() {}, Record: {
             Records: records,
@@ -26,16 +26,26 @@ try {
         const support = unit(1008, 'blue');
         const targets = [1002, 1003, 1008].map(id => unit(id, 'red'));
         manager.BlueTeam = { hero: [owner, support] };
+        if (fullTeams) manager.BlueTeam.hero.push(unit(1002, 'blue'));
         manager.RedTeam = { hero: targets };
         skill(1013).callskill(support);
         support.callHook('行动前');
         owner.getRealSkillRate = () => count === 3 ? 100 : 0;
-        owner.getTarget = (_, n) => targets.slice(0, n);
+        if (!fullTeams) owner.getTarget = (_, n) => targets.slice(0, n);
         const hits = () => records.filter(r => r.damageModifiers).map(r => r.damageModifiers.entries);
         return { owner, targets, hits };
     }
 
     const values = (hits, name) => hits.map(list => list.find(e => e.name === name)?.value);
+    {
+        // 双方满编，轻骑兵曹彰在大营，触发弓效果时应能同时命中敌方三人。
+        const { owner, targets } = setup(3, 0, 1015, { fullTeams: true });
+        const wubing = owner.Skills[1033];
+        assert.equal(wubing.limit, 5);
+        assert.equal(wubing.level, 'S');
+        wubing.callskill(owner, 100);
+        assert.ok(targets.every(target => target.Arms < 10000));
+    }
     for (const n of [2, 3]) {
         const { owner, targets, hits } = setup(n, 3);
         const shiji = owner.getState('attackDamageAdd', 1);
