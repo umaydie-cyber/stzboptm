@@ -3,6 +3,10 @@
 When adding or updating a character card image, remove the five yellow rarity stars from the card face before using or publishing it. Check the final image visually while preserving the character, name, border, and other card details.
 
 
+## 宝物词条加点
+
+武器（宝物）第一词条达到 6 点后才能升级第二词条。优化、测评、推荐和导出满点构筑时，按宝物定义中的第一、第二词条顺序，只允许（11，1）或（6，6），禁止（1，11）。自定义脚本也须遵守，优先复用 `treasureEvaluationVariants()`。
+
 ## Testing scope
 
 Do not add or run tests that exercise opening-mode (开荒) heroes or tactics, including land garrisons. Keep them out of automated fixtures, test battles, and CI test steps.
