@@ -386,6 +386,20 @@ const exportEnvironmentTeams = () => {
         environmentMessage.value = `已导出 ${teams.length} 支环境队伍`;
     } catch (error) { environmentMessage.value = `导出失败：${error.message}`; }
 };
+const importSeasonTeams = text => {
+    const key = ENVIRONMENT_STORAGE_KEY;
+    const previous = environments.value[key];
+    const known = new Set(previous.map(team => team.id));
+    const imported = parseEnvironmentTeams(text);
+    const added = imported.filter(team => !known.has(team.id));
+    if (!added.length) return '队伍均已存在，无需重复导入';
+    const next = [...previous, ...added];
+    writeEnvironment(key, next);
+    environments.value[key] = next;
+    const skipped = imported.length - added.length;
+    environmentMessage.value = `已导入 ${added.length} 支环境队伍` + (skipped ? `，跳过 ${skipped} 支已有队伍` : '');
+    return environmentMessage.value;
+};
 const importEnvironmentTeams = async event => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -930,7 +944,7 @@ const editHero = (selectedCamp, index) => {
     };
     showHeroInfo.value = true;
 };
-defineExpose({ editHero, openHeroPool, openSkillPool });
+defineExpose({ importSeasonTeams, editHero, openHeroPool, openSkillPool });
 
 const HeroConfig = ref({})
 const configuredHero = computed(() => HEROS[HeroConfig.value.id]);

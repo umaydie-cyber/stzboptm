@@ -7,7 +7,7 @@ export const WHITE_CLOAK_INFANTRY = {
 };
 
 export const RATTAN_INFANTRY = {
-    id: 'rattan', name: '藤甲兵', icon: '藤', heroIds: [1273, 1274],
+    id: 'rattan', name: '藤甲兵', icon: '藤', heroIds: [1273, 1274, 1331],
     reduction: 30, fireRageRounds: 2,
     desc: '藤甲：受到火攻和燃烧以外的伤害降低30%。惧火：受到火攻或燃烧时陷入暴走，持续2回合。'
 };

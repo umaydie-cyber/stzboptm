@@ -471,6 +471,49 @@ function liveIntelligenceRate(skill, self, base, growth) {
 
 export const __SKILLS__ = [
     {
+        id: 1367, name: '蛮王御众', level: 'A', type: 4, target: 1, target_type: 'self',
+        limit: 5, rate: '--', study: false, armies: [1, 2, 3], causesAttackDamage: true,
+        desc: '自身受到所有伤害降低15%→30%（满级每增加10点防御，减伤增加1个百分点），前2回合援护友军全体。每受到5次伤害，攻击最高的友军有30%→60%几率攻击敌军群体（伤害率60%→120%）。蛮兵、藤甲兵、象兵友军前3回合享受一半减伤，援护延长至4回合，由其发动攻击时必定发动且伤害率额外增加60%→120%。',
+        callskill(self) {
+            const manager = self.Manger;
+            const scale = (1 + ((this.battleLevel ?? 10) - 1) / 9) / 2;
+            // 沿用80点属性基准，满级每10点防御增加1个百分点减伤。
+            const reduction = keepTwoDecimal(Math.max(0, 30 + (self.Attrs.def - 80) / 10) * scale);
+            const enhanced = ally => ['tribal', 'rattan'].includes(ally.InfantryType) || ally.CavalryType === 'elephant';
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const ally of self.getTarget(this.limit, Infinity, 2)) {
+                if (ally !== self) {
+                    const rounds = enhanced(ally) ? 4 : 2;
+                    ally.Storage.manwangGuard = { source: self, skill: this, rounds };
+                    manager.Record.pushRecord(self, `前${rounds}回合援护${ally.Name}`, 1);
+                    if (!enhanced(ally)) continue;
+                }
+                if (ally.hasAllReductionConflict(this, self)) continue;
+                const value = ally === self ? -reduction : -keepTwoDecimal(reduction / 2);
+                ally.Storage.manwangReduction = { source: self, skill: this, name: this.name, hero: self, value };
+                manager.Record.pushRecord(ally, `受【${this.name}】影响，${ally === self ? '' : '前3回合'}受到的所有伤害降低${-value}%`, 1);
+            }
+            let hits = 0;
+            self.addHook('实际受伤后', this.name, () => {
+                if (manager.Over || self.Arms <= 0 || ++hits < 5) return;
+                hits = 0;
+                const [ally] = self.getTarget(this.limit, Infinity, 3).sort((a, b) => b.Attrs.atk - a.Attrs.atk);
+                if (!ally) return;
+                const boosted = enhanced(ally);
+                if (!boosted && !getRandomBool(self.getRealSkillRate(60 * scale))) {
+                    manager.Record.pushRecord(self, `的【${this.name}】累计受伤5次，${ally.Name}未发动攻击`, 1);
+                    return;
+                }
+                const rate = keepTwoDecimal((boosted ? 240 : 120) * scale);
+                manager.Record.pushRecord(ally, `受【${this.name}】影响，对敌军群体发动攻击（伤害率${rate}%）`, 1);
+                for (const enemy of ally.getTarget(this.limit, 2)) {
+                    if (manager.Over || ally.Arms <= 0) break;
+                    enemy.beHurt(ally, { type: 1, rate }, this);
+                }
+            }, this, self, 'buff', false);
+        }
+    },
+    {
         id: 1366, name: '诱敌深入', level: 'A', type: 1, target: 1, target_type: 'self',
         limit: 5, rate: '--', study: true, armies: [1, 2, 3], causesStrategyDamage: true,
         desc: '战斗开始后第3回合起，我军全体（含自身）每名武将每回合首次受到伤害后，自身有50%几率对伤害来源发动一次策略攻击（伤害率68.0%→136.0%，受谋略属性影响）。判定失败也消耗该武将本回合的机会。',

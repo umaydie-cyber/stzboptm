@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
@@ -7,6 +8,11 @@ const remoteArmyIcon = /https:\/\/cbg-stzb\.res\.netease\.com\/mvvm\/[^/]+\/imag
 
 export default defineConfig({
     base: './',
+    // file:// 无法用 fetch 读取相邻的环境文件。
+    define: {
+        'import.meta.env.OFFLINE_SEASONS': JSON.stringify(Object.fromEntries(['september', 'december'].map(month =>
+            [month, readFileSync(new URL(`./public/environments/xingtuan-${month}.json`, import.meta.url), 'utf8')]))),
+    },
     resolve: { alias: { './evaluationWorker': offlineWorker } },
     build: {
         outDir: 'dist/offline',

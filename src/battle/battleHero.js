@@ -1206,6 +1206,11 @@ export class BattleHero {
             this.Manger.Record.pushRecord(hero, `的【${guard.skill.name}】援护${target.Name}，代其承受普通攻击`, 1);
             return hero;
         }
+        const manwang = target.Storage.manwangGuard;
+        if (manwang?.source.Arms > 0 && round <= manwang.rounds) {
+            this.Manger.Record.pushRecord(manwang.source, `的【${manwang.skill.name}】援护${target.Name}，代其承受普通攻击`, 1);
+            return manwang.source;
+        }
         const taoyuan = team.find(hero => hero !== target && hero.Arms > 0 && hero.Storage.taoyuanGuard?.round === round);
         if (taoyuan) {
             const { skill, source } = taoyuan.Storage.taoyuanGuard;
@@ -1752,6 +1757,7 @@ export class BattleHero {
         if (this.Storage.duanshouReduction) {
             passiveHitModifiers.push({ name: '断首何怒', value: -this.Storage.duanshouReduction });
         }
+        if (this.Storage.manwangReduction) passiveHitModifiers.push(this.Storage.manwangReduction);
         if (this.Storage.bubuWeiying) passiveHitModifiers.push(this.Storage.bubuWeiying);
         const duanshou = (damageInfo.type === 1 || damageInfo.type === 2) && attacker.Storage.duanshouNextAttack;
         if (duanshou) passiveHitModifiers.push({ name: '断首何怒', value: -duanshou.value, hero: duanshou.source });
@@ -2356,7 +2362,7 @@ export class BattleHero {
                 (storage.xingbingZhiji?.damageReduction ? storage.xingbingZhiji : null) ?? storage.maliangReduction;
             return this.hasStoredConflict('受到的所有伤害降低', skill, hero, ongoing);
         }
-        const passive = storage.bubuWeiying ?? storage.bingwuReduction ??
+        const passive = storage.manwangReduction ?? storage.bubuWeiying ?? storage.bingwuReduction ??
             (storage.duanshouReduction > 0 ? storage.duanshouEffect : null);
         return this.hasStoredConflict('受到的所有伤害降低', skill, hero, passive);
     }
@@ -2382,6 +2388,7 @@ export class BattleHero {
 
     // 在受影响武将的下一次行动前清理已完成的持续回合。
     clearStateRounds() {
+        if (this.Manger.Round > 3 && this.Storage.manwangReduction?.source !== this) delete this.Storage.manwangReduction;
         // 这些指挥效果仍使用受击时的动态数值，和普通减伤在同一时点到期。
         if (this.Manger.Round > 2) {
             if (this.Storage.jiuchiRoulin) this.Storage.jiuchiRoulin.protected = false;

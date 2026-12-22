@@ -13,8 +13,35 @@ import { validateBuild } from './buildPresets';
 import defaultTeams from './defaultTeams.json';
 import { createHeroConfig, DEFAULT_HERO_ARMS, EARLY_GAME_HERO_LEVEL, earlyGameHeroArms } from './heroPool';
 
-const decemberEnvironmentUrl = `${import.meta.env.BASE_URL}environments/xingtuan-december.json`;
-const septemberEnvironmentUrl = `${import.meta.env.BASE_URL}environments/xingtuan-september.json`;
+const seasons = [
+    { month: 'december', name: '星团12月环境' },
+    { month: 'september', name: '星团9月赛季环境' }
+].map(season => {
+    const data = import.meta.env.OFFLINE_SEASONS?.[season.month];
+    const url = data ? `data:application/json;charset=utf-8,${encodeURIComponent(data)}`
+        : `${import.meta.env.BASE_URL}environments/xingtuan-${season.month}.json`;
+    return { ...season, data, url };
+});
+const importingSeason = ref(false);
+const seasonMessage = ref('');
+const importSeason = async season => {
+    importingSeason.value = true;
+    seasonMessage.value = `正在导入${season.name}…`;
+    try {
+        let data = season.data;
+        if (!data) {
+            const response = await fetch(season.url);
+            if (!response.ok) throw new Error(`读取失败（HTTP ${response.status}）`);
+            data = await response.text();
+        }
+        if (earlyGameMode.value) { seasonMessage.value = ''; return; }
+        seasonMessage.value = season.name + ' · ' + teamConfigRef.value.importSeasonTeams(data);
+    } catch (error) {
+        seasonMessage.value = `导入失败：${error.message}`;
+    } finally {
+        importingSeason.value = false;
+    }
+};
 
 let HEROS = {};
 __HEROS__.forEach(e => {
@@ -276,8 +303,13 @@ const scoreEnvironment = ({ workerCount, environmentLabel, ...payload }) => {
 				开荒模式
 			</label>
 			<template v-if="!earlyGameMode">
-				<a class="season-environment-link" :href="decemberEnvironmentUrl" download="星团12月环境.json">星团12月环境</a>
-				<a class="season-environment-link" :href="septemberEnvironmentUrl" download="星团9月赛季环境.json">星团9月赛季环境</a>
+                <div v-for="season in seasons" :key="season.month" class="season-environment" role="group" :aria-label="season.name">
+                    <span>{{ season.name }}</span>
+                    <a :href="season.url" :download="season.name + '.json'">下载</a>
+                    <button type="button" :disabled="importingSeason" @click="importSeason(season)">直接导入</button>
+                </div>
+                <button v-if="seasonMessage" class="season-message" type="button" role="status"
+                    title="关闭提示" @click="seasonMessage = ''">{{ seasonMessage }} ×</button>
 			</template>
 		</div>
 		<div class="battle" v-if="battleinfo.BattleHeros != undefined">
@@ -621,7 +653,22 @@ const scoreEnvironment = ({ workerCount, environmentLabel, ...payload }) => {
 		gap: 8px;
 	}
 
-	.season-environment-link,
+	.season-environment {
+        gap: 10px;
+        a, button { color: #f1cd79; font: inherit; cursor: pointer; }
+        button { background: transparent; border: 0; border-left: 1px solid #786340; padding: 0 0 0 10px; }
+        button:disabled { opacity: .6; cursor: wait; }
+        button:hover { text-decoration: underline; }
+    }
+    .season-message {
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        border: 1px solid #786340;
+        cursor: pointer;
+    }
+    .season-message,
+    .season-environment,
 	.early-game-toggle {
 		display: inline-flex;
 		align-items: center;
