@@ -1704,6 +1704,9 @@ export class BattleHero {
         if (protection) hitModifiers.push({ name: protection.skill.name, value: -protection.value, hero: protection.source });
         if (jihuo) hitModifiers.push({ name: jihuo.skill.name, value: jihuo.value, hero: jihuo.source });
         const passiveHitModifiers = commandSnapshot ? [] : hitModifiers;
+        // 只在命中时结算次数增伤，避免持续伤害在施加时锁定全部跳数的增伤。
+        const jiezhong = [2, 4].includes(damageInfo.type) && bonuses.jiezhongBonus;
+        if (jiezhong) passiveHitModifiers.push({ name: jiezhong.skill.name, value: jiezhong.value, hero: jiezhong.source });
         const huiyan = attacker.Storage.huiyanLongfeng;
         if (huiyan?.bonus) passiveHitModifiers.push({ name: '徽言龙凤', value: huiyan.bonus, hero: huiyan.source });
         if (this.Storage.peachGardenStacks > 0) {
@@ -1952,6 +1955,7 @@ export class BattleHero {
                 lingwukongxuanStacks, jingbianAttackBonus, quanjunAttackBonus } = attacker.Storage;
             group.spent = { lightCavalryHits, chengyingStrategyHits, wentaoUsedRound, shengbingStacks,
                 lingwukongxuanStacks, firstDamageBonus: !!firstDamageBonus, quanjunAttackBonus,
+                jiezhongBonus: attacker.Storage.jiezhongBonus,
                 jingbianAttackBonus: jingbianAttackBonus && { ...jingbianAttackBonus } };
         }
         if (consumeBonus && firstDamageBonus) firstDamageBonus.usedRound = this.Manger.Round;
@@ -1970,6 +1974,10 @@ export class BattleHero {
         }
         if (realDamage > 0 && rattanAssault && attacker.Storage.rattanAssault === rattanAssault) {
             delete attacker.Storage.rattanAssault;
+        }
+        if (consumeBonus && jiezhong && --jiezhong.remaining === 0) {
+            delete attacker.Storage.jiezhongBonus;
+            this.Manger.Record.pushRecord(attacker, `的【${jiezhong.skill.name}】策略增伤次数已用尽`, 1);
         }
         const quanjunBonus = damageInfo.type === 1 && attacker.Storage.quanjunAttackBonus;
         if (consumeBonus && quanjunBonus && --quanjunBonus.remaining === 0) {
@@ -2697,6 +2705,7 @@ export class BattleHero {
         if ([2, 3].includes(this.State.splitAttack?.skill?.type)) this.State.splitAttack = null;
         if ([2, 3].includes(this.State.nextInteDamageSub?.from?.type)) this.State.nextInteDamageSub = null;
         delete this.Storage.quanjunAttackBonus;
+        delete this.Storage.jiezhongBonus;
         delete this.Storage.lieyingEvades;
         delete this.Storage.cunsiEvasion;
         for (const hooks of Object.values(this.HOOKS)) {
@@ -2740,6 +2749,10 @@ export class BattleHero {
         const next = this.State.nextInteDamageSub;
         if (next && [2, 3].includes(next.from?.type)) {
             candidates.push({ label: next.from.name || '下次策略减伤', remove: () => { this.State.nextInteDamageSub = null; } });
+        }
+        const jiezhong = this.Storage.jiezhongBonus;
+        if (jiezhong) {
+            candidates.push({ label: jiezhong.skill.name, remove: () => { delete this.Storage.jiezhongBonus; } });
         }
         const quanjunBonus = this.Storage.quanjunAttackBonus;
         if (quanjunBonus) {
@@ -2990,6 +3003,7 @@ export class BattleHero {
         if (!current && skill.type === 2) {
             const counted = name === 'attackDamageAdd'
                 ? this.Storage.jingbianAttackBonus ?? this.Storage.quanjunAttackBonus
+                : name === 'inteDamageAdd' ? this.Storage.jiezhongBonus
                 : name === 'attackDamageSub' ? this.Storage.shanjiNextAttack
                 : name === 'beActiveDamageAdd' ? this.Storage.jihuoVulnerability : null;
             if (counted) current = { skill: counted.skill, hero: counted.source };

@@ -471,6 +471,55 @@ function liveIntelligenceRate(skill, self, base, growth) {
 
 export const __SKILLS__ = [
     {
+        id: 1369, name: '竭忠尽智', level: 'A', type: 2, target: 3, target_type: 'team',
+        limit: 3, rate: 45, study: false, armies: [1],
+        desc: '以自身与攻击属性最低的友军下一次行动时进入怯战状态为代价，使我军全体受到的攻击伤害降低15%→30%（受谋略属性影响），可叠加1次，持续2回合；并使我军全体下2次造成的策略伤害提高15%→30%（受谋略属性影响）。',
+        callskill(self, currentRate) {
+            if (!getRandomBool(currentRate)) return false;
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            const allies = self.getTarget(this.limit, Infinity, 2);
+            const lowest = allies.filter(ally => ally !== self).sort((a, b) => a.Attrs.atk - b.Attrs.atk)[0];
+            const reduction = liveIntelligenceRate(this, self, 30, 0.1);
+            const bonus = liveIntelligenceRate(this, self, 30, 0.225);
+            for (const ally of allies) {
+                const pending = ally.getHookObj('行动前')[makeSkillTag(self, this, this.name)];
+                if ((ally === self || ally === lowest) && pending) {
+                    ally.recordEffectConflict('怯战预备', { skill: this, hero: self }, pending);
+                } else if (ally === self || ally === lowest) {
+                    const tag = ally.addHook('行动前', this.name, () => {
+                        ally.clearHook('行动前', tag);
+                        if (ally.applyControl('attackLimit', 1, this, self)) {
+                            manager.Record.pushRecord(ally, `因【${this.name}】陷入怯战1回合`, 1);
+                        }
+                    }, this, self, 'debuff');
+                    manager.Record.pushRecord(ally, `因【${this.name}】下次行动时进入怯战`, 1);
+                }
+                const current = ally.getState('beAttackDamageSub', this.type, true);
+                const stack = current?.from === this && current.hero === self && current.layers.length < 2;
+                const state = ally.addState('beAttackDamageSub', reduction, 2, this, self, stack);
+                if (state) {
+                    // 两层分别保留施加时的数值和剩余行动次数，后叠的层不延长前一层。
+                    if (!stack) {
+                        state.layers = [];
+                        state.valueAtAction = () => {
+                            state.layers = state.layers.filter(layer => --layer.rounds >= 0);
+                            return keepTwoDecimal(state.layers.reduce((sum, layer) => sum + layer.value, 0));
+                        };
+                    }
+                    const rounds = manager.ActingHero === ally ? 1 : 2;
+                    state.layers.push({ rounds, value: reduction });
+                    state.rounds = Math.max(state.rounds, rounds);
+                }
+                if (!ally.hasDamageConflict('inteDamageAdd', this, self)) {
+                    ally.Storage.jiezhongBonus = { skill: this, source: self, remaining: 2, value: bonus };
+                    manager.Record.pushRecord(ally, `【${this.name}】下2次造成的策略伤害提高${bonus}%`, 1);
+                }
+            }
+            return true;
+        }
+    },
+    {
         id: 1368, name: '勠力同心', level: 'A', type: 1, target: 3, target_type: 'team',
         limit: 3, rate: '--', study: true, armies: [1, 2, 3],
         desc: '战斗中，我方大营每次行动前、发动主动战法或追击战法后，前锋和中军下次行动阶段主动战法和追击战法造成的伤害提升20%→40%，此效果可额外叠加1次。',
