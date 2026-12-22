@@ -314,7 +314,13 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     if (protection && (damageInfo.isBasicAttack || skill?.type === 2)) {
         special(protection.name, -LARGE_DAMAGE_REDUCTION, target);
     }
-    if (skill?.type === 2 || skill?.type === 3) add(attacker, 'activePursuitDamageAdd', 1);
+    if (skill?.type === 2 || skill?.type === 3) {
+        add(attacker, 'activePursuitDamageAdd', 1);
+        const effect = attacker.Storage.luliTongxin;
+        if (effect?.value && effect.round === attacker.Manger.Round && attacker.Manger.ActingHero === attacker) {
+            special(effect.skill.name, effect.value, effect.source);
+        }
+    }
     const weiwuZhize = attacker.Storage.weiwuZhize;
     if (attacker.Manger.Round < weiwuZhize?.endRound && (damageInfo.isBasicAttack || skill?.type === 3)) {
         special(weiwuZhize.skill.name, weiwuZhize.bonus, weiwuZhize.source);

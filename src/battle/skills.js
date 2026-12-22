@@ -471,6 +471,44 @@ function liveIntelligenceRate(skill, self, base, growth) {
 
 export const __SKILLS__ = [
     {
+        id: 1368, name: '勠力同心', level: 'A', type: 1, target: 3, target_type: 'team',
+        limit: 3, rate: '--', study: true, armies: [1, 2, 3],
+        desc: '战斗中，我方大营每次行动前、发动主动战法或追击战法后，前锋和中军下次行动阶段主动战法和追击战法造成的伤害提升20%→40%，此效果可额外叠加1次。',
+        callskill(self) {
+            const manager = self.Manger;
+            const team = effectTargets(self, this.limit, this.target, 2, this);
+            const camp = team.find(hero => hero.Posname === '大营');
+            if (!camp) return;
+            const bonus = levelValue(this.battleLevel, 20);
+            const recipients = team.filter(hero => hero.Posname === '中军' || hero.Posname === '前锋');
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            for (const ally of recipients) {
+                // 两人独立结算，即使混乱跳过行动也会用掉本次增伤。
+                const effect = { source: self, skill: this, pending: 0, value: 0 };
+                ally.Storage.luliTongxin = effect;
+                ally.addHook('行动时', this.name, () => {
+                    effect.value = keepTwoDecimal(effect.pending * bonus);
+                    effect.pending = 0;
+                    effect.round = manager.Round;
+                }, this, self, 'buff', false);
+            }
+            const grant = reason => {
+                if (manager.Round < 1 || camp.Arms <= 0) return;
+                for (const ally of recipients) {
+                    const effect = ally.Storage.luliTongxin;
+                    if (ally.Arms <= 0 || effect.pending >= 2) continue;
+                    if (ally.hasDamageConflict('activePursuitDamageAdd', this, self)) continue;
+                    effect.pending++;
+                    manager.Record.pushRecord(ally, `因大营${reason}，获得【${this.name}】${effect.pending}层，下次行动主动和追击战法伤害提高${keepTwoDecimal(effect.pending * bonus)}%`, 1);
+                }
+            };
+            camp.addHook('行动前', this.name, () => grant('行动前'), this, self, 'buff', false);
+            camp.addHook('战法成功发动后', this.name, skill => {
+                if (skill.type === 2 || skill.type === 3) grant(`发动【${skill.name}】`);
+            }, this, self, 'buff', false);
+        }
+    },
+    {
         id: 1367, name: '蛮王御众', level: 'A', type: 4, target: 1, target_type: 'self',
         limit: 5, rate: '--', study: false, armies: [1, 2, 3], causesAttackDamage: true,
         desc: '自身受到所有伤害降低15%→30%（满级每增加10点防御，减伤增加1个百分点），前2回合援护友军全体。每受到5次伤害，攻击最高的友军有30%→60%几率攻击敌军群体（伤害率60%→120%）。蛮兵、藤甲兵、象兵友军前3回合享受一半减伤，援护延长至4回合，由其发动攻击时必定发动且伤害率额外增加60%→120%。',
