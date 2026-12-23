@@ -21,17 +21,17 @@
             "up": 4,
             "arms": 10000,
             "extraAttrsAlloc": {
-              "atk": 50,
+              "atk": 90,
               "def": 0,
               "int": 0,
-              "spd": 40
+              "spd": 0
             },
             "infantryType": "basic",
             "infantryTraits": [],
             "cavalryType": "light",
             "cavalryTraits": [
-              "break",
-              "rear"
+              "swift",
+              "surprise"
             ],
             "bowType": "basic",
             "bowTraits": [],
@@ -53,17 +53,17 @@
             "up": 3,
             "arms": 10000,
             "extraAttrsAlloc": {
-              "atk": 0,
+              "atk": 90,
               "def": 0,
-              "int": 25,
-              "spd": 65
+              "int": 0,
+              "spd": 0
             },
             "infantryType": "basic",
             "infantryTraits": [],
             "cavalryType": "light",
             "cavalryTraits": [
               "swift",
-              "break"
+              "surprise"
             ],
             "bowType": "basic",
             "bowTraits": [],
@@ -94,8 +94,8 @@
             "infantryTraits": [],
             "cavalryType": "light",
             "cavalryTraits": [
-              "break",
-              "rear"
+              "swift",
+              "surprise"
             ],
             "bowType": "basic",
             "bowTraits": [],
