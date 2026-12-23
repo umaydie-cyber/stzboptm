@@ -6853,6 +6853,7 @@ export const __SKILLS__ = [
                 self.Manger.Record.pushRecord(self, `的【${this.name}】下次普攻增伤叠至${self.Storage.madaiAttackStacks}层，下次受伤减伤叠至${self.Storage.madaiDefenseStacks}层`, 1);
             };
             for (const ally of allies) {
+                if (ally === self) continue;
                 ally.addHook('普通攻击后', '奉令护蜀普攻叠层', addLayer, this, self);
                 ally.addHook('战法成功发动后', '奉令护蜀战法叠层', skill => {
                     if (skill?.type === 2 || skill?.type === 3) addLayer();
