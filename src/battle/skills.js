@@ -6992,7 +6992,9 @@ export const __SKILLS__ = [
             self.Manger.Record.pushRecord(self, `发动【${this.name}】，策略增伤${bonus}%，伤害率初始波动80%～${max}%`);
             for (const ally of allies) {
                 // 在指挥阶段立即施加；若先于白衣渡江结算，会进入其伤害快照。
-                ally.Storage.lianweiQiongji = { bonus, max, finalMax, source: self, skill: this };
+                // 只有策略增伤参与同类指挥冲突，伤害率波动和收敛独立生效。
+                const blocked = ally.hasDamageConflict('inteDamageAdd', this, self);
+                ally.Storage.lianweiQiongji ??= { bonus: blocked ? 0 : bonus, max, finalMax, source: self, skill: this };
             }
         }
     },

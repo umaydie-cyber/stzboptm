@@ -41,6 +41,46 @@ try {
   Math.random = () => { throw new Error('收敛后不应再抽取波动'); };
   clacInteDamage(lumeng, target, { ...info }, lumeng.Skills[1021]);
   assert(battle.Record.Records.slice(start).some(r => r.msg?.includes('固定为153%（不再波动）')));
+  class Setup extends BattleManger {
+    startBattle() { this.Round = 0; }
+    exitBattle() {}
+  }
+  for (const huiFirst of [true, false]) {
+    Math.random = () => 0;
+    const match = new Setup({
+      blue: { morale: 100, heros: [hero(1026), { ...hero(1009), equipskill: [1018] }, hero(1016)] },
+      red: { morale: 100, heros: [hero(1002), hero(1004)] }
+    });
+    const [liu, owner, third] = match.BlueTeam.hero;
+    liu.Attrs.int = 334.6;
+    owner.Attrs.int = 80;
+    const castLiu = () => liu.Skills[1070].callskill(liu);
+    const castDashang = () => owner.Skills[1018].callskill(owner);
+    for (const cast of huiFirst ? [castLiu, castDashang] : [castDashang, castLiu]) cast();
+    const covered = [liu, owner, third].filter(h => h.getState('attackDamageAdd', 1));
+    assert.equal(covered.length, 2);
+    const enemy = match.RedTeam.hero[0];
+    const modifier = (h, type) => getDamageAddition(h, enemy, { type }, null);
+    const missed = [liu, owner, third].find(h => !covered.includes(h));
+    assert.equal(modifier(missed, 2), 1.85);
+    for (const unit of covered) {
+      assert.equal(modifier(unit, 1), 1.3);
+      assert.equal(modifier(unit, 2), huiFirst ? 1.85 : 1.3);
+      assert.equal(modifier(unit, 4), huiFirst ? 1.85 : 1.3);
+      assert.equal(unit.Storage.lianweiQiongji.finalMax, 153);
+    }
+    const conflicts = match.Record.Records.filter(r => r.msg?.includes('效果冲突') &&
+      r.msg.includes('大赏三军') && r.msg.includes('敛微穷极') && r.msg.includes('本次施加无效'));
+    assert.equal(conflicts.length, 2);
+    for (match.Round = 1; match.Round <= 4; match.Round++) {
+      for (const unit of covered) unit.clearStateRounds();
+    }
+    match.Round = 4;
+    for (const unit of covered) {
+      assert.equal(modifier(unit, 1), 1);
+      assert.equal(modifier(unit, 2), huiFirst ? 1.425 : 1, '被拦截的增伤不会在大赏到期后补发');
+    }
+  }
   console.log = originalLog;
   console.log('刘徽属性、隐藏系数、指挥快照与第六回合收敛通过');
 } finally {

@@ -2994,6 +2994,10 @@ export class BattleHero {
     hasDamageConflict(name, skill, hero) {
         const existing = this.State[name][this.getSkillTypeName(skill.type)];
         let current = existing && { skill: existing.from, hero: existing.hero };
+        if (!current && skill.type === 1 && name === 'inteDamageAdd' &&
+            this.Storage.lianweiQiongji?.bonus && this.Manger.Round < 7) {
+            return this.hasStoredConflict(this.getStateName(name), skill, hero, this.Storage.lianweiQiongji);
+        }
         if (!current && skill.type === 1 && name === 'beAttackDamageSub' && this.Storage.yifudangguan?.damageReductionScale) {
             return this.hasStoredConflict(this.getStateName(name), skill, hero, this.Storage.yifudangguan);
         }

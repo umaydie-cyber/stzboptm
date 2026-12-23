@@ -266,7 +266,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     } else if (type == 2 || type == 4) {
         add(attacker, "inteDamageAdd", 1);
         const lianwei = attacker.Storage.lianweiQiongji;
-        if (lianwei) {
+        if (lianwei?.bonus && attacker.Manger.Round < 7) {
             const elapsed = Math.min(6, Math.max(0, (attacker.Manger.Round || 1) - 1));
             special('敛微穷极', lianwei.bonus * (1 - elapsed / 6), lianwei.source);
         }
