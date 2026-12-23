@@ -471,6 +471,44 @@ function liveIntelligenceRate(skill, self, base, growth) {
 
 export const __SKILLS__ = [
     {
+        id: 1370, name: '恃强淬锋', level: 'A', type: 4, target: 1, target_type: 'self',
+        limit: 5, rate: '--', study: true, armies: [1, 2, 3],
+        desc: '自身受到的策略伤害降低15%→30%，每次受到策略伤害后减少初始减伤的1/5。每回合开始时或每次造成攻击伤害后，自身造成的攻击伤害提高1.7%→3.4%，最多叠加12层，持续至战斗结束。两项效果均受攻击属性影响。',
+        callskill(self) {
+            const record = self.Manger.Record;
+            const initial = clacSkillAdditionRate(levelValue(this.battleLevel, 15), 0.1, self.Attrs.atk, keepTwoDecimal);
+            const perStack = clacSkillAdditionRate(levelValue(this.battleLevel, 1.7), 0.005, self.Attrs.atk, value => value);
+            record.pushRecord(self, `发动【${this.name}】`);
+            const protection = self.addState('beInteDamageSub', initial, -1, this, self);
+            let remaining = 5;
+            if (protection) self.addHook('实际受伤后', this.name, (_loss, info) => {
+                if (!remaining || ![2, 4].includes(info?.type)) return;
+                protection.value = keepTwoDecimal(initial * --remaining / 5);
+                if (!remaining) return self.delState('beInteDamageSub', this);
+                record.pushRecord(self, `【${this.name}】策略减伤降至${protection.value}%`, 1);
+            }, this, self);
+
+            let stacks = 0;
+            let bonus;
+            const gain = () => {
+                if (stacks >= 12 || self.Arms <= 0) return;
+                const value = keepTwoDecimal(perStack * (stacks + 1));
+                if (!bonus) {
+                    bonus = self.addState('attackDamageAdd', value, -1, this, self);
+                    if (!bonus) return;
+                } else {
+                    bonus.value = value;
+                    record.pushRecord(self, `【${this.name}】叠加至${stacks + 1}层，攻击伤害提高${value}%`, 1);
+                }
+                stacks++;
+            };
+            self.addHook('回合开始时', this.name, gain, this, self);
+            self.addHook('造成伤害后', this.name, (_attacker, _target, info, _skill, damage) => {
+                if (damage > 0 && [1, 3].includes(info?.type)) gain();
+            }, this, self);
+        }
+    },
+    {
         id: 1369, name: '竭忠尽智', level: 'A', type: 2, target: 3, target_type: 'team',
         limit: 3, rate: 45, study: false, armies: [1],
         desc: '以自身与攻击属性最低的友军下一次行动时进入怯战状态为代价，使我军全体受到的攻击伤害降低15%→30%（受谋略属性影响），可叠加1次，持续2回合；并使我军全体下2次造成的策略伤害提高15%→30%（受谋略属性影响）。',
