@@ -120,6 +120,7 @@ function prepareMatchups(builds, opponents, battlesPerOpponent, ownCamp, complet
     return {
         jobCount,
         total,
+        describeJob: index => opponents[index % opponentCount].name,
         job(index) {
             const candidate = builds[Math.floor(index / opponentCount)];
             const { build: opponent, city } = opponents[index % opponentCount];

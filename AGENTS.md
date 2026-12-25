@@ -7,6 +7,10 @@ When adding or updating a character card image, remove the five yellow rarity st
 
 武器（宝物）第一词条达到 6 点后才能升级第二词条。优化、测评、推荐和导出满点构筑时，按宝物定义中的第一、第二词条顺序，只允许（11，1）或（6，6），禁止（1，11）。自定义脚本也须遵守，优先复用 `treasureEvaluationVariants()`。
 
+## 可觉醒战法搭配
+
+同一武将最多携带一个可觉醒战法。按战法是否有觉醒版本判断，普通版和觉醒版均计入。配队、优化、测评、推荐及导出构筑时逐将检查，自定义脚本同样遵守。目前包括七擒七纵、河内世泽、鼎足江东、桃园结义、当阳桥、威震逍遥及各自的觉醒版。
+
 ## Testing scope
 
 Do not add or run tests that exercise opening-mode (开荒) heroes or tactics, including land garrisons. Keep them out of automated fixtures, test battles, and CI test steps.

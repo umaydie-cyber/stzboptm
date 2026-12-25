@@ -73,7 +73,7 @@ function openingEffectiveKills(enemy, city) {
     }, 0);
 }
 
-export function simulateMatchupBatch(config, totals, count, ownCamp = 'blue', city = false) {
+export function simulateMatchupBatch(config, totals, count, ownCamp = 'blue', city = false, onBattleComplete) {
     const outcomes = totals.outcomes ??= { win: 0, draw: 0, loss: 0 };
     const originalLog = console.log;
     console.log = () => {};
@@ -101,6 +101,7 @@ export function simulateMatchupBatch(config, totals, count, ownCamp = 'blue', ci
                 if (ownCampFell) totals.defeats++;
                 if (anyHeroDied) totals.battlesWithHeroDeaths++;
             }
+            onBattleComplete?.(i + 1);
         }
     } finally {
         console.log = originalLog;
