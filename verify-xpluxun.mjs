@@ -25,17 +25,17 @@ try {
     assert.equal(ally.Storage.xpLuxunBirui[0].reduction, 10);
   }
 
-  const target = {
+  const target = Object.assign(Object.create(BattleHero.prototype), {
     Arms: 1000, Storage: {}, Manger: { Round: 2, Record: { pushRecord() {} } },
     State: { continuousDamage: {
       '疲兵沮意燃烧': { source, skill, rate: 150, kind: '疲兵沮意燃烧',
         onPursuit: false, appliedRound: 1, expiresRound: 2 }
     } },
     beHurtByNum(_source, info) { this.attemptedRate = info.rate; /* 规避，不扣兵力 */ }
-  };
-  BattleHero.prototype.triggerContinuousDamage.call(target);
+  });
+  target.triggerContinuousDamage();
   assert.equal(target.attemptedRate, undefined);
-  BattleHero.prototype.triggerContinuousDamage.call(target, false, true);
+  target.triggerContinuousDamage(false, true);
   assert.equal(target.attemptedRate, 150);
   assert.equal(target.Arms, 1000);
   assert.equal(target.Storage.xpLuxunBurnBonus[source.Id], 80);
