@@ -419,7 +419,7 @@ export class BattleManger {
             if (this.Round === 1) {
                 this.BattleHeros.forEach(hero => {
                     if (!hero.Storage.swiftCampFirstRoundSpeed || hero.Storage.swiftCampFirstRoundSpeedActive) return;
-                    hero.Attrs.spd = keepTwoDecimal(hero.Attrs.spd + hero.Storage.swiftCampFirstRoundSpeed);
+                    hero.applyAttributeDelta('spd', hero.Storage.swiftCampFirstRoundSpeed);
                     hero.Storage.swiftCampFirstRoundSpeedActive = true;
                 });
             }

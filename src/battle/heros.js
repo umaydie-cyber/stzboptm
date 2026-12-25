@@ -351,6 +351,12 @@ const liuBiaoGuard = {
     attrs_grow: { atk: 0.81, def: 0.76, int: 0.87, spd: 0.61, des: 0.47 }
 };
 
+const ganNing = {
+    id: 1333, name: '甘宁', camp: 3, star: 5, cost: 30, army: 2, limit: 2, skill: 1278,
+    attrs: { atk: 96, def: 87, int: 67, spd: 46, des: 14 },
+    attrs_grow: { atk: 2.11, def: 1.92, int: 0.78, spd: 0.67, des: 1.35 }
+};
+
 const ganNingGuard = {
     name: '甘宁', camp: 3, star: 4, cost: 30, army: 1, limit: 3, skill: 1152,
     attrs: { atk: 96, def: 75, int: 71, spd: 47, des: 11 },
@@ -540,6 +546,22 @@ const levelEightGuard = { landLevel: 8, heroLevel: 42, arms: 10000, attributeBon
 const levelSevenCityGuard = { city: true, landLevel: 7, heroLevel: 40, arms: 15000, skillLevel: 9 };
 
 export const __HEROS__ = [
+    {
+        id: 1336, name: 'XP汉荀彧', camp: 4, star: 5, cost: 35, army: 2, limit: 2, skill: 1375,
+        attrs: { atk: 42, def: 85, int: 99, spd: 46, des: 17 },
+        attrs_grow: { atk: 0.53, def: 1.82, int: 2.55, spd: 0.48, des: 1.48 }
+    },
+    {
+        id: 1335, name: '沮授', camp: 5, star: 5, cost: 30, army: 2, limit: 2, skill: 1374,
+        attrs: { atk: 52, def: 80, int: 95, spd: 35, des: 12 },
+        attrs_grow: { atk: 1.01, def: 1.60, int: 2.33, spd: 0.44, des: 1.39 }
+    },
+    {
+        id: 1334, name: '何太后', camp: 4, star: 5, cost: 25, army: 1, limit: 3, skill: 1377,
+        attrs: { atk: 68, def: 77, int: 81, spd: 53, des: 10 },
+        attrs_grow: { atk: 0.82, def: 1.40, int: 1.37, spd: 0.64, des: 0.72 }
+    },
+    ganNing,
     {
         id: 1327, name: '司马徽', camp: 5, star: 5, cost: 30, army: 2, limit: 2, skill: 1362,
         attrs: { atk: 55, def: 83, int: 93, spd: 45, des: 16 },
@@ -2177,9 +2199,7 @@ export const __HEROS__ = [
         }
     },
     {
-        id: 1183, name: '甘宁', camp: 3, star: 5, cost: 30, army: 2, limit: 2, skill: 1278, portraitId: 1065,
-        attrs: { atk: 96, def: 87, int: 67, spd: 46, des: 14 },
-        attrs_grow: { atk: 2.11, def: 1.92, int: 0.78, spd: 0.67, des: 1.35 },
+        ...ganNing, id: 1183, portraitId: 1065,
         landGuard: {
             landLevel: 7, heroLevel: 36, arms: 8400, attributeBonus: 0, skillLevel: 7,
             troops: { infantryType: 'pike' }, equipskill: [1026, 1279]
@@ -2571,7 +2591,7 @@ const portraitAliases = new Map(__HEROS__.filter(hero => hero.portraitId).map(he
 
 export const getHeroPortraitId = id => portraitAliases.get(Number(id)) ?? id;
 const additionalPortraitIds = new Set([
-    zhangJiArcher.id, huangZhong.id, hanLuBu.id, zhangNing.id, qiaoSisters.id, empressGuo.id, sunCe.id, weiGuanYu.id, 1270, wuTuGu.id, ladyZhuRong.id, 1288, 1289, 1326, 1327, 1328, 1329, 1330, 1331, 1332
+    zhangJiArcher.id, huangZhong.id, hanLuBu.id, zhangNing.id, qiaoSisters.id, empressGuo.id, sunCe.id, weiGuanYu.id, 1270, wuTuGu.id, ladyZhuRong.id, 1288, 1289, 1326, 1327, 1328, 1329, 1330, 1331, 1332, ganNing.id, 1334, 1335, 1336
 ]);
 
 export const isPortraitCard = id => {

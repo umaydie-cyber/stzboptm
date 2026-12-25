@@ -31,7 +31,7 @@ export function pickRandomTargets(candidates, count) {
 
 function isAttackClassSkill(skill) {
     if (![2, 3].includes(skill?.type)) return false;
-    if (skill.causesAttackDamage) return true;
+    if (skill.causesAttackDamage != null) return skill.causesAttackDamage;
     if (skill.causesStrategyDamage) return false;
     const description = (skill.desc || '').replaceAll('策略攻击', '策略伤害');
     return /(?:发动|造成).{0,12}攻击|攻击伤害|猛攻/.test(description);
@@ -58,6 +58,7 @@ export class BattleHero {
         this.HOOKS = {
             ON_HURT: {}, //受击时执行堆
             AFTER_HURT: {},
+            BEFORE_ATTRIBUTE: {},
             AFTER_RECOVERY: {},
             BEFORE_BASEATK: {}, //普通攻击前执行堆
             AFTER_BASEATK: {}, //普通攻击后执行堆
@@ -610,7 +611,7 @@ export class BattleHero {
                     this.Storage.fulongBofaRound === round) return;
                 const percent = round * FULONG_CAVALRY.intelligencePerStack;
                 const bonus = keepTwoDecimal(this.OriginAttrs.int * percent / 100);
-                this.Attrs.int = keepTwoDecimal(this.Attrs.int + bonus - (this.Storage.fulongBofaBonus || 0));
+                this.applyAttributeDelta('int', bonus - (this.Storage.fulongBofaBonus || 0));
                 this.Storage.fulongBofaRound = round;
                 this.Storage.fulongBofaBonus = bonus;
                 this.Manger.Record.pushRecord(this, `的【伏龙军·勃发】叠加至${round}层，谋略提高${percent}%（${this.Attrs.int}）`, 1);
@@ -1490,6 +1491,36 @@ export class BattleHero {
         if (loss > 0) this.callHook('实际受伤后', loss, null, source);
     }
 
+    // 仅在效果确认施加后、属性写入前调用。到期、净化和撤销不属于新效果。
+    beforeAttributeChange(attribute, delta) {
+        if (this.Manger.Round >= 1 && delta && this.Arms > 0) {
+            this.callHook('属性施加前', attribute, delta > 0);
+        }
+    }
+
+    applyAttributeDelta(attribute, delta, { exact = false } = {}) {
+        this.beforeAttributeChange(attribute, delta);
+        const before = this.Attrs[attribute];
+        // 需要按原值撤销的临时效果保留精度，撤销本身不触发属性效果。
+        this.Attrs[attribute] = exact ? before + delta : keepTwoDecimal(before + delta);
+        if (delta < 0 && this.Attrs[attribute] < before) this.triggerAttributePanic(attribute);
+    }
+
+    triggerAttributePanic(attribute) {
+        const panic = this.State.continuousDamage['恐慌'];
+        const remaining = panic?.attributeRemaining;
+        if (!(remaining?.[attribute] > 0) || this.Arms <= 0 || this.Manger.Over) return;
+        // 先扣次数，避免受伤事件嵌套时重复使用最后一次。
+        remaining[attribute]--;
+        const label = { atk: '攻击', def: '防御', int: '谋略', spd: '速度' }[attribute];
+        this.Manger.Record.pushRecord(this,
+            `因${label}降低触发【${panic.skill.name}】恐慌（该属性剩余${remaining[attribute]}次）`, 1);
+        this.dealContinuousDamage('恐慌', panic);
+        if (this.State.continuousDamage['恐慌'] === panic && Object.values(remaining).every(n => n === 0)) {
+            delete this.State.continuousDamage['恐慌'];
+        }
+    }
+
     applyAttributeIncrease(skill, values, { origin = false, refresh = false, stack = false } = {}) {
         const increases = this.Storage.attributeIncreases ??= new Map();
         const applied = [];
@@ -1499,6 +1530,7 @@ export class BattleHero {
             const current = increases.get(key);
             if (current && (current.value > value ||
                 (current.value === value && !(refresh && current.skillId === skill.id)))) continue;
+            this.beforeAttributeChange(attribute, value);
             const effect = { value, origin, skillId: skill.id };
             this.Attrs[attribute] = keepTwoDecimal(this.Attrs[attribute] + value - (current?.value ?? 0));
             const originDelta = (origin ? value : 0) - (current?.origin ? current.value : 0);
@@ -1588,6 +1620,14 @@ export class BattleHero {
             damageInfo = { ...damageInfo, ignoreEvasion: true };
             attacker.Storage.shiwuIgnoreNextDamage = false;
             attacker.Manger.Record.pushRecord(attacker, '的【势无虚动】使本次伤害无视规避', 1);
+        }
+        const muyi = this.Storage.muyiEvasion;
+        if (muyi && [1, 2].includes(damageInfo.type)) {
+            delete this.Storage.muyiEvasion;
+            this.Manger.Record.pushRecord(this, damageInfo.ignoreEvasion
+                ? `的【${muyi.skill.name}】首次规避被无视`
+                : `的【${muyi.skill.name}】规避了首次攻击`, 1);
+            if (!damageInfo.ignoreEvasion) return;
         }
         const zhongyuan = this.InfantryType === ZHONGYUAN_INFANTRY.id;
         if (zhongyuan && !damageInfo.ignoreEvasion && this.Manger.Round >= 1 &&
@@ -1769,6 +1809,16 @@ export class BattleHero {
             passiveHitModifiers.push({ name: rattanAssault.skill.name, value: -rattanAssault.value, hero: rattanAssault.source });
         }
         const physicalDamage = damageInfo.type === 1 || damageInfo.type === 3;
+        // 概率降伤在命中时判定，同一段群攻共用结果，不提前写入持续伤害快照。
+        const outgoing = attacker.State[physicalDamage ? 'attackDamageSub' : 'inteDamageSub'].command;
+        if (outgoing?.from?.hitReductionChance && [1, 2, 3, 4].includes(damageInfo.type)) {
+            const chance = outgoing.hero.getRealSkillRate(outgoing.from.hitReductionChance);
+            const reduced = group?.outgoingReduced ?? getRandomBool(chance);
+            if (group) group.outgoingReduced = reduced;
+            if (reduced) passiveHitModifiers.push({ name: outgoing.from.name, value: -outgoing.value, hero: outgoing.hero });
+            this.Manger.Record.pushRecord(attacker,
+                `受【${outgoing.from.name}】影响（${chance}%），对${this.Name}的本次伤害${reduced ? `降低${outgoing.value}%` : '未降低'}`, 1);
+        }
         const qinlue = !commandSnapshot && physicalDamage && attacker.Storage.qinlueRuhuo;
         if (qinlue && getRandomBool(attacker.getRealSkillRate(30))) {
             hitModifiers.push({ name: qinlue.skill.name, value: qinlue.damageBonus, hero: attacker });
@@ -1998,7 +2048,7 @@ export class BattleHero {
             this.Manger.addStat(attacker, skill, loss, 0);
             this.Manger.Record.pushRecord(ally, `的【雅虑适时·同心】分担${[1, 3].includes(damageInfo.type) ? '攻击' : '策略'}伤害，损失 ${loss} 兵力(${ally.Arms})（不受增减伤影响，不再分摊）`, 1);
             if (ally.Posname === '大营' && ally.Arms <= 0) this.Manger.Over = true;
-            ally.callHook('实际受伤后', loss, null, attacker);
+            ally.callHook('实际受伤后', loss, damageInfo.skipHuanshiXuchi ? { skipHuanshiXuchi: true } : null, attacker);
         }
         if (!commandSnapshot && consumeBonus && attacker.InfantryTraits?.includes('strategy') &&
             [2, 4].includes(damageInfo.type) && attacker.Manger.Round >= 3 &&
@@ -2198,7 +2248,8 @@ export class BattleHero {
 
     // 同类持续伤害保留较强的一份；动摇按来源战法类型分别比较。
     applyContinuousDamage(kind, source, skill, rate, rounds, onPursuit = false, shouldTick = null,
-        { atAction = false, commandSnapshot = false, onTick = null, onFinalTick = null, hitModifiers } = {}) {
+        { atAction = false, commandSnapshot = false, onTick = null, onFinalTick = null, hitModifiers, attributeLimit } = {}) {
+        if (attributeLimit != null && (!Number.isSafeInteger(attributeLimit) || attributeLimit < 1)) return false;
         if (this.blocksCommandEffect(skill, source)) return false;
         this.tryChengyuDebuff('special', source);
         if (this.tryQiqinDefense('控制', source)) return false;
@@ -2216,9 +2267,10 @@ export class BattleHero {
         const current = this.State.continuousDamage[key];
         const round = this.Manger.Round;
         const hasPendingAction = round > 0 && this.LastActionRound !== round;
-        if (current && damage < current.damage && (current.expiresRound > round ||
-            (current.atAction && current.expiresRound === round && hasPendingAction))) {
-            this.recordEffectConflict(kind, { skill, hero: source }, current, true);
+        const stillActive = current && (current.expiresRound > round ||
+            (current.atAction && current.expiresRound === round && hasPendingAction));
+        if (stillActive && (damage < current.damage || (current.attributeRemaining && damage === current.damage))) {
+            this.recordEffectConflict(kind, { skill, hero: source }, current, damage < current.damage);
             return false;
         }
         const appliedRound = atAction && hasPendingAction ? round - 1 : round;
@@ -2231,7 +2283,15 @@ export class BattleHero {
             appliedRound,
             expiresRound: appliedRound + rounds
         };
-        this.Manger.Record.pushRecord(this, `${kind}效果已施加，持续${rounds}回合`, 1);
+        if (attributeLimit != null) {
+            const effect = this.State.continuousDamage[key];
+            effect.attributeRemaining = { atk: attributeLimit, def: attributeLimit, int: attributeLimit, spd: attributeLimit };
+            // 只标记由降属性触发的伤害。首段主动攻击仍可触发沮授。
+            effect.snapshot = { ...damageInfo, skipHuanshiXuchi: true, activeTargetRedirected: true };
+            this.Manger.Record.pushRecord(this, `受到【${skill.name}】的${kind}效果，攻、防、谋、速各可触发${attributeLimit}次`, 1);
+        } else {
+            this.Manger.Record.pushRecord(this, `${kind}效果已施加，持续${rounds}回合`, 1);
+        }
         this.callHook('被施加持续伤害时', skill, source, damage, damageInfo, kind);
         return true;
     }
@@ -2306,30 +2366,35 @@ export class BattleHero {
                 delete this.State.continuousDamage[kind];
                 continue;
             }
+            if (effect.attributeRemaining) continue;
             const tickOnAction = effect.atAction || kind === '疲兵沮意燃烧';
             if (effect.onPursuit !== onPursuit || tickOnAction !== actionStart ||
                 (!onPursuit && effect.appliedRound >= this.Manger.Round && kind !== '疲兵沮意燃烧') || this.Arms <= 0) continue;
             if (effect.shouldTick && !effect.shouldTick(this)) continue;
-            const bonus = kind === '疲兵沮意燃烧' ? (this.Storage.xpLuxunBurnBonus?.[effect.source.Id] || 0) : 0;
-            this.beHurtByNum(
-                effect.source,
-                effect.snapshot ?? { type: effect.type ?? 4, rate: effect.rate + bonus, kind: effect.kind,
-                    ...(kind === '疲兵沮意燃烧' ? {} : { damageModifiers: effect.damageModifiers,
-                        troopBaseDamage: effect.troopBaseDamage, chijieSnapshotRound: effect.chijieSnapshotRound }) },
-                effect.skill,
-                kind === '疲兵沮意燃烧' ? null : effect.damage,
-                (realDamage, target) => this.Manger.Record.pushRecord(target,
-                    `受到【${effect.skill?.name || kind}】的${effect.kind ?? kind}效果，损失 ${realDamage} 兵力(${target.Arms})`, 1)
-            );
-            if (this.Arms > 0 && !this.Manger.Over && this.State.continuousDamage[kind] === effect) {
-                effect.onTick?.();
-                if (effect.expiresRound === this.Manger.Round) effect.onFinalTick?.();
-            }
-            if (kind === '疲兵沮意燃烧') {
-                this.Storage.xpLuxunBurnBonus ||= {};
-                this.Storage.xpLuxunBurnBonus[effect.source.Id] = bonus + 80;
-                delete this.State.continuousDamage[kind];
-            }
+            this.dealContinuousDamage(kind, effect);
+        }
+    }
+
+    dealContinuousDamage(kind, effect) {
+        const bonus = kind === '疲兵沮意燃烧' ? (this.Storage.xpLuxunBurnBonus?.[effect.source.Id] || 0) : 0;
+        this.beHurtByNum(
+            effect.source,
+            effect.snapshot ?? { type: effect.type ?? 4, rate: effect.rate + bonus, kind: effect.kind,
+                ...(kind === '疲兵沮意燃烧' ? {} : { damageModifiers: effect.damageModifiers,
+                    troopBaseDamage: effect.troopBaseDamage, chijieSnapshotRound: effect.chijieSnapshotRound }) },
+            effect.skill,
+            kind === '疲兵沮意燃烧' ? null : effect.damage,
+            (realDamage, target) => this.Manger.Record.pushRecord(target,
+                `受到【${effect.skill?.name || kind}】的${effect.kind ?? kind}效果，损失 ${realDamage} 兵力(${target.Arms})`, 1)
+        );
+        if (this.Arms > 0 && !this.Manger.Over && this.State.continuousDamage[kind] === effect) {
+            effect.onTick?.();
+            if (effect.expiresRound === this.Manger.Round) effect.onFinalTick?.();
+        }
+        if (kind === '疲兵沮意燃烧') {
+            this.Storage.xpLuxunBurnBonus ||= {};
+            this.Storage.xpLuxunBurnBonus[effect.source.Id] = bonus + 80;
+            delete this.State.continuousDamage[kind];
         }
     }
 
@@ -2790,6 +2855,9 @@ export class BattleHero {
             case '受到恢复后':
                 obj = this.HOOKS.AFTER_RECOVERY;
                 break;
+            case '属性施加前':
+                obj = this.HOOKS.BEFORE_ATTRIBUTE;
+                break;
             case '实际受伤后':
                 obj = this.HOOKS.AFTER_HURT;
                 break;
@@ -3037,7 +3105,8 @@ export class BattleHero {
             state = { type, value, rounds, from, hero };
             this.State[name][typename] = state;
         }
-        const msg = `${from.damageBonusAgainstOtherCampsOnly ? '对异阵营目标' : ''}${this.getStateName(name)}${state.value}%`;
+        const prefix = from.hitReductionChance ? `【${from.name}】有${from.hitReductionChance}%基础几率使本次` : '';
+        const msg = `${prefix}${from.damageBonusAgainstOtherCampsOnly ? '对异阵营目标' : ''}${this.getStateName(name)}${state.value}%`;
         if (this.Manger.Round < 1) this.Manger.Record.pushRecord(this, msg, 1);
         else this.Manger.Record.pushActionRecord(hero, this, `【${from.name}】使`, msg);
         return state;

@@ -1,5 +1,5 @@
 import { __HEROS__, regularHeroes } from './battle/heros';
-import { __SKILLS__, BIRUI_ZHIQI_ID, hasZhenjiCuifengConflict, isZhenjiCuifengSkill } from './battle/skills';
+import { __SKILLS__, hasAwakeningConflict, BIRUI_ZHIQI_ID, hasZhenjiCuifengConflict, isZhenjiCuifengSkill } from './battle/skills';
 import { effectiveArmy } from './battle/armys';
 import { infantryTypesForHero } from './battle/infantryTypes';
 import { INFANTRY_TRAIT_IDS } from './battle/infantryTraits';
@@ -57,6 +57,8 @@ export function validateBuild(build, { repairZhenjiConflict = false } = {}) {
         }
         validateHeroTroops(hero);
     }
+    if (!repairZhenjiConflict && hasAwakeningConflict(build))
+        throw new Error('同一武将最多携带一个可觉醒战法（含普通版）');
     if (!repairZhenjiConflict && hasZhenjiCuifengConflict(build))
         throw new Error('同一队伍只能携带一个震极摧锋战法');
     const copy = JSON.parse(JSON.stringify(build));

@@ -1,5 +1,5 @@
 import { __HEROS__, regularHeroes } from './heros';
-import { __SKILLS__, skillSupportsArmy, hasZhenjiCuifengConflict, canEquipZhenjiCuifengSkill } from './skills';
+import { __SKILLS__, conflictsWithAwakening, hasAwakeningConflict, skillSupportsArmy, hasZhenjiCuifengConflict, canEquipZhenjiCuifengSkill } from './skills';
 import { weightedEnvironmentScore } from './environmentScore';
 import { createHeroConfig, HERO_ATTRIBUTES, heroAttributePoints } from '../heroPool';
 import {
@@ -92,6 +92,7 @@ function evaluationSlots(build, evaluation, heroPool) {
             if (!Number(skillId)) return [];
             return [{ heroId: hero.id, heroIndex, slotIndex, skillId,
                 candidates: eligible.filter(skill =>
+                    !conflictsWithAwakening(skill.id, hero.equipskill[1 - slotIndex]) &&
                     !conflictsWithPassiveReduction(skill.id, Number(hero.equipskill[1 - slotIndex])) &&
                     canEquipZhenjiCuifengSkill(build, heroIndex, slotIndex, skill.id)) }];
         });
@@ -109,6 +110,8 @@ function prepareMatchups(builds, opponents, battlesPerOpponent, ownCamp, complet
     const jobCount = builds.length * opponentCount;
     const total = jobCount * battlesPerOpponent;
     if (!opponentCount) throw new Error('请先添加至少一支环境队伍');
+    if (builds.some(hasAwakeningConflict) || opponents.some(({ build }) => hasAwakeningConflict(build)))
+        throw new Error('同一武将最多携带一个可觉醒战法（含普通版）');
     if (builds.some(hasZhenjiCuifengConflict) || opponents.some(({ build }) => hasZhenjiCuifengConflict(build)))
         throw new Error('同一队伍只能携带一个震极摧锋战法');
     if (!Number.isSafeInteger(total)) throw new Error('模拟总场数过大，请调低评测场数');
@@ -152,6 +155,7 @@ function skillPairCandidates(build, heroIndex, skillIds) {
     const pairs = [];
     for (let i = 0; i < eligible.length; i++) {
         for (let j = i + 1; j < eligible.length; j++) {
+            if (conflictsWithAwakening(eligible[i], eligible[j])) continue;
             if (conflictsWithPassiveReduction(eligible[i], eligible[j])) continue;
             const equipskill = [eligible[i], eligible[j]];
             const heros = [...build.heros];

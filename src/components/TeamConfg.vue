@@ -1,7 +1,7 @@
 <script setup>
 import { ref, toRefs, computed, shallowRef, watch } from 'vue'
 import { __HEROS__, getHeroPortraitId, isPortraitCard, regularHeroes } from '../battle/heros';
-import { __SKILLS__, skillSupportsArmy, canEquipZhenjiCuifengSkill, hasZhenjiCuifengConflict } from '../battle/skills';
+import { __SKILLS__, conflictsWithAwakening, skillSupportsArmy, canEquipZhenjiCuifengSkill, hasZhenjiCuifengConflict } from '../battle/skills';
 import { MAX_EQUIPPED_SKILL_LEVEL, getEquippedSkillLevel, isEquippedSkillLevel, keepEquippedSkillLevels, supportsEquippedSkillLevel } from '../battle/equippedSkillLevels';
 import { filterSkillGroups } from '../skillSearch';
 import { ARMY_OPTIONS, armyTypesForHero, effectiveArmy, withArmyChoice } from '../battle/armys';
@@ -898,6 +898,10 @@ const saveSkill = id => {
         return;
     }
     const hero = lineup.heros[heroIndex];
+    if (conflictsWithAwakening(id, hero.equipskill[1 - slotIndex])) {
+        skillSelectionMessage.value = '同一武将最多携带一个可觉醒战法（含普通版）';
+        return;
+    }
     hero.equipskill[slotIndex] = id;
     if (hero.skillLevels) hero.skillLevels = keepEquippedSkillLevels(hero);
     skillSlot.value = null;
@@ -1037,6 +1041,10 @@ const saveConfig = () =>{
         id && !skillSupportsArmy(SKILLS[id], heroArmy.value) ? 0 : id);
     const heros = [...team.value[heroConfigCamp.value].heros];
     heros[c_hindex] = { ...current, ...config, equipskill };
+    if (conflictsWithAwakening(...equipskill)) {
+        window.alert('同一武将最多携带一个可觉醒战法（含普通版）');
+        return;
+    }
     if (hasZhenjiCuifengConflict({ heros })) {
         window.alert('同一队伍只能携带一个震极摧锋战法');
         return;

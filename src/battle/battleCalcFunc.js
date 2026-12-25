@@ -167,7 +167,9 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         value += sign * (hero.getDamageStateValue(name) - passive);
         for (const state of Object.values(hero.State?.[name] || {})) {
             if (!state || !Number.isFinite(state.value) || (damageInfo.commandSnapshot && state.from?.type === 4)) continue;
-            if (state.from?.damageBonusAgainstOtherCampsOnly && attacker.Camp === target.Camp) {
+            // 概率降伤由 beHurt 按本次攻击判定，不能再作为常驻减伤计入。
+            if (state.from?.hitReductionChance ||
+                (state.from?.damageBonusAgainstOtherCampsOnly && attacker.Camp === target.Camp)) {
                 value -= sign * state.value;
                 continue;
             }
