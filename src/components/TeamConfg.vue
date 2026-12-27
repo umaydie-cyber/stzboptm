@@ -9,7 +9,7 @@ import { BOW_TRAITS } from '../battle/bowTraits';
 import { INFANTRY_TRAITS } from '../battle/infantryTraits';
 import { CAVALRY_TRAITS } from '../battle/cavalryTraits';
 import { keepTwoDecimal } from "../uilts"
-import { PRESET_STORAGE_KEY, EARLY_GAME_PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, LEVEL_SIX_ENVIRONMENT_STORAGE_KEY, LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY, LEVEL_EIGHT_ENVIRONMENT_STORAGE_KEY, LEVEL_SEVEN_CITY_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
+import { PRESET_STORAGE_KEY, EARLY_GAME_PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, LEVEL_SIX_ENVIRONMENT_STORAGE_KEY, LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY, LEVEL_EIGHT_ENVIRONMENT_STORAGE_KEY, LEVEL_SEVEN_CITY_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, refreshSeasonPoints, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
 import { sameRosterAndSpeed } from '../battle/environmentScore';
 import { bannerCavalryTitle, hasBannerCavalryTitle, hasSimaFamilyTitle, simaFamilyTitle, hasPeachGardenTitle, peachGardenTitle } from '../battle/teamTitles';
 import { MAX_EVALUATION_WORKERS } from '../battle/buildEvaluation';
@@ -392,12 +392,17 @@ const importSeasonTeams = text => {
     const known = new Set(previous.map(team => team.id));
     const imported = parseEnvironmentTeams(text);
     const added = imported.filter(team => !known.has(team.id));
-    if (!added.length) return '队伍均已存在，无需重复导入';
-    const next = [...previous, ...added];
+    const byId = new Map(imported.map(team => [team.id, team]));
+    const next = previous.map(team => refreshSeasonPoints(team, byId.get(team.id)));
+    const updated = next.filter((team, index) => team !== previous[index]).length;
+    if (!added.length && !updated) return '队伍均已存在，无需重复导入';
+    next.push(...added);
     writeEnvironment(key, next);
     environments.value[key] = next;
-    const skipped = imported.length - added.length;
-    environmentMessage.value = `已导入 ${added.length} 支环境队伍` + (skipped ? `，跳过 ${skipped} 支已有队伍` : '');
+    const skipped = imported.length - added.length - updated;
+    environmentMessage.value = `已导入 ${added.length} 支环境队伍` +
+        (updated ? `，更新 ${updated} 支队伍的加点` : '') +
+        (skipped ? `，跳过 ${skipped} 支已有队伍` : '');
     return environmentMessage.value;
 };
 const importEnvironmentTeams = async event => {

@@ -187,3 +187,30 @@ export function parseHeroPool(text, { allowLegacy = false } = {}) {
 }
 
 export const serializeHeroPool = pool => JSON.stringify({ version: 1, heroes: pool }, null, 2);
+
+// 仅在重新导入星团环境时同步旧版默认加点，保留其他配置和自定义加点。
+const decemberAllocations = {
+    'env-20261217-configured-1026-1009-1027': {
+        1026: [[0, 0, 80, 10], [0, 0, 77, 13]]
+    },
+    'env-20261217-configured-1018-1004-1019': {
+        1018: [[50, 0, 0, 40]],
+        1004: [[0, 0, 25, 65]]
+    }
+};
+
+export function refreshSeasonPoints(saved, incoming) {
+    const defaults = decemberAllocations[saved.id];
+    if (!defaults || saved.id !== incoming?.id) return saved;
+    const current = saved.build.heros;
+    const next = incoming.build.heros;
+    if (current.length !== next.length || current.some((hero, i) => hero.id !== next[i].id)) return saved;
+    const heros = current.map((hero, i) => {
+        const { atk, def, int, spd } = hero.extraAttrsAlloc;
+        const matches = defaults[hero.id]?.some(points =>
+            [atk, def, int, spd].every((value, index) => value === points[index]));
+        return matches ? { ...hero, extraAttrsAlloc: { ...next[i].extraAttrsAlloc } } : hero;
+    });
+    if (heros.every((hero, i) => hero === current[i])) return saved;
+    return { ...saved, build: { ...saved.build, heros } };
+}
