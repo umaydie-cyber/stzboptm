@@ -47,6 +47,8 @@ jobs:
       - run: node verify-skill-pairs.mjs
       - run: node verify-weiguan.mjs
       - run: node verify-huangyueying.mjs
+      - run: node verify-jingbian.mjs
+      - run: node verify-quanjun.mjs
       - run: node verify-damage-labels.mjs
       - run: node verify-sima-family-title.mjs
       - run: node verify-tianzizhaoling.mjs

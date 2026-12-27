@@ -5538,7 +5538,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1147, name: '靖边*5', causesAttackDamage: false,
-        desc: '有90.0%几率移除我军全体的有害效果；使除自身外的友军全体下2次造成的攻击伤害提高64.0%（概率受士气影响）',
+        desc: '有90.0%几率移除我军全体由主动、追击战法施加的可净化有害效果；使除自身外的友军全体下2次造成的攻击伤害提高64.0%（概率受士气影响）',
         level: 'S', type: 2, target: 3, target_type: 'team', limit: 5, rate: 50, study: true,
         callskill(self, currentRate) {
             if (!getRandomBool(currentRate)) return false;
@@ -5548,7 +5548,7 @@ export const __SKILLS__ = [
             const cleansed = getRandomBool(cleanseRate);
             self.Manger.Record.pushRecord(self,
                 `的【${this.name}】净化判定：基础90%，士气修正后${cleanseRate}%：${cleansed ? '成功' : '失败'}`, 1);
-            if (cleansed) for (const ally of allies) ally.clearAllHarmfulEffects(this);
+            if (cleansed) for (const ally of allies) ally.clearActiveDebuffs(this);
             for (const ally of allies) {
                 if (ally === self || ally.hasDamageConflict('attackDamageAdd', this, self)) continue;
                 ally.Storage.jingbianAttackBonus = { value: 64, remaining: 2, source: self, skill: this };
@@ -6258,13 +6258,13 @@ export const __SKILLS__ = [
     },
     {
         id: 1116, name: '全军突击',
-        desc: '净化我军全体骑兵和步兵，对距离4内的敌军单体攻击一次，随后提高我军全体骑兵和步兵接下来2次攻击的伤害。伤害率和基础增伤分别为120.8%和23.3%（7级）、145.0%和28.0%（10级）。增伤受谋略影响，以80谋略为基准，每点增加0.12个百分点。',
+        desc: '移除我军全体由主动、追击战法施加的可净化有害效果，对距离4内的敌军单体攻击一次，随后提高我军全体骑兵和步兵接下来2次攻击的伤害。伤害率和基础增伤分别为120.8%和23.3%（7级）、145.0%和28.0%（10级）。增伤受谋略影响，以80谋略为基准，每点增加0.12个百分点。',
         level: 'A', type: 2, target: 3, target_type: 'team', limit: 4, rate: 35, study: true, armies: [2, 3],
         callskill(self, currentRate) {
             if (!skillSupportsArmy(this, self.BisicArm) || !getRandomBool(currentRate)) return false;
             const { Manger: manager } = self;
             const multiplier = 1 + ((this.battleLevel ?? 10) - 1) / 9;
-            const allies = self.getTarget(this.limit, this.target, 2).filter(ally => skillSupportsArmy(this, ally.BisicArm));
+            const allies = self.getTarget(this.limit, this.target, 2);
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             for (const ally of allies) ally.clearActiveDebuffs(this);
 
@@ -6275,7 +6275,7 @@ export const __SKILLS__ = [
 
             const value = keepTwoDecimal(14 * multiplier + (self.Attrs.int - 80) * 0.12);
             for (const ally of allies) {
-                if (ally.Arms <= 0 || ally.hasDamageConflict('attackDamageAdd', this, self)) continue;
+                if (ally.Arms <= 0 || !skillSupportsArmy(this, ally.BisicArm) || ally.hasDamageConflict('attackDamageAdd', this, self)) continue;
                 ally.Storage.quanjunAttackBonus = { source: self, skill: this, value, remaining: 2 };
                 manager.Record.pushActionRecord(self, ally, `的【${this.name}】使`, `接下来2次攻击的伤害提高${value}%`, 1);
             }

@@ -19,7 +19,7 @@ try {
     }, camp, manager, 100);
     const caster = hero(1030, 'blue', { equipskill: [skill.id, 0] });
     const infantry = hero(1022, 'blue');
-    const archer = hero(1020, 'blue', { bowType: 'crossbow' });
+    const archer = hero(1026, 'blue');
     const enemies = [hero(1045, 'red'), hero(1016, 'red'), hero(1040, 'red')];
     const [farEnemy, , target] = enemies;
     manager.BlueTeam = { hero: [caster, infantry, archer] };
@@ -38,7 +38,7 @@ try {
     target.beHurt = (source, info, tactic) => {
         assert.equal(caster.State.attackLimit.rounds, 0);
         assert.equal(infantry.State.attackLimit.rounds, 0);
-        assert.equal(archer.State.attackLimit.rounds, 1);
+        assert.equal(archer.State.attackLimit.rounds, 0, '全军突击在攻击前也应净化弓兵刘徽');
         assert.equal(caster.Storage.quanjunAttackBonus, undefined);
         assert.deepEqual([source, info.type, info.rate, tactic], [caster, 1, 145, skill]);
         originalHurt(source, info, tactic);
@@ -85,21 +85,18 @@ try {
     const quhu = __SKILLS__.find(item => item.name === '驱虎吞狼');
     const hezong = __SKILLS__.find(item => item.name === '合纵连横');
     const wenfa = __SKILLS__.find(item => item.name === '文伐');
-    const lvMeng = hero(1009, 'red');
-    const xunYu = hero(1016, 'red');
-    manager.RedTeam.hero = [lvMeng, xunYu];
-    for (const purify of [skill, __SKILLS__.find(item => item.name === '敛众定气')]) {
+    for (const purify of [skill, ...['敛众定气', '靖边*5'].map(name => __SKILLS__.find(item => item.name === name))]) {
         manager.Round = 1;
-        for (const ally of [caster, infantry, archer]) {
-            ally.clearAllHarmfulEffects(purify);
-            ally.Arms = 10000;
-        }
+        // 每轮使用新武将，避免敛众定气的围困免疫等效果传到下一组。
+        const [caster, infantry, archer] = manager.BlueTeam.hero = [1030, 1022, 1026].map(id => hero(id, 'blue'));
+        const [lvMeng, xunYu] = manager.RedTeam.hero = [1009, 1016].map(id => hero(id, 'red'));
         baiyi.callskill(lvMeng);
         quhu.callskill(xunYu, 30);
         wenfa.callskill(xunYu, caster);
         caster.addState('attackDamageSub', 15, 2, { id: 9001, name: '被动减伤', type: 4 }, lvMeng);
         assert.equal(caster.State.noRecoverUntil, 3);
         assert.equal(infantry.State.noRecoverUntil, 3);
+        assert.equal(archer.State.noRecoverUntil, 3);
         assert(infantry.applyNoRecoverUntil(2, lvMeng, hezong));
         assert.equal(caster.State.wenfaSource, xunYu);
         assert.equal(purify.callskill(caster, purify.rate), true);
@@ -108,7 +105,8 @@ try {
         assert.equal(caster.State.wenfaSource, null);
         assert.equal(caster.State.attackLimit.rounds, 2);
         assert.equal(caster.State.attackDamageSub.passive.value, 15);
-        assert.equal(archer.State.noRecoverUntil, purify === skill ? 3 : 0);
+        assert.equal(archer.State.noRecoverUntil, 0);
+        assert.equal(archer.State.attackLimit.rounds, 2);
         manager.Round = 3;
         const before = caster.Arms;
         caster.callHook('行动时');
