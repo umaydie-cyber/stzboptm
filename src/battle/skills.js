@@ -534,6 +534,73 @@ function createSishuiSkill(id, awakened = false) {
 
 export const __SKILLS__ = [
     {
+        id: 1380, name: '悬权而动', level: 'A', type: 1, target: 2, target_type: 'friend',
+        limit: 3, rate: '--', study: true, armies: [1, 2, 3],
+        desc: '战斗前2回合，距离3内的2名友军士气低于160时，每造成一次攻击或策略伤害后，自身士气提升3点。第3回合施法者行动时，使士气最高的友军单体造成的攻击和策略伤害提高15.0%→30.0%，持续至战斗结束。',
+        ...scaledEffect(15, 30, value => `第3回合自身行动时，士气最高的友军攻击和策略伤害提高${value.toFixed(1)}%`),
+        callskill(self) {
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】（${this.describeEffect()}）`);
+            const allies = effectTargets(self, this.limit, this.target, 3, this);
+            if (!allies.length) return;
+            for (const ally of allies) {
+                ally.addHook('造成伤害后', this.name, (_attacker, _target, info, _skill, damage) => {
+                    if (manager.Round < 1 || manager.Round > 2 || ally.Arms <= 0 || ally.Morale >= 160 ||
+                        !(damage > 0) || ![1, 2, 3, 4].includes(info?.type)) return;
+                    // 160 是本次触发前的士气门槛，满足条件时完整加 3 点。
+                    ally.Morale = keepTwoDecimal(ally.Morale + 3);
+                    manager.Record.pushRecord(ally, `受【${this.name}】影响，士气提升3点（当前${ally.Morale}）`, 1);
+                }, this, self, 'buff', false);
+            }
+            const tag = self.addHook('行动时', this.name, () => {
+                if (manager.Round !== 3 || self.Arms <= 0) return;
+                self.clearHook('行动时', tag);
+                const alive = allies.filter(ally => ally.Arms > 0);
+                if (!alive.length) return;
+                const highest = Math.max(...alive.map(ally => ally.Morale));
+                const [target] = pickRandomTargets(alive.filter(ally => ally.Morale === highest), 1);
+                const bonus = this.effectValue();
+                manager.Record.pushActionRecord(self, target, `的【${this.name}】选中`, `（友军最高士气${highest}）`, 1);
+                target.addState('attackDamageAdd', bonus, -1, this, self);
+                target.addState('inteDamageAdd', bonus, -1, this, self);
+            }, this, self, 'buff', false);
+        }
+    },
+    {
+        id: 1379, name: '知己知彼', level: 'A', type: 1, target: 2, target_type: 'both',
+        limit: 5, rate: '--', study: true, armies: [1, 2, 3],
+        desc: '战斗中，我军群体每次造成攻击或策略伤害后，有60%几率使其造成的同类伤害提高4.0%→8.0%。敌军群体每次受到攻击或策略伤害后，有60%几率使其受到的同类伤害提高4.0%→8.0%。双方独立判定，每名武将的物理、策略各最多叠加5层，持续至战斗结束。',
+        ...scaledEffect(4, 8, value => `每层提高${value.toFixed(1)}%，物理、策略分别最多5层`),
+        callskill(self) {
+            const record = self.Manger.Record;
+            const perLayer = this.effectValue();
+            record.pushRecord(self, `发动【${this.name}】（${this.describeEffect()}）`);
+            for (const side of [2, 1]) {
+                const friendly = side === 2;
+                const physical = friendly ? 'attackDamageAdd' : 'beAttackDamageAdd';
+                const strategy = friendly ? 'inteDamageAdd' : 'beInteDamageAdd';
+                for (const target of effectTargets(self, this.limit, this.target, side, this)) {
+                    // 两侧分别监听每次实际伤害，层数随武将和伤害类型独立保存。
+                    const stacks = { [physical]: 0, [strategy]: 0 };
+                    const onDamage = (damage, info) => {
+                        if (damage <= 0 || target.Arms <= 0 || ![1, 2, 3, 4].includes(info?.type)) return;
+                        const key = info.type === 1 || info.type === 3 ? physical : strategy;
+                        if (stacks[key] >= 5 || !getRandomBool(self.getRealSkillRate(60))) return;
+                        if (!target.addState(key, perLayer, -1, this, self, true)) return;
+                        stacks[key]++;
+                        record.pushRecord(target, `【${this.name}】${key === physical ? '物理' : '策略'}${friendly ? '增伤' : '易伤'}已叠加${stacks[key]}/5层`, 1);
+                    };
+                    if (friendly) {
+                        target.addHook('造成伤害后', this.name, (_attacker, _target, info, _skill, damage) =>
+                            onDamage(damage, info), this, self, 'buff', false);
+                    } else {
+                        target.addHook('实际受伤后', this.name, onDamage, this, self, 'debuff', false);
+                    }
+                }
+            }
+        }
+    },
+    {
         id: 1378, name: '平壑拒吴', level: 'A', type: 2, target: 2, target_type: 'enemy',
         limit: 4, rate: 40, study: false, armies: [2], causesAttackDamage: true,
         desc: '对敌军防御最低和兵力最低的单体分别发动一次攻击（伤害率105.0%→210.0%），同时使敌军群体陷入怯战，无法进行普通攻击，持续2回合。',

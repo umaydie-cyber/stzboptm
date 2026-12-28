@@ -3075,7 +3075,8 @@ export class BattleHero {
         if (['attackDamageSub', 'inteDamageSub', 'activeDamageSub', 'pursuitDamageSub', 'allDamageSub', 'beAttackDamageAdd', 'beInteDamageAdd', 'beActiveDamageAdd'].includes(name))
             this.tryChengyuDebuff('special', hero);
         if (canStack) {
-            state.value += value;
+            // 小数刻度逐层累加时保持百分比精度，避免战报出现 13.200000000000001%。
+            state.value = keepTwoDecimal(state.value + value);
         } else {
             // 当前武将本次行动已扣过持续回合。次数类、永久效果不随行动递减。
             const rounds = type === 1 && round > 0 && this.Manger.ActingHero === this ? round - 1 : round;
