@@ -532,7 +532,58 @@ function createSishuiSkill(id, awakened = false) {
     };
 }
 
+function createFengyitingSkill(id, awakened = false) {
+    const fixedLevel = awakened ? 15 : undefined;
+    const display = base => levelValue(fixedLevel, base).toFixed(1);
+    return {
+        id, name: awakened ? '凤仪亭觉' : '凤仪亭', awakened, fixedLevel,
+        level: 'A', type: 2, target: 1, target_type: 'self', limit: 4, rate: 40,
+        study: true, armies: [1, 2, 3], causesAttackDamage: true,
+        desc: `${awakened ? '觉醒（15级）' : ''}自身攻击伤害提高10.0%→${display(10)}%，受伤后可额外叠加3次，持续2回合。下一回合行动前对距离4内的敌军单体发动一次猛攻（伤害率144.0%→${display(144)}%）。若我军3名武将兵种相同，每层增幅提高至12.5%→${display(12.5)}%，期间自身无法恢复兵力。`,
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const manager = self.Manger;
+            const team = self.BattleCamp === 'blue' ? manager.BlueTeam.hero : manager.RedTeam.hero;
+            const sameArmy = team.length === 3 && team.every(ally => ally.BisicArm === self.BisicArm);
+            const level = fixedLevel ?? this.battleLevel ?? 10;
+            const perLayer = levelValue(level, sameArmy ? 12.5 : 10);
+            const rate = levelValue(level, 144);
+            manager.Record.pushRecord(self, `发动【${this.name}】（${level}级），下回合行动前猛攻（伤害率${rate}%）`);
+            const bonus = self.addState('attackDamageAdd', perLayer, 2, this, self);
+            if (bonus) {
+                // 叠层和同兵种禁疗与这份增伤同时到期或被驱散，不另计回合。
+                bonus.blocksRecovery = sameArmy;
+                if (sameArmy) manager.Record.pushRecord(self, `【${this.name}】三人同兵种，增伤期间自身无法恢复兵力`, 1);
+                let layers = 1;
+                const tag = self.addHook('实际受伤后', this.name, loss => {
+                    if (loss <= 0 || self.Arms <= 0 || layers >= 4) return;
+                    layers++;
+                    bonus.value = keepTwoDecimal(perLayer * layers);
+                    manager.Record.pushRecord(self, `【${this.name}】受伤后叠至${layers}/4层，攻击伤害提高${bonus.value}%`, 1);
+                }, this, self, 'other');
+                bonus.onRemove = () => self.clearHook('实际受伤后', tag);
+            }
+
+            // 猛攻独立于增伤。重复发动时不覆盖已排定的攻击，出手时才按距离选敌。
+            const nextRound = manager.Round + 1;
+            const sequence = self.Storage.fengyitingCasts = (self.Storage.fengyitingCasts || 0) + 1;
+            const strike = self.addHook('行动前', `凤仪亭猛攻${sequence}`, () => {
+                if (manager.Round < nextRound) return;
+                self.clearHook('行动前', strike);
+                if (manager.Round !== nextRound || self.Arms <= 0 || manager.Over) return;
+                const [target] = self.getTarget(range, 1);
+                if (!target) return;
+                manager.Record.pushActionRecord(self, target, `的【${this.name}】对`, `发动猛攻（伤害率${rate}%）`, 1);
+                target.beHurt(self, { type: 1, rate }, this);
+            }, this, self, 'other');
+            return true;
+        }
+    };
+}
+
 export const __SKILLS__ = [
+    createFengyitingSkill(1381),
+    createFengyitingSkill(1382, true),
     {
         id: 1380, name: '悬权而动', level: 'A', type: 1, target: 2, target_type: 'friend',
         limit: 3, rate: '--', study: true, armies: [1, 2, 3],

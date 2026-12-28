@@ -2158,7 +2158,8 @@ export class BattleHero {
         if (this.CommandImmune && this.blocksCommandEffect(__SKILLS__.find(skill => skill.name === name && skill.type === 1))) return 0;
         if (source?.Storage.cijianRepeat?.skill?.name === name || source?.Storage.weiyuRepeat?.skill?.name === name) recoverNum = Math.floor(recoverNum * 0.5);
         if (this.Arms == 0) return 0;
-        if (this.Storage.yizhiCounter || this.Storage.dilinHuiguangNoRecovery || this.State.noRecoverUntil > this.Manger.Round) {
+        if (this.Storage.yizhiCounter || this.Storage.dilinHuiguangNoRecovery ||
+            this.State.attackDamageAdd.active?.blocksRecovery || this.State.noRecoverUntil > this.Manger.Round) {
             this.Manger.Record.pushRecord(this, `受到【${name}】的恢复被禁疗阻止`, 1);
             return 0;
         }
@@ -3106,6 +3107,7 @@ export class BattleHero {
         let typename = this.getSkillTypeName(from.type);
         if (this.State[name][typename]) {
             let hero = this.State[name][typename].hero;
+            this.State[name][typename].onRemove?.();
             delete this.State[name][typename];
             this.Manger.Record.pushActionRecord(this, hero, `的来自`, `【${from.name}】的${this.getStateName(name)}效果消失了`,recordtab);
         }
