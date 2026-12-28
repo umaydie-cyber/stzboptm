@@ -8,6 +8,9 @@ try {
     const { BattleManger } = await vite.ssrLoadModule('/src/battle/battleManger.js');
     const { regularHeroes, isPortraitCard } = await vite.ssrLoadModule('/src/battle/heros.js');
     const { createHeroConfig } = await vite.ssrLoadModule('/src/heroPool.js');
+    const { armyTypesForHero, withArmyChoice } = await vite.ssrLoadModule('/src/battle/armys.js');
+    const { armyEvaluationVariants } = await vite.ssrLoadModule('/src/battle/armyEvaluation.js');
+    const { validateBuild } = await vite.ssrLoadModule('/src/buildPresets.js');
     const hero = regularHeroes.find(h => h.name === '何太后');
     assert.deepEqual([hero.camp, hero.star, hero.cost, hero.army, hero.limit], [4, 5, 25, 1, 3]);
     assert.ok(isPortraitCard(hero.id) && existsSync(`public/assets/card/${hero.id}.png`));
@@ -20,6 +23,24 @@ try {
         heros: ids.map(id => createHeroConfig(id)), morale: 100,
         fourCampLevels: { iron: 0, strategy: 0, swift: 0, martial: 0 }
     });
+    const options = armyTypesForHero(hero);
+    assert.deepEqual(options.filter(t => t.army === 2).map(t => t.id), ['guard']);
+    const guard = armyEvaluationVariants(hero.army, { id: 'basic', traits: [] }, hero.id)
+        .find(t => t.army === 2 && t.id === 'guard' && t.traits.includes('defense') && t.traits.includes('brave'));
+    assert.ok(guard);
+    const blue = team([hero.id, 1009, 1026]);
+    const bow = options.find(t => t.army === 1 && t.id === 'longbow');
+    blue.heros[0] = withArmyChoice(withArmyChoice(blue.heros[0], { ...bow, traits: ['detour'] }), guard);
+    const build = validateBuild({ ...blue, generalPlatformLevel: 0,
+        heros: blue.heros.map(h => ({ ...h, equipskill: [0, 0] })) });
+    const converted = new Setup({ blue: build, red: team([1016, 1020, 1022]) });
+    const [empress] = converted.BlueTeam.hero;
+    assert.deepEqual([empress.BisicArm, empress.InfantryType, empress.InfantryTraits, empress.BowTraits, empress.BasicLimit],
+        [2, 'guard', guard.traits, [], 3]);
+    empress.callCommandSkill();
+    assert.ok(empress.Storage.muyiEvasion);
+    const restored = withArmyChoice(build.heros[0], bow);
+    assert.deepEqual([restored.bowType, restored.infantryType, restored.infantryTraits], ['longbow', 'basic', []]);
     function setup(int, before = () => {}) {
         const battle = new Setup({ blue: team([hero.id, 1009, 1026]), red: team([1016, 1020, 1022]) });
         const [he, middle, front] = battle.BlueTeam.hero;
@@ -84,7 +105,7 @@ try {
     assert.ok(!prior.middle.Storage.muyiEvasion && prior.front.Storage.muyiEvasion);
     assert.ok(prior.battle.Record.Records.some(r => r.msg.includes('无心恋战') &&
         r.msg.includes('母仪浮梦') && r.msg.includes('本次施加无效')));
-    log('何太后与母仪浮梦的九档谋略、首次规避、概率减伤、冲突及行动到期验证通过');
+    log('何太后禁卫转换、母仪浮梦的九档谋略、首次规避、概率减伤、冲突及行动到期验证通过');
 } finally {
     console.log = log;
     await vite.close();

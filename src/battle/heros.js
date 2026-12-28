@@ -558,6 +558,7 @@ export const __HEROS__ = [
     },
     {
         id: 1334, name: '何太后', camp: 4, star: 5, cost: 25, army: 1, limit: 3, skill: 1377,
+        infantryConversion: 'guard',
         attrs: { atk: 68, def: 77, int: 81, spd: 53, des: 10 },
         attrs_grow: { atk: 0.82, def: 1.40, int: 1.37, spd: 0.64, des: 0.72 }
     },
