@@ -543,7 +543,7 @@ const zhouTaiGuard = {
 };
 const levelSevenGuard = { landLevel: 7, heroLevel: 36, arms: 8400, attributeBonus: 0, skillLevel: 7 };
 const levelEightGuard = { landLevel: 8, heroLevel: 42, arms: 10000, attributeBonus: 0, skillLevel: 9 };
-const levelSevenCityGuard = { city: true, landLevel: 7, heroLevel: 40, arms: 15000, skillLevel: 9 };
+const levelSevenCityGuard = { city: true, landLevel: 7, heroLevel: 40, arms: 15000, attributeBonus: 0, skillLevel: 9 };
 
 export const __HEROS__ = [
     {

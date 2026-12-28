@@ -460,6 +460,30 @@ function levelValue(level = 10, first, last = first * 2) {
     return Math.round((first + (last - first) * (level - 1) / 9) * 10) / 10;
 }
 
+// 战报、实际效果和面板共用同一刻度。固定值及随属性变化的效果不做整段缩放。
+function scaledEffect(first, last, describe) {
+    return {
+        effectValue(level = this.battleLevel) { return levelValue(level, first, last); },
+        describeEffect() { return describe(this.effectValue()); }
+    };
+}
+
+function strategyBaseAtLevel(config, level) {
+    if (level === 10 || (level < 10 && !config.firstLevelBase)) return config.base;
+    const first = config.firstLevelBase ?? config.base / 2;
+    if (level > 10) return keepTwoDecimal(first + (config.base - first) * (level - 1) / 9);
+    return levelValue(level, first, config.base);
+}
+
+function strategyReductionAtLevel(effect, level) {
+    return effect === 'attackDown' ? levelValue(level, 5) : 22.5 * (1 + (level - 1) / 9);
+}
+
+function huangtianAbsorption(level = 10, intelligence) {
+    const scale = (1 + (level - 1) / 9) / 2;
+    return keepTwoDecimal((26 + (intelligence - 80) * 0.2) * scale);
+}
+
 function intelligenceRecovery(self, base) {
     const rate = clacSkillAdditionRate(base, base / 150, self.Attrs.int, keepTwoDecimal);
     return calcRecoverAtRate(self.Arms, rate);
@@ -1556,11 +1580,12 @@ export const __SKILLS__ = [
     {
         id: 1295, name: '移花接木',
         desc: '移除自身有害效果，提高防御，并援护距离2内其他友军，代其承受普通攻击，持续2回合。7级基础发动率36.7%，防御提高41.7点。',
+        ...scaledEffect(25, 50, v => `移除自身有害效果，防御提高${v}点，并援护距离2内其他友军，代其承受普通攻击，持续2回合。`),
         level: 'C', type: 2, target: 1, target_type: 'self', limit: 2, rate: 40, study: true,
         rateAtLevel: level => Math.round((30 + (level - 1) * 10 / 9) * 10) / 10,
         callskill(self, currentRate, forced = false, range = this.limit) {
             if (!forced && !getRandomBool(currentRate)) return false;
-            const bonus = Math.round(25 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
+            const bonus = this.effectValue();
             const manager = self.Manger;
             const allies = self.getTarget(range, Infinity, 3);
             manager.Record.pushRecord(self, `发动【${this.name}】`);
@@ -2090,10 +2115,11 @@ export const __SKILLS__ = [
     {
         id: 1317, name: '激昂',
         desc: '每回合有30%基础概率使自身造成的攻击与策略伤害提高30.0%至60.0%，持续本回合。',
+        ...scaledEffect(30, 60, v => `每回合有30%基础概率使自身造成的攻击与策略伤害提高${v}%，持续本回合。`),
         level: 'C', type: 4, target: 1, target_type: 'self', limit: 1, rate: '--', study: true,
         callskill(self) {
             const { Manger: manager } = self;
-            const bonus = Math.round(300 * (1 + ((this.battleLevel ?? 10) - 1) / 9)) / 10;
+            const bonus = this.effectValue();
             const stateNames = ['attackDamageAdd', 'inteDamageAdd'];
             const applied = new Map();
             manager.Record.pushRecord(self, `发动【${this.name}】`);
@@ -2321,14 +2347,17 @@ export const __SKILLS__ = [
     {
         id: 1311, name: '黄天余音',
         desc: '基础发动率120%。吸取距离4内1名敌军的攻击、防御、谋略和速度，持续1回合。10级时，80点谋略下各吸取26点，每额外50点谋略多吸取10点。自身获得吸取值，1名其他友军获得其120%。',
+        describeEffect(attrs) {
+            const amount = huangtianAbsorption(this.battleLevel, attrs.int);
+            return `按面板谋略估算，吸取敌军单体攻、防、谋、速各${amount}点，自身获得等量属性，另1名友军各获得${keepTwoDecimal(amount * 1.2)}点，持续1回合。实际数值随发动时谋略变化。`;
+        },
         level: 'A', type: 2, target: 1, target_type: 'enemy', limit: 4, rate: 120, study: false, armies: [2],
         callskill(self, currentRate, forced = false, range = this.limit) {
             if (!forced && !getRandomBool(currentRate)) return false;
             const [target] = self.getTarget(range, this.target);
             if (!target) return false;
             const [ally] = self.getTarget(range, 1, 3);
-            const scale = (1 + ((this.battleLevel ?? 10) - 1) / 9) / 2;
-            const amount = keepTwoDecimal((26 + (self.Attrs.int - 80) * 0.2) * scale);
+            const amount = huangtianAbsorption(this.battleLevel, self.Attrs.int);
             const allyAmount = keepTwoDecimal(amount * 1.2);
             const values = { atk: amount, def: amount, int: amount, spd: amount };
             const record = self.Manger.Record;
@@ -2410,10 +2439,11 @@ export const __SKILLS__ = [
     {
         id: 1306, name: '措手不及',
         desc: '第4至6回合，距离4内的2名敌军每回合各以50.0%至80.0%的基础概率陷入怯战，无法普通攻击，概率受士气影响。',
+        ...scaledEffect(50, 80, v => `第4至6回合，2名敌军每回合各有${v}%基础概率陷入怯战，受士气影响。`),
         level: 'B', type: 1, target: 2, target_type: 'enemy', limit: 4, rate: '--', study: true,
         callskill(self) {
             const manager = self.Manger;
-            const base = Math.round((50 + ((this.battleLevel ?? 10) - 1) * 30 / 9) * 10) / 10;
+            const base = this.effectValue();
             const targets = effectTargets(self, this.limit, this.target, 1, this);
             manager.Record.pushRecord(self, `发动【${this.name}】，目标：${targets.map(target => target.Name).join('、')}`);
             for (const target of targets) {
@@ -2457,10 +2487,11 @@ export const __SKILLS__ = [
     {
         id: 1304, name: '疾风迅雷',
         desc: '获得全程先手。第3回合起，普通攻击命中后有20.0%至40.0%的基础概率使目标混乱1回合。',
+        ...scaledEffect(20, 40, v => `获得全程先手。第3回合起，普通攻击命中后有${v}%基础概率使目标混乱1回合。`),
         level: 'B', type: 1, target: 1, target_type: 'self', limit: 1, rate: '--', study: true,
         callskill(self) {
             if (self.blocksCommandEffect(this)) return;
-            const chance = Math.round(20 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
+            const chance = this.effectValue();
             const manager = self.Manger;
             self.State.firstAction = { rounds: Infinity, from: { hero: self, skill: this } };
             manager.Record.pushRecord(self, `发动【${this.name}】，获得全程先手`);
@@ -2646,13 +2677,14 @@ export const __SKILLS__ = [
     {
         id: 1290, name: '索敌',
         desc: '基础发动率35%。先移除距离3内最多2名敌军的可驱散增益，再对其发动攻击。伤害率为37.5%（1级）、62.5%（7级）或75.0%（10级）。',
+        ...scaledEffect(37.5, 75, v => `移除最多2名敌军的可驱散增益，再对其发动攻击，伤害率${v}%。`),
         level: 'D', type: 2, target: 2, target_type: 'enemy', limit: 3, rate: 35, study: true,
         causesAttackDamage: true,
         callskill(self, currentRate, forced = false, range = this.limit) {
             if (!forced && !getRandomBool(currentRate)) return false;
             const targets = self.getTarget(range, this.target);
             if (!targets.length) return false;
-            const rate = Math.round(37.5 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
+            const rate = this.effectValue();
             const record = self.Manger.Record;
             record.pushRecord(self, `发动【${this.name}】`);
             for (const target of targets) {
@@ -4261,10 +4293,11 @@ export const __SKILLS__ = [
     {
         id: 1205, name: '穷追猛打',
         desc: '第4至7回合，使距离3内的2名我军每回合分别判定连击。基础概率35.0%（1级）、51.7%（7级）或60.0%（10级），成功时本回合可进行两次普通攻击。',
+        ...scaledEffect(35, 60, v => `第4至7回合，2名我军每回合分别判定连击，基础概率${v}%。`),
         level: 'B', type: 1, target: 2, target_type: 'team', limit: 3, rate: '--', study: true, armies: [1, 2, 3],
         callskill(self) {
             const skillLevel = this.battleLevel ?? 10;
-            const baseChance = Math.round((35 + (skillLevel - 1) * 25 / 9) * 10) / 10;
+            const baseChance = this.effectValue();
             const manager = self.Manger;
             manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
             for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
@@ -5505,11 +5538,12 @@ export const __SKILLS__ = [
     {
         id: 1149, name: '空城',
         desc: '战斗开始后的前2回合，每次受到伤害时先独立判定规避，成功则免疫该次伤害。基础规避概率40.0%（1级）、60.0%（7级）或70.0%（10级）。',
+        ...scaledEffect(40, 70, v => `前2回合每次受到伤害时独立判定规避，基础概率${v}%，成功则免疫该次伤害。`),
         level: 'B', type: 1, target: 1, target_type: 'self', limit: 1, rate: '--', study: true,
         callskill(self) {
             const skillLevel = this.battleLevel ?? 10;
             if (self.blocksCommandEffect(this)) return;
-            const chance = Math.round((40 + (skillLevel - 1) * 30 / 9) * 10) / 10;
+            const chance = this.effectValue();
             self.Storage.kongchengEvasionChance = chance;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），前2回合每次受到伤害时有${chance.toFixed(1)}%概率规避`);
         }
@@ -6965,10 +6999,11 @@ export const __SKILLS__ = [
     {
         id: 1079, name: "战必断金",
         desc: "战斗开始后前3回合，距离4内的2名敌军在各自行动前分别判定怯战，成功时无法普攻。基础概率45.0%（1级）、75.0%（7级）或90.0%（10级），受士气影响。",
+        ...scaledEffect(45, 90, v => `前3回合，2名敌军在各自行动前分别判定怯战，基础概率${v}%，受士气影响。`),
         level: "S", type: 1, target: 2, target_type: "enemy", limit: 4, rate: "--", study: true,
         callskill: function (self) {
             const targets = self.getTarget(this.limit, this.target);
-            const baseRate = 45 + ((this.battleLevel ?? 10) - 1) * 5;
+            const baseRate = this.effectValue();
             self.Manger.Record.pushRecord(self, `发动【${this.name}】，目标：${targets.map(target => target.Name).join('、')}`);
             for (const target of targets) {
                 if (target.blocksCommandEffect(this, self)) continue;
@@ -7216,6 +7251,7 @@ export const __SKILLS__ = [
         id: 1001,
         name: "连战",
         desc: "使自身可以进行两次普通攻击，持续1回合。基础发动率29.4%（5级）、31.7%（7级）、35.0%（10级）。",
+        describeEffect: () => '使自身可以进行两次普通攻击，持续1回合。',
         level: "B",
         type: 2,
         target: 1,
@@ -7238,6 +7274,7 @@ export const __SKILLS__ = [
         id: 1002,
         name: "温酒斩将",
         desc: "普通攻击后追击原目标，伤害率固定200.0%。基础发动率20%（1级）、30%（7级）、35%（10级）。",
+        describeEffect: () => '普通攻击后追击原目标，伤害率固定200%。',
         level: "A",
         type: 3,
         target: 1,
@@ -7639,6 +7676,7 @@ export const __SKILLS__ = [
         id: 1012,
         name: "愈战愈勇",
         desc: "使自身进行攻击的伤害提高5.0%（1级）、8.3%（7级）或10.0%（10级），每回合开始时额外叠加一次，持续到战斗结束。",
+        ...scaledEffect(5, 10, v => `攻击伤害提高${v}%，每回合开始时额外叠加一次，持续到战斗结束。`),
         level: "A",
         type: 4,
         target: 1,
@@ -7649,7 +7687,7 @@ export const __SKILLS__ = [
         callskill: function (self) {
             let manger = self.Manger;
             if (manger.Round == "-1") {
-                const bonus = Math.round(5 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
+                const bonus = this.effectValue();
                 self.Manger.Record.pushRecord(self, '的战法【愈战愈勇】生效');
                 const state = self.addState('attackDamageAdd', bonus, -1, this, self);
                 if (!state) return;
@@ -7718,6 +7756,7 @@ export const __SKILLS__ = [
         name: "浑水摸鱼",
         ready: true,
         desc: "基础发动率25.0%（1级）、31.7%（7级）、35.0%（10级）。准备1回合，使敌军群体陷入混乱，持续2回合。",
+        describeEffect: () => '准备1回合，使敌军群体陷入混乱，持续2回合。',
         level: "S",
         type: 2,
         target: 2,
@@ -8307,6 +8346,7 @@ export const __SKILLS__ = [
         id: 1023,
         name: "反计之策",
         desc: "前3回合使敌军群体的主动战法伤害大幅下降。首回合分别判定犹豫，7级基础概率83.3%，10级100.0%。",
+        ...scaledEffect(50, 100, v => `前3回合使敌军群体主动战法伤害大幅下降，首回合分别判定犹豫，基础概率${v}%。`),
         level: "S",
         type: 1,
         target: 2,
@@ -8318,7 +8358,7 @@ export const __SKILLS__ = [
             self.Manger.Record.pushRecord(self, '发动【反计之策】')
             const enemy = effectTargets(self, this.limit, this.target, 1, this);
             const skillLevel = this.battleLevel ?? 10;
-            const chance = Math.round((50 + (skillLevel - 1) * 50 / 9) * 10) / 10;
+            const chance = this.effectValue();
 
             enemy.forEach(e => {
                 e.addState("activeDamageSub", 9999, 3, this, self)
@@ -8334,6 +8374,7 @@ export const __SKILLS__ = [
         id: 1024,
         name: "百战精兵",
         desc: "使自身攻击、防御、谋略和速度各提高23.1点（5级）、26.7点（7级）或32.0点（10级），持续整场战斗。",
+        ...scaledEffect(16, 32, v => `自身攻击、防御、谋略和速度各提高${v}点，持续整场战斗。`),
         level: "B",
         type: 4,
         target: 1,
@@ -8343,7 +8384,7 @@ export const __SKILLS__ = [
         study: true,
         callskill: function (self) {
             const skillLevel = this.battleLevel ?? 10;
-            const bonus = Math.round((16 + (skillLevel - 1) * 16 / 9) * 10) / 10;
+            const bonus = this.effectValue();
             const record = self.Manger.Record;
             record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
             self.applyAttributeIncrease(this, { atk: bonus, def: bonus, int: bonus, spd: bonus });
@@ -8430,6 +8471,7 @@ export const __SKILLS__ = [
         name: "一骑当千", //名称
         ready: true,
         desc: "1回合准备，对敌军全体发动一次猛烈攻击（7级伤害率233.3%，10级280.0%）", //描述
+        ...scaledEffect(140, 280, v => `准备1回合，对敌军全体发动一次攻击，伤害率${v}%。`),
         level: "S", //战法级别
         type: 2, //战法类型 1=指挥 2=主动 3=追击 4=被动
         target: 3, //目标数量
@@ -8440,7 +8482,7 @@ export const __SKILLS__ = [
         callskill: function (self, currentRate) {
             // 准备型战法先创建子技能方法 然后添加在准备战法效果执行堆里
             if (getRandomBool(currentRate)) {
-                const rate = Math.round(140 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
+                const rate = this.effectValue();
                 let subskill = () => {
                     // 先获取目标
                     let targets = self.getTarget(this.limit, this.target);
@@ -8466,6 +8508,7 @@ export const __SKILLS__ = [
         name: "三军之众", //名称
         ready: true,
         desc: "1回合准备，使我军单体恢复4次兵力，每次目标独立判定。基础恢复率为75.5%（1级）、125.8%（7级）或151.0%（10级），受谋略影响。", //描述
+        ...scaledEffect(75.5, 151, v => `准备1回合，恢复我军单体兵力4次，每次独立选择目标。基础恢复率${v}%，受谋略影响。`),
         level: "S", //战法级别
         type: 2, //战法类型 1=指挥 2=主动 3=追击 4=被动
         target: 1, //目标数量
@@ -8475,8 +8518,7 @@ export const __SKILLS__ = [
         study: true, //战法是否可学习
         callskill: function (self, currentRate) {
             if (!getRandomBool(currentRate)) return false;
-            const skillLevel = this.battleLevel ?? 10;
-            const recoveryRate = Math.round(75.5 * (1 + (skillLevel - 1) / 9) * 10) / 10;
+            const recoveryRate = this.effectValue();
             return self.addReadySkill(this, 1, () => {
                 for (let index = 0; index < 4; index++) {
                     for (const target of self.getRecoveryTargets(this.limit, this.target)) {
@@ -8696,6 +8738,7 @@ export const __SKILLS__ = [
         id: 1032,
         name: "深谋远虑",
         desc: "使自身进行策略攻击的伤害提高5.5%至11.0%，每回合开始时额外叠加一次，持续至战斗结束。",
+        ...scaledEffect(5.5, 11, v => `策略攻击伤害提高${v}%，每回合开始时额外叠加一次，持续到战斗结束。`),
         level: "A",
         type: 4,
         target: 1,
@@ -8704,7 +8747,7 @@ export const __SKILLS__ = [
         rate: "--",
         study: true,
         callskill: function (self) {
-            const value = Math.round(5.5 * (1 + ((this.battleLevel ?? 10) - 1) / 9) * 10) / 10;
+            const value = this.effectValue();
             if (self.Manger.Round == "-1") {
                 self.Manger.Record.pushRecord(self, `的战法【${this.name}】生效`);
                 self.addState("inteDamageAdd", value, -1, this, self, true)
@@ -8746,6 +8789,7 @@ export const __SKILLS__ = [
         name: "妖术",
         ready: true,
         desc: "1回合准备，使敌军群体（随机2目标）陷入暴走，普通攻击及攻击战法无差别选择目标，持续2次实际行动。",
+        describeEffect: () => '准备1回合，使2名敌军暴走，持续2次实际行动。',
         level: "S",
         type: 2,
         target: 2,
@@ -8947,6 +8991,7 @@ export const __SKILLS__ = [
     {
         id: 1045, name: "落雷",
         desc: "对敌军单体发动策略攻击，基础伤害率106.9%（5级）、123.3%（7级）或148.0%（10级），受谋略影响，并使其陷入混乱1回合。",
+        ...scaledEffect(74, 148, v => `对敌军单体发动策略攻击，基础伤害率${v}%（受谋略影响），并使其陷入混乱1回合。`),
         level: "A", type: 2, target: 1, target_type: "enemy", limit: 4, rate: 35, study: true,
         callskill: function (self, currentRate, forced = false, range = this.limit) {
             if (!forced && !getRandomBool(currentRate)) return false;
@@ -8955,7 +9000,7 @@ export const __SKILLS__ = [
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
             const skillLevel = this.damageLevel ?? this.battleLevel ?? 10;
             const baseAtLevel = 74 + (skillLevel - 1) * 74 / 9;
-            const baseRate = skillLevel > 10 ? keepTwoDecimal(baseAtLevel) : Math.round(baseAtLevel * 10) / 10;
+            const baseRate = skillLevel > 10 ? keepTwoDecimal(baseAtLevel) : this.effectValue(skillLevel);
             const growth = self.LandGuard?.landLevel === 4 ? baseRate / 150 : 1.35;
             const rate = clacSkillAdditionRate(baseRate, growth, self.Attrs.int,
                 skillLevel === 10 ? Math.round : keepTwoDecimal);
@@ -9279,6 +9324,25 @@ export const __SKILLS__ = [
         limit: config.limit ?? (config.name === '伐谋' || config.name === '溃堤' ? 3 : config.name === '毒泉' ? 5 : 4),
         rate: config.rate, study: config.study ?? true, ready: !!config.ready,
         ...(config.armies && { armies: config.armies }),
+        describeEffect() {
+            const level = this.battleLevel ?? 10;
+            const targets = Array.isArray(this.target) ? this.target.join('至') : this.target;
+            const prefix = (this.ready ? '准备1回合，' : '') + `对${targets}名敌军`;
+            const base = strategyBaseAtLevel(config, level);
+            if (config.effect === 'panic') {
+                const extra = config.strategyVulnerability
+                    ? `，受到的策略伤害提高${levelValue(level, config.strategyVulnerability)}%` : '';
+                return `${prefix}施加恐慌2回合，每回合基础伤害率${base}%${extra}，受谋略影响。`;
+            }
+            let result = `${prefix}发动策略攻击，基础伤害率${base}%，受谋略影响。`;
+            if (config.effect === 'rage') result += '使目标暴走1回合。';
+            if (config.effect === 'burn') result += '使目标燃烧1回合，伤害率相同。';
+            if (config.effect === 'attackDown' || config.effect === 'attackIntelDown') {
+                const label = config.effect === 'attackDown' ? '攻击' : '攻击和谋略各';
+                result += `使目标${label}降低${keepTwoDecimal(strategyReductionAtLevel(config.effect, level))}点（受谋略影响），持续2回合。`;
+            }
+            return result;
+        },
         callskill: function (self, currentRate, forced = false, range = this.limit) {
             if (!forced && !getRandomBool(currentRate)) return false;
             const execute = () => {
@@ -9286,11 +9350,7 @@ export const __SKILLS__ = [
                 const targets = self.getTarget(range, count);
                 const skillLevel = this.battleLevel ?? 10;
                 const damageLevel = this.damageLevel ?? skillLevel;
-                const firstLevelBase = config.firstLevelBase ?? config.base / 2;
-                const scaledBase = firstLevelBase + (config.base - firstLevelBase) * (damageLevel - 1) / 9;
-                const useScaledBase = damageLevel > 10 || (config.firstLevelBase && damageLevel < 10);
-                const roundBase = damageLevel > 10 ? keepTwoDecimal : value => Math.round(value * 10) / 10;
-                const baseAtLevel = useScaledBase ? roundBase(scaledBase) : config.base;
+                const baseAtLevel = strategyBaseAtLevel(config, damageLevel);
                 const damageRate = baseAtLevel === config.base
                     ? clacSkillAdditionRate(config.base, config.grow, self.Attrs.int, config.roundDamage)
                     : clacSkillAdditionRate(baseAtLevel, config.fixedGrowth ? config.grow : config.grow * baseAtLevel / config.base,
@@ -9304,11 +9364,7 @@ export const __SKILLS__ = [
                             self.Manger.Record.pushActionRecord(self, target, `的【${this.name}】使`, '陷入暴走，持续1回合', 1);
                         }
                     } else if (config.effect === 'attackDown' || config.effect === 'attackIntelDown') {
-                        const firstLevelBase = config.effect === 'attackDown' ? 5 : 22.5;
-                        const scale = 1 + (skillLevel - 1) / 9;
-                        const base = config.effect === 'attackDown'
-                            ? Math.round(firstLevelBase * scale * 10) / 10
-                            : firstLevelBase * scale;
+                        const base = strategyReductionAtLevel(config.effect, skillLevel);
                         const round = skillLevel < 10 ? keepTwoDecimal : Math.round;
                         const reduction = clacSkillAdditionRate(base, base / 150, self.Attrs.int, round);
                         reduceAttributesTemporarily(target, self, this,

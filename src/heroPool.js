@@ -1,3 +1,5 @@
+import { keepTwoDecimal } from './uilts.js';
+
 export const HERO_POOL_STORAGE_KEY = 'stzboptm.heroPool.v1';
 export const HERO_ATTRIBUTES = { atk: '攻击', def: '防御', int: '谋略', spd: '速度' };
 export const DEFAULT_HERO_ARMS = 10000;
@@ -8,6 +10,17 @@ export const earlyGameHeroArms = (level, camp) => level * (camp === 'red' ? 10 :
 
 export function heroAttributePoints(level) {
     return Math.floor(level / 10) * 10 + 50;
+}
+
+// 武将面板与战斗初始化使用同一套成长、守军加成和加点。兵种、宝物等另行结算。
+export function heroAttributesAtLevel(hero, level, allocation) {
+    const bonus = hero.landGuard?.attributeBonus ?? 0;
+    const attrs = { atk: 0, def: 0, int: 0, spd: 0, des: 0 };
+    for (const key in attrs) {
+        const base = keepTwoDecimal((hero.attrs[key] ?? 0) + (level - 1) * (hero.attrs_grow[key] ?? 0) + bonus);
+        attrs[key] = keepTwoDecimal(base + (Number(allocation?.[key]) || 0));
+    }
+    return attrs;
 }
 
 export function createHeroConfig(id, arms = DEFAULT_HERO_ARMS) {
@@ -24,6 +37,10 @@ export function createHeroConfig(id, arms = DEFAULT_HERO_ARMS) {
         bowType: 'basic',
         bowTraits: []
     };
+}
+
+export function normalizeGuardLevel(guard, level) {
+    return Math.max(1, Math.min(50, Math.floor(Number(level)) || guard.heroLevel));
 }
 
 export function resolveLandGuardSkills(guard, configuredSkills) {

@@ -17,7 +17,8 @@ import BuildOptimization from './BuildOptimization.vue';
 import SkillPool from './SkillPool.vue';
 import OpeningPointEvaluation from './OpeningPointEvaluation.vue';
 import TroopBadge from './TroopBadge.vue';
-import { createHeroConfig, createLandGuardConfig, heroAttributePoints, HERO_ATTRIBUTES, HERO_POOL_STORAGE_KEY, DEFAULT_HERO_ARMS, DEFAULT_HERO_LEVEL, EARLY_GAME_HERO_LEVEL, earlyGameHeroArms } from '../heroPool';
+import GuardDetails from './GuardDetails.vue';
+import { createHeroConfig, createLandGuardConfig, normalizeGuardLevel, resolveLandGuardSkills, heroAttributePoints, HERO_ATTRIBUTES, HERO_POOL_STORAGE_KEY, DEFAULT_HERO_ARMS, DEFAULT_HERO_LEVEL, EARLY_GAME_HERO_LEVEL, earlyGameHeroArms } from '../heroPool';
 import { DEFAULT_EVALUATION_METRIC, DEFAULT_OPENING_METRIC, evaluationMetrics } from '../battle/statistics';
 import { treasureSpecs, treasureImageUrl, TREASURE_BASE_POINTS, TREASURE_MAX_POINTS, TREASURE_UPGRADE_POINTS, TREASURE_SECOND_UNLOCK_POINTS } from '../battle/treasures';
 
@@ -958,15 +959,6 @@ defineExpose({ importSeasonTeams, editHero, openHeroPool, openSkillPool });
 const HeroConfig = ref({})
 const configuredHero = computed(() => HEROS[HeroConfig.value.id]);
 const configuredGuard = computed(() => configuredHero.value?.landGuard);
-const guardAttributes = computed(() => {
-    if (!configuredGuard.value) return [];
-    const { attrs, attrs_grow } = configuredHero.value;
-    return Object.entries({ ...HERO_ATTRIBUTES, des: '攻城' }).map(([key, label]) => ({
-        label,
-        value: (attrs[key] + attrs_grow[key] * (HeroConfig.value.level - 1) +
-            configuredGuard.value.attributeBonus + (Number(HeroConfig.value.extraAttrsAlloc[key]) || 0)).toFixed(2)
-    }));
-});
 const availableArmyTypes = computed(() => armyTypesForHero(HEROS[HeroConfig.value.id]));
 const heroArmy = computed(() => effectiveArmy(HEROS[HeroConfig.value.id], HeroConfig.value));
 const selectedArmyType = computed(() => availableArmyTypes.value.find(type => type.army === heroArmy.value &&
@@ -1024,8 +1016,7 @@ const saveConfig = () =>{
     const config = { ...HeroConfig.value };
     if (editingHeroPool.value && configuredGuard.value) return;
     if (configuredGuard.value) {
-        const level = Math.floor(Number(config.level)) || configuredGuard.value.heroLevel;
-        config.level = Math.max(1, Math.min(50, level));
+        config.level = normalizeGuardLevel(configuredGuard.value, config.level);
     }
     const arms = Number(config.arms);
     config.arms = Number.isFinite(arms) ? Math.max(1, Math.floor(arms)) : defaultHeroArms(config);
@@ -1042,8 +1033,10 @@ const saveConfig = () =>{
     }
 
     const current = team.value[heroConfigCamp.value].heros[c_hindex];
-    const equipskill = (config.equipskill ?? current.equipskill).map(id =>
-        id && !skillSupportsArmy(SKILLS[id], heroArmy.value) ? 0 : id);
+    const equipskill = configuredGuard.value
+        ? [...resolveLandGuardSkills(configuredGuard.value, config.equipskill)]
+        : (config.equipskill ?? current.equipskill).map(id =>
+            id && !skillSupportsArmy(SKILLS[id], heroArmy.value) ? 0 : id);
     const heros = [...team.value[heroConfigCamp.value].heros];
     heros[c_hindex] = { ...current, ...config, equipskill };
     if (conflictsWithAwakening(...equipskill)) {
@@ -1055,7 +1048,8 @@ const saveConfig = () =>{
         return;
     }
     Object.assign(current, config, { equipskill, animation: false });
-    if (current.skillLevels) current.skillLevels = keepEquippedSkillLevels(current);
+    if (configuredGuard.value) delete current.skillLevels;
+    else if (current.skillLevels) current.skillLevels = keepEquippedSkillLevels(current);
     showHeroInfo.value = false;
     showHeroList.value = false;
     emit('saved');
@@ -1485,23 +1479,7 @@ const resetHeroPoints = () => {
                     <div>{{ hero.cost / 10 }}</div>
                 </div>
             </div>
-            <section v-if="configuredGuard" class="heroinfo land-guard-details">
-                <h3>{{ configuredGuard.landLevel }}级{{ configuredGuard.city ? '城' : '地' }}守军</h3>
-                <p v-if="configuredGuard.city && heroArmy">
-                    {{ ARMY_OPTIONS[heroArmy].types.find(type => type.id === HeroConfig[ARMY_OPTIONS[heroArmy].typeKey])?.name }}
-                    · {{ ARMY_OPTIONS[heroArmy].traits.filter(trait => HeroConfig[ARMY_OPTIONS[heroArmy].traitsKey].includes(trait.id)).map(trait => trait.name).join('、') }}
-                </p>
-                <p><template v-if="configuredGuard.attributeBonus">全属性 +{{ configuredGuard.attributeBonus }} · </template>战法 {{ configuredGuard.skillLevel }} 级</p>
-                <template v-for="(id, index) in [configuredHero.skill, ...HeroConfig.equipskill].filter(Boolean)" :key="id">
-                    <p>{{ index === 0 ? '主战法' : '携带战法' }} · {{ SKILLS[id].name }} · Lv.{{ configuredGuard.skillLevel }}</p>
-                    <p>{{ SKILLS[id].desc }}</p>
-                </template>
-                <dl class="land-guard-attributes">
-                    <template v-for="attribute in guardAttributes" :key="attribute.label">
-                        <dt>{{ attribute.label }}</dt>
-                        <dd>{{ attribute.value }}</dd>
-                    </template>
-                </dl>
+            <GuardDetails v-if="configuredGuard" :hero="configuredHero" :config="HeroConfig" :skills="SKILLS">
                 <p v-if="editingHeroPool">武将 {{ HeroConfig.level }} 级 · 兵力 {{ HeroConfig.arms }}</p>
                 <template v-else>
                     <label>武将等级
@@ -1512,7 +1490,7 @@ const resetHeroPoints = () => {
                     </label>
                     <button class="stbtn" type="button" @click="saveConfig">保存上阵</button>
                 </template>
-            </section>
+            </GuardDetails>
             <div v-else class="heroinfo">
                 <div class="star-box">
                     <div class="sub-btn" @click="changeConfig('up',2)"></div>
@@ -1701,22 +1679,6 @@ const resetHeroPoints = () => {
 }
 
 .land-guard-details {
-    box-sizing: border-box;
-    color: #f0e3c4;
-    padding: clamp(12px, 3vw, 36px);
-    font-size: clamp(14px, 1.3vw, 20px);
-
-    h3 { margin: 0 0 10px; }
-    p { margin: 6px 0; }
-
-    .land-guard-attributes {
-        display: grid;
-        grid-template-columns: max-content 1fr;
-        gap: 4px 18px;
-        margin: 12px 0;
-    }
-
-    dd { margin: 0; }
     label {
         display: inline-flex;
         align-items: center;

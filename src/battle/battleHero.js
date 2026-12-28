@@ -8,8 +8,8 @@ import { effectiveArmy } from './armys';
 import { __SKILLS__ } from "./skills"
 import { infantryTypesForHero, RATTAN_INFANTRY, WHITE_CLOAK_INFANTRY, ZHONGYUAN_INFANTRY } from './infantryTypes';
 import { cavalryTypesForHero, ELEPHANT_CAVALRY, FULONG_CAVALRY } from './cavalryTypes';
-import { resolveLandGuardSkills } from '../heroPool';
-import { getEquippedSkillLevel, supportsEquippedSkillLevel } from './equippedSkillLevels';
+import { heroAttributesAtLevel, resolveLandGuardSkills } from '../heroPool';
+import { getEquippedSkillLevel, skillForBattle, supportsEquippedSkillLevel } from './equippedSkillLevels';
 import { keepTwoDecimal, makeSkillTag, roundEightNine } from "../uilts"
 import { clacAttackDamage, getRandomBool, clacInteDamage, clacInte2Damage, getDamageAddition, calcRecover, clacSkillAdditionRate, LARGE_DAMAGE_REDUCTION } from "./battleCalcFunc"
 
@@ -400,13 +400,7 @@ export class BattleHero {
         if (hero.landGuard?.troops) config = { ...config, ...hero.landGuard.troops };
 
         // 战斗中的属性
-        this.Attrs = {
-            atk: 0,
-            def: 0,
-            int: 0,
-            spd: 0,
-            des: 0
-        }
+        this.Attrs = heroAttributesAtLevel(hero, level, config.extraAttrsAlloc);
 
         // 战斗开始时的属性不会变动
         this.OriginAttrs = {
@@ -445,18 +439,6 @@ export class BattleHero {
         this.HurtArms = 0;
         this.Limit = this.BasicLimit + (this.Treasure?.id === 'jushu' ? 1 : 0);
 
-        // 属性成长
-        for (let key in hero.attrs_grow) {
-            this.Attrs[key] = hero.attrs[key];
-            let attr = hero.attrs_grow[key];
-
-            this.Attrs[key] = keepTwoDecimal(this.Attrs[key] + (level - 1) * attr + (this.LandGuard?.attributeBonus ?? 0));
-        }
-
-        // 额外属性分配
-        for (const key in config.extraAttrsAlloc) {
-            this.Attrs[key] = keepTwoDecimal(this.Attrs[key] + config.extraAttrsAlloc[key]);
-        }
         if (this.Treasure?.forge === 'xiaorui') {
             this.Attrs.atk = keepTwoDecimal(this.Attrs.atk * (1 + this.Treasure.forgeValue / 100));
         }
@@ -660,19 +642,14 @@ export class BattleHero {
         const mainSkill = SKILLS[this.Skill];
         this.EnemyCommandImmune = mainSkill?.ignoresEnemyCommands === true;
         const guardSkillLevel = this.LandGuard?.skillLevel;
-        const withBattleSettings = (skill, range, battleLevel) => {
-            if (!skill || (!range && !battleLevel)) return skill;
-            const rate = battleLevel && skill.rateAtLevel ? skill.rateAtLevel(battleLevel) : skill.rate;
-            return { ...skill, rate, limit: skill.limit + range, ...(battleLevel && { battleLevel }) };
-        };
         const cavalryRange = this.CavalryType === 'archer' ? 1 : 0;
         const mainRange = cavalryRange + (this.Treasure?.id === 'tengshe' && mainSkill?.type === 2 ? 1 : 0);
-        this.Skills[this.Skill] = withBattleSettings(mainSkill, mainRange, guardSkillLevel);
+        this.Skills[this.Skill] = skillForBattle(mainSkill, guardSkillLevel, mainRange);
         this.SkillsOrder.push(this.Skill);
         const equippedSkills = this.LandGuard ? resolveLandGuardSkills(this.LandGuard, config.equipskill) : config.equipskill ?? [];
         for (const id of equippedSkills) {
             const battleLevel = guardSkillLevel ?? (supportsEquippedSkillLevel(id) ? getEquippedSkillLevel(config, id) : undefined);
-            this.Skills[id] = withBattleSettings(SKILLS[id], cavalryRange, battleLevel);
+            this.Skills[id] = skillForBattle(SKILLS[id], battleLevel, cavalryRange);
             this.SkillsOrder.push(id);
         }
         if (this.InfantryTraits.includes('sharp')) {
