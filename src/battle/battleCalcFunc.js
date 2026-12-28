@@ -3,8 +3,17 @@
  */
 
 import { keepTwoDecimal, roundEightNine } from "../uilts";
+import { XILIANG_CAVALRY } from './cavalryTypes';
 
 export const LARGE_DAMAGE_REDUCTION = 9999;
+
+function hasXiliangArmor(hero) {
+    if (hero.CavalryType !== XILIANG_CAVALRY.id) return false;
+    const round = hero.Manger.Round;
+    const last = XILIANG_CAVALRY.armorRounds;
+    // 第4回合轮到马超前仍受马铠保护，行动前清理时 LastActionRound 已更新。
+    return round >= 1 && (round <= last || (round === last + 1 && hero.LastActionRound === last));
+}
 
 function applyChijieSnapshotStack(attacker, damageInfo, attribute) {
     if (!attacker.Storage?.chijieZhenxi || damageInfo.skipChijieStack) return;
@@ -26,6 +35,7 @@ export const clacAttackDamage = (attacker, target, damageInfo, skill) => {
     let basicDamage = attacker.Attrs.atk * getRandNum() * (DamageRate / 100) * damageAddition;
     //主要伤害
     let targetDef = target.Attrs.def;
+    if (attacker.CavalryType === XILIANG_CAVALRY.id) targetDef *= 1 - XILIANG_CAVALRY.ignoreDefense / 100;
     if (attacker.Treasure?.id === 'jinjiu') {
         targetDef *= 1 - Math.min(100, attacker.Treasure.podi) / 100;
     } else if (attacker.Treasure?.id === 'shanjun') {
@@ -210,7 +220,8 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         ? (attacker.InfantryType === 'pike' && target.BisicArm === 1) ||
             (attacker.BisicArm === 3 && target.InfantryType === 'pike')
         : counteredBy[attacker.BisicArm] === target.BisicArm;
-    if (!damageInfo.ignoreTroopCounter && countered) {
+    const ignoresCounter = damageInfo.ignoreTroopCounter || ((type === 1 || type === 3) && hasXiliangArmor(attacker));
+    if (!ignoresCounter && countered) {
         special(pikeInvolved ? '长枪兵克制' : '兵种相克', -30, attacker);
     }
     if (attacker.InfantryType === 'pike') special('长枪兵', 8, attacker);
@@ -220,8 +231,10 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     if (target.BowTraits?.includes('detour')) special('弓兵·迂回', -8, target);
     if (target.InfantryTraits?.includes('defense')) special('步兵·守备', target.BattleCamp === 'red' ? -16 : -6, target);
     if (target.CavalryTraits?.includes('surprise') && target.Manger.Round === 1) special('骑兵·出奇', -60, target);
-    if (target.CavalryTraits?.includes('guarded') && (damageInfo.isBasicAttack || skill?.type === 3))
-        special('骑兵·难测', -25, target);
+    if (damageInfo.isBasicAttack || skill?.type === 3) {
+        if (hasXiliangArmor(target)) special('西凉铁骑·马铠', -XILIANG_CAVALRY.armorReduction, target);
+        if (target.CavalryTraits?.includes('guarded')) special('骑兵·难测', -25, target);
+    }
     if (attacker.CavalryTraits?.includes('break')) {
         const enemies = attacker.BattleCamp === 'blue' ? attacker.Manger.RedTeam?.hero : attacker.Manger.BlueTeam?.hero;
         const maximum = Math.max(0, ...(enemies || []).filter(hero => hero.Arms > 0).map(hero => hero.Arms));

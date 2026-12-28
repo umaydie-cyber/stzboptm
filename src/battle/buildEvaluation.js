@@ -59,7 +59,7 @@ function evaluationSlots(build, evaluation, heroPool) {
             const id = hero[options.typeKey] || 'basic';
             const traits = id === 'basic' ? [] : hero[options.traitsKey] || [];
             const troops = { id, traits };
-            return [{ heroId, heroIndex, army, troops, candidates: armyEvaluationVariants(army, troops, heroId) }];
+            return [{ heroId, heroIndex, army, troops, candidates: armyEvaluationVariants(army, troops, heroId, hero.level) }];
         });
     }
 

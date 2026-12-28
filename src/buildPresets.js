@@ -105,7 +105,7 @@ function validateHeroTroops(hero) {
             !hero.infantryType || hero.infantryType === 'basic')))) {
         throw new Error('构筑中的步兵特性数据无效');
     }
-    if (hero.cavalryType != null && (!cavalryTypesForHero(hero.id).some(type => type.id === hero.cavalryType) ||
+    if (hero.cavalryType != null && (!cavalryTypesForHero(hero.id, hero.level).some(type => type.id === hero.cavalryType) ||
         (army !== 3 && hero.cavalryType !== 'basic'))) {
         throw new Error('构筑中的骑兵兵种数据无效');
     }

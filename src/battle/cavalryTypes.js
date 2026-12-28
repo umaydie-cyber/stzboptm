@@ -9,6 +9,12 @@ export const FULONG_CAVALRY = {
     intelligencePerStack: 4, maxStacks: 4, strategyDamageBonus: 15
 };
 
+export const XILIANG_CAVALRY = {
+    id: 'xiliang', name: '西凉铁骑', image: '/stzboptm/assets/cavalry/xiliang.png', heroIds: [1002], minLevel: 30,
+    armorRounds: 3, armorReduction: 20, ignoreDefense: 10,
+    desc: '克制步兵，受到步兵伤害降低30%。马铠：前3回合攻击无视兵种相克，受到普攻和追击伤害降低20%。横行：攻击时无视敌方10%防御。'
+};
+
 export const CAVALRY_TYPES = [
     { id: 'basic', name: '骑兵', image: '/stzboptm/assets/cavalry/basic.png', desc: '基础骑兵' },
     { id: 'light', name: '轻骑兵', image: '/stzboptm/assets/cavalry/light.png?v=2', desc: '速度属性全局+15；前4次造成伤害时，伤害提高18%' },
@@ -16,8 +22,10 @@ export const CAVALRY_TYPES = [
     { id: 'archer', name: '弓骑兵', image: '/stzboptm/assets/cavalry/archer.png?v=2', desc: '自身所有战法距离+1' },
     { id: 'iron', name: '铁骑兵', image: '/stzboptm/assets/cavalry/iron.png?v=2', desc: '每有一种混乱、暴走、怯战、犹豫状态，受到所有伤害降低25%' },
     FULONG_CAVALRY,
+    XILIANG_CAVALRY,
     ELEPHANT_CAVALRY
 ];
 
-export const cavalryTypesForHero = heroId => CAVALRY_TYPES.filter(type =>
-    type.heroIds == null || type.heroIds.includes(Number(heroId)));
+export const cavalryTypesForHero = (heroId, level = Infinity) => CAVALRY_TYPES.filter(type =>
+    (type.heroIds == null || type.heroIds.includes(Number(heroId))) &&
+    (type.minLevel == null || level >= type.minLevel));

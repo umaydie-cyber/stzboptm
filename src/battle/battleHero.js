@@ -428,7 +428,7 @@ export class BattleHero {
         const canUseInfantryType = infantryTypesForHero(hero.id).some(type => type.id === infantryType);
         this.InfantryType = this.BisicArm === 2 && canUseInfantryType ? infantryType : 'basic';
         this.InfantryTraits = this.InfantryType !== 'basic' ? (config.infantryTraits || []).slice(0, 2) : [];
-        this.CavalryType = this.BisicArm === 3 && cavalryTypesForHero(hero.id).some(type => type.id === config.cavalryType)
+        this.CavalryType = this.BisicArm === 3 && cavalryTypesForHero(hero.id, level).some(type => type.id === config.cavalryType)
             ? config.cavalryType : 'basic';
         this.CommandImmune = this.CavalryType === ELEPHANT_CAVALRY.id;
         this.CavalryTraits = this.CavalryType !== 'basic' ? (config.cavalryTraits || []).slice(0, 2) : [];

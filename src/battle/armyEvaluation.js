@@ -3,9 +3,9 @@ import { __HEROS__ } from './heros';
 
 export { ARMY_OPTIONS } from './armys';
 
-export function armyEvaluationVariants(army, current, heroId) {
+export function armyEvaluationVariants(army, current, heroId, level) {
     const hero = __HEROS__.find(hero => hero.id === heroId) ?? { id: heroId, army };
-    return armyTypesForHero(hero).filter(({ id }) => id !== 'basic')
+    return armyTypesForHero(hero, level).filter(({ id }) => id !== 'basic')
         .flatMap(({ id, army }) => {
             const { traits } = ARMY_OPTIONS[army];
             return traits.flatMap(({ id: first }, index) => traits.slice(index + 1)

@@ -44,10 +44,10 @@ export function effectiveArmy(hero, config) {
     return hero?.army;
 }
 
-export function armyTypesForHero(hero) {
+export function armyTypesForHero(hero, level = hero?.level) {
     const options = ARMY_OPTIONS[hero?.army];
     if (!options) return [];
-    const types = { 2: infantryTypesForHero, 3: cavalryTypesForHero }[hero.army]?.(hero.id) ?? options.types;
+    const types = { 2: infantryTypesForHero, 3: cavalryTypesForHero }[hero.army]?.(hero.id, level) ?? options.types;
     const choices = types.map(type => ({ ...type, army: hero.army }));
     if (hero.bowConversion) {
         choices.push({ ...BOW_TYPES.find(type => type.id === hero.bowConversion), army: 1 });

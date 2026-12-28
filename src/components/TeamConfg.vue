@@ -963,6 +963,7 @@ const availableArmyTypes = computed(() => armyTypesForHero(HEROS[HeroConfig.valu
 const heroArmy = computed(() => effectiveArmy(HEROS[HeroConfig.value.id], HeroConfig.value));
 const selectedArmyType = computed(() => availableArmyTypes.value.find(type => type.army === heroArmy.value &&
     type.id === (HeroConfig.value[ARMY_OPTIONS[type.army].typeKey] || 'basic')));
+const armyLocked = type => type?.minLevel > HeroConfig.value.level;
 const selectArmyType = type => {
     HeroConfig.value = withArmyChoice(HeroConfig.value, type);
 };
@@ -997,6 +998,10 @@ const ConfigHeroInfo = id => {
 };
 
 const saveConfig = () =>{
+    if (armyLocked(selectedArmyType.value)) {
+        window.alert(`${selectedArmyType.value.name}需要武将达到${selectedArmyType.value.minLevel}级`);
+        return;
+    }
     const fixedGuardTroops = configuredGuard.value?.troops;
     if (!fixedGuardTroops && heroArmy.value === 2 && HeroConfig.value.infantryType !== 'basic' &&
         HeroConfig.value.infantryTraits.length !== 2) {
@@ -1505,9 +1510,10 @@ const resetHeroPoints = () => {
                         <div>
                             <button v-for="type in availableArmyTypes" :key="type.id" type="button"
                                 class="infantry-option" :class="{ selected: type === selectedArmyType }"
-                                :title="type.desc" :aria-pressed="type === selectedArmyType" @click="selectArmyType(type)">
+                                :disabled="armyLocked(type)" :title="type.desc" :aria-pressed="type === selectedArmyType" @click="selectArmyType(type)">
                                 <img v-if="type.image" :src="type.image" :alt="type.name">
                                 <template v-else><span class="infantry-icon">{{ type.icon }}</span>{{ type.name }}</template>
+                                <span v-if="armyLocked(type)">{{ type.minLevel }}级开放</span>
                             </button>
                         </div>
                         <small>{{ selectedArmyType?.desc }}</small>
@@ -2577,6 +2583,12 @@ const resetHeroPoints = () => {
                     border-color: #e1bc68;
                     background: #5a4227;
                     color: #ffe4a5;
+                }
+
+                &:disabled {
+                    cursor: not-allowed;
+                    opacity: .6;
+                    flex-direction: column;
                 }
 
                 .infantry-icon {
