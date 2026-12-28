@@ -568,8 +568,8 @@ const scoreEnvironment = ({ workerCount, environmentLabel, ...payload }) => {
 			<template v-else-if="environmentReport">
 				<h3>总体环境评分 · {{ formatBattleMetrics(environmentReport.overall) }}</h3>
 				<p>{{ formatOutcomeRates(environmentReport.overall.outcomeRates) }}</p>
-				<p>构筑为{{ environmentReport.ownCamp === 'red' ? '守方' : '攻方' }}，每支环境队伍模拟 {{ environmentReport.battlesPerOpponent }} 场。逐队比值按平均伤亡计算，总体结果按环境权重汇总。比值越高，表现越强。</p>
-				<p>武勋效率＝（敌方伤兵＋死亡）÷ 我方死亡。战损比＝敌方死亡 ÷ 我方死亡。武勋比＝（敌方伤兵＋死亡）÷（我方伤兵＋死亡）。分子和分母均为零时显示“—”并跳过该项加权，仅分母为零时显示“∞”。</p>
+				<p>构筑为{{ environmentReport.ownCamp === 'red' ? '守方' : '攻方' }}，每支环境队伍模拟 {{ environmentReport.battlesPerOpponent }} 场。总体评分先按环境权重汇总各对局双方的场均伤兵和死亡人数，再计算三个比值。胜平负按权重平均。</p>
+				<p>武勋效率＝（敌方伤兵＋死亡）÷ 我方死亡。战损比＝敌方死亡 ÷ 我方死亡。武勋比＝（敌方伤兵＋死亡）÷（我方伤兵＋死亡）。分子和分母均为零时显示“—”，仅分母为零时显示“∞”。单个对局零战损时，造成的杀伤仍计入总体评分。</p>
 				<div v-for="row in environmentReport.rows" :key="row.id" class="environment-report-row">
 					<h4>{{ row.name }} · 权重 {{ row.weight }} · {{ environmentReport.battlesPerOpponent }} 场</h4>
 					<div>{{ formatBattleMetrics(row) }}</div>

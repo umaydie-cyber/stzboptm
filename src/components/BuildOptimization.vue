@@ -277,7 +277,7 @@ function changeClass(key, value, baseline) {
 
             <div v-if="!progress && initialScore && (stage === 'compare' || currentScore && stage !== 'suggest')" class="comparison">
                 <table>
-                    <caption>环境加权评分 · 每套阵容对每支环境队伍模拟 {{ ENVIRONMENT_BATTLES }} 场</caption>
+                    <caption>{{ context.openingMode ? '环境加权评分' : '按环境权重汇总双方场均伤亡后计算比值' }} · 每套阵容对每支环境队伍模拟 {{ ENVIRONMENT_BATTLES }} 场</caption>
                     <thead>
                         <tr>
                             <th scope="col">指标</th>

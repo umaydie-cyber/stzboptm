@@ -66,7 +66,7 @@ const improvement = (value, baseline) => {
     <p v-else-if="isHeroEvaluation">共测评 {{ report.candidateCount }} 个方案，每个方案对 {{ report.opponentCount }} 支环境队伍各模拟 {{ report.battlesPerOpponent }} 场。未上阵且未禁用的武将分别测全攻、全防、全谋、全速。当前武将也会测与原配置不同的加点。</p>
     <p v-else>共测评 {{ report.candidateCount }} 个战法替换方案，每个方案对 {{ report.opponentCount }} 支环境队伍各模拟 {{ report.battlesPerOpponent }} 场。</p>
     <p v-if="isHeroEvaluation">替换武将使用武将池中的等级、进阶、兵力、兵种和特性，沿用原位置的宝物及可兼容的携带战法。</p>
-    <p>按环境加权{{ metricLabel }}排序，{{ lowerMetricIsBetter(report.metric) ? '数值越低越好' : '数值越高越好' }}。模拟有随机波动，接近的结果可能互换。</p>
+    <p><template v-if="!report.openingMode">先按环境权重汇总双方场均伤亡，再计算各项比值。</template>按{{ metricLabel }}排序，{{ lowerMetricIsBetter(report.metric) ? '数值越低越好' : '数值越高越好' }}。模拟有随机波动，接近的结果可能互换。</p>
     <p v-if="report.baseline === null">原构筑{{ metricLabel }}无法计算，本次没有可比较的结果。</p>
     <section v-for="slot in report.candidateCount ? report.results : []" :key="`${slot.heroIndex}-${slot.slotIndex ?? ''}`" class="evaluation-slot">
         <h4>

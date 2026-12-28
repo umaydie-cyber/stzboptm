@@ -44,6 +44,7 @@ jobs:
       - run: node verify-dianwei.mjs
       - run: node verify-baizhanwuqie.mjs
       - run: node verify-jianzubudai.mjs
+      - run: node verify-environment-score.mjs
       - run: node verify-skill-pairs.mjs
       - run: node verify-weiguan.mjs
       - run: node verify-huangyueying.mjs

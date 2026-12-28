@@ -1,7 +1,7 @@
 import { BattleHero } from './battleHero';
 import { BattleManger } from './battleManger';
 import { WHITE_CLOAK_INFANTRY } from './infantryTypes';
-import { battleMetrics, BATTLE_METRICS, weightedOutcomeRates } from './statistics';
+import { battleMetrics, weightedOutcomeRates } from './statistics';
 
 // 使用战斗引擎的武将属性及队伍加成，读取开战时的速度，不运行随机对战。
 export function teamSpeedProfile(build) {
@@ -51,15 +51,26 @@ export function matchupScore(totals, count) {
 }
 
 export function weightedEnvironmentScore(rows) {
-    const average = key => {
-        const valid = rows.filter(row => row[key] !== null);
-        const weight = valid.reduce((sum, row) => sum + row.weight, 0);
-        if (!weight) return null;
-        if (valid.some(row => row[key] === Infinity)) return Infinity;
-        return valid.reduce((sum, row) => sum + row[key] * row.weight, 0) / weight;
-    };
+    // Rows contain per-opponent means. Apply encounter weights to casualties
+    // before dividing, so a zero-loss matchup still contributes its output.
+    const totals = { ownDead: 0, ownWounded: 0, enemyDead: 0, enemyWounded: 0 };
+    let hasOwnWounded = true;
+    for (const { weight, ownDead, ownWounded, enemyDead, enemyWounded } of rows) {
+        if (!(weight > 0) || ![weight, ownDead, enemyDead, enemyWounded].every(Number.isFinite) ||
+            (ownWounded != null && !Number.isFinite(ownWounded))) {
+            throw new Error('环境评分需要有效权重和双方场均伤亡数据');
+        }
+        totals.ownDead += weight * ownDead;
+        totals.enemyDead += weight * enemyDead;
+        totals.enemyWounded += weight * enemyWounded;
+        // Compact night archives omit own wounded. Never treat them as zero for 武勋比.
+        if (ownWounded == null) hasOwnWounded = false;
+        else totals.ownWounded += weight * ownWounded;
+    }
+    const scores = battleMetrics(totals);
+    if (!hasOwnWounded) scores.merit = null;
     return {
-        ...Object.fromEntries(Object.keys(BATTLE_METRICS).map(key => [key, average(key)])),
+        ...scores,
         ...(rows[0]?.outcomeRates && { outcomeRates: weightedOutcomeRates(rows, row => row.weight) })
     };
 }

@@ -44,15 +44,17 @@ try {
         seen.add([a,b].sort().join());
         if (a === 1079 && b === 1018) assert.deepEqual(unit.skillLevels, { 1079: 7 });
         const i = Math.floor(index / 2);
-        plan.record(index, { efficiency: i + (index % 2 ? 4 : 0), loss: 20 - i, merit: null });
+        const ownDead = index % 2 ? 2 : 1;
+        plan.record(index, { ownDead, enemyDead: (20 - i) * ownDead,
+            enemyWounded: (2 * i + (index % 2 ? 4 : 0)) * ownDead });
     }
     assert.equal(seen.size, 15);
     assert.deepEqual(hero.equipskill, [1079, 1080]);
     const { baseline, candidates } = plan.report();
-    assert.equal(baseline.efficiency, 3);
+    assert.equal(baseline.efficiency, 164 / 7);
     const top = rankSkillPairs(candidates, 'efficiency');
     assert.equal(top.length, 10);
-    assert.equal(top[0].metrics.efficiency, 17);
+    assert.equal(top[0].metrics.efficiency, 262 / 7);
     assert.equal(rankSkillPairs(candidates, 'loss')[0].metrics.loss, 20);
     assert.deepEqual(rankSkillPairs(candidates, 'merit'), []);
     const restricted = prepareSkillPairEvaluation({ ...context, skillIds: [1132, 1133, 1079] });

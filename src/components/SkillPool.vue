@@ -233,7 +233,7 @@ onBeforeUnmount(() => controller?.abort());
         </div>
         <p v-if="message" role="status">{{ message }}</p>
         <template v-if="report">
-            <h3>推荐搭配 · 按环境权重计算{{ BATTLE_METRICS[metric] }}，取前 10 名</h3>
+            <h3>推荐搭配 · 按环境权重汇总伤亡后计算{{ BATTLE_METRICS[metric] }}，取前 10 名</h3>
             <p v-if="ranking.length < 10">有 {{ ranking.length }} 个组合可计算该指标。</p>
             <div v-if="ranking.length" class="results">
                 <table>
