@@ -534,6 +534,37 @@ function createSishuiSkill(id, awakened = false) {
 
 export const __SKILLS__ = [
     {
+        id: 1378, name: '平壑拒吴', level: 'A', type: 2, target: 2, target_type: 'enemy',
+        limit: 4, rate: 40, study: false, armies: [2], causesAttackDamage: true,
+        desc: '对敌军防御最低和兵力最低的单体分别发动一次攻击（伤害率105.0%→210.0%），同时使敌军群体陷入怯战，无法进行普通攻击，持续2回合。',
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const lowest = value => {
+                const enemies = self.getTarget(range, Infinity);
+                const min = Math.min(...enemies.map(value));
+                return pickRandomTargets(enemies.filter(enemy => value(enemy) === min), 1)[0];
+            };
+            const first = lowest(enemy => enemy.Attrs.def);
+            if (!first) return false;
+            const rate = levelValue(this.battleLevel, 105);
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】（每段伤害率${rate.toFixed(1)}%）`);
+            first.beHurt(self, { type: 1, rate }, this);
+            if (manager.Over || self.Arms <= 0) return true;
+            // 第一击结算后按当前兵力重新选敌，允许两击命中同一人。
+            const second = lowest(enemy => enemy.Arms);
+            if (!second) return true;
+            second.beHurt(self, { type: 1, rate }, this);
+            if (manager.Over || self.Arms <= 0) return true;
+            for (const target of self.getTarget(range, this.target)) {
+                const control = target.applyControl('attackLimit', 2, this, self);
+                if (control) manager.Record.pushActionRecord(self, target, `的【${this.name}】使`,
+                    `陷入怯战，持续${control.rounds}回合`, 1);
+            }
+            return true;
+        }
+    },
+    {
         id: 1376, name: '袭屯夺气', level: 'A', type: 2, target: 2, target_type: 'enemy',
         limit: 4, rate: 35, study: true, armies: [1, 2, 3], causesStrategyDamage: true,
         maxTriggersPerAttribute: 4, // 暂按每个目标的每项属性独立计数，待实测验证。
