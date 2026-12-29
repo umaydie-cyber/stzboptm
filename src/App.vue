@@ -10,13 +10,25 @@ const modes = [
     { key: 'research', name: '队伍研发', icon: 'scroll' },
     { key: 'opening', name: '开荒模式', icon: 'mountain' }
 ];
+const MODE_STORAGE_KEY = 'stzboptm.lastMode.v1';
 const mode = ref('battle');
+try {
+    const saved = localStorage.getItem(MODE_STORAGE_KEY);
+    if (modes.some(item => item.key === saved)) mode.value = saved;
+} catch {
+    // 浏览器禁用本地存储时，使用默认模式。
+}
 const workspace = ref(null);
 const settings = ref(null);
 function switchMode(next) {
     settings.value.open = false;
     if (next === mode.value) return;
     mode.value = next;
+    try {
+        localStorage.setItem(MODE_STORAGE_KEY, next);
+    } catch {
+        // 无法保存偏好时，仍可在本次访问中切换模式。
+    }
     window.scrollTo(0, 0);
 }
 
