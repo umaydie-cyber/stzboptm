@@ -13,7 +13,7 @@ try {
             id, level: 50, up: 5, arms: 10000, animation: false,
             equipskill: [1041, 1043],
             extraAttrsAlloc: { atk: 90, def: 0, int: 0, spd: 0 },
-            treasure: { id: 'tongsu', xiaorui: 5, kangli: 7, forge: 'yingyong', forgeValue: 10 }
+            treasure: { id: 'tongsu', xiaorui: 6, kangli: 6, forge: 'yingyong', forgeValue: 10 }
         }))
     };
     const exported = serializeBuildPresets([{ id: 'sample', name: '测试构筑', build }]);

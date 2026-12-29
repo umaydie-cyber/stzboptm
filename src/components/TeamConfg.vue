@@ -9,8 +9,10 @@ import { BOW_TRAITS } from '../battle/bowTraits';
 import { INFANTRY_TRAITS } from '../battle/infantryTraits';
 import { CAVALRY_TRAITS } from '../battle/cavalryTraits';
 import { keepTwoDecimal } from "../uilts"
-import { PRESET_STORAGE_KEY, EARLY_GAME_PRESET_STORAGE_KEY, ENVIRONMENT_STORAGE_KEY, EARLY_GAME_ENVIRONMENT_STORAGE_KEY, LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, LEVEL_SIX_ENVIRONMENT_STORAGE_KEY, LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY, LEVEL_EIGHT_ENVIRONMENT_STORAGE_KEY, LEVEL_SEVEN_CITY_ENVIRONMENT_STORAGE_KEY, validateBuild, parseBuildPresets, serializeBuildPresets, validateEnvironmentWeight, refreshSeasonPoints, parseEnvironmentTeams, serializeEnvironmentTeams, parseHeroPool, serializeHeroPool } from '../buildPresets';
+import { validateBuild, validateEvaluationBuild } from '../buildPresets';
+import { useTeamLibrary, downloadJson, rosterName } from '../teamLibrary';
 import { sameRosterAndSpeed } from '../battle/environmentScore';
+import { landEnvironments } from '../landEnvironments';
 import { bannerCavalryTitle, hasBannerCavalryTitle, hasSimaFamilyTitle, simaFamilyTitle, hasPeachGardenTitle, peachGardenTitle } from '../battle/teamTitles';
 import { MAX_EVALUATION_WORKERS } from '../battle/buildEvaluation';
 import BuildOptimization from './BuildOptimization.vue';
@@ -18,8 +20,8 @@ import SkillPool from './SkillPool.vue';
 import OpeningPointEvaluation from './OpeningPointEvaluation.vue';
 import TroopBadge from './TroopBadge.vue';
 import GuardDetails from './GuardDetails.vue';
-import { createHeroConfig, createLandGuardConfig, normalizeGuardLevel, resolveLandGuardSkills, heroAttributePoints, HERO_ATTRIBUTES, HERO_POOL_STORAGE_KEY, DEFAULT_HERO_ARMS, DEFAULT_HERO_LEVEL, EARLY_GAME_HERO_LEVEL, earlyGameHeroArms } from '../heroPool';
-import { DEFAULT_EVALUATION_METRIC, DEFAULT_OPENING_METRIC, evaluationMetrics } from '../battle/statistics';
+import { createHeroConfig, createLandGuardConfig, normalizeGuardLevel, resolveLandGuardSkills, heroAttributePoints, HERO_ATTRIBUTES, DEFAULT_HERO_ARMS, DEFAULT_HERO_LEVEL, EARLY_GAME_HERO_LEVEL, earlyGameHeroArms } from '../heroPool';
+import { DEFAULT_OPENING_METRIC, evaluationMetrics } from '../battle/statistics';
 import { treasureSpecs, treasureImageUrl, TREASURE_BASE_POINTS, TREASURE_MAX_POINTS, TREASURE_UPGRADE_POINTS, TREASURE_SECOND_UNLOCK_POINTS } from '../battle/treasures';
 
 let SKILLS = {};
@@ -40,485 +42,46 @@ __HEROS__.forEach(e => {
     HEROS[e.id] = e;
 });
 
-const props = defineProps(['show', 'team', 'workerCount', 'earlyGameMode']);
-const emit = defineEmits(['update:show', 'update:team', 'update:workerCount', 'saved', 'score-environment']);
+const props = defineProps(['show', 'team', 'workerCount', 'earlyGameMode', 'research']);
+const emit = defineEmits(['update:show', 'update:team', 'update:workerCount', 'saved', 'score-environment', 'optimized']);
 
 const { show, team } = toRefs(props);
 const camp = ref('blue');
-const normalBattleCount = ref(100);
-const openingBattleCount = ref(1000);
-const evaluationBattleCount = computed({
-    get: () => props.earlyGameMode ? openingBattleCount.value : normalBattleCount.value,
-    set: count => {
-        const selection = props.earlyGameMode ? openingBattleCount : normalBattleCount;
-        selection.value = count;
-    }
-});
+const evaluationBattleCount = ref(1000);
 const evaluationWorkerCount = computed({
     get: () => props.workerCount,
     set: count => emit('update:workerCount', count)
 });
-const normalMetric = ref(DEFAULT_EVALUATION_METRIC);
-const openingMetric = ref(DEFAULT_OPENING_METRIC);
-const metricLabels = computed(() => evaluationMetrics(props.earlyGameMode));
-const evaluationMetric = computed({
-    get: () => props.earlyGameMode ? openingMetric.value : normalMetric.value,
-    set: key => {
-        const selection = props.earlyGameMode ? openingMetric : normalMetric;
-        selection.value = key;
-    }
-});
-const presetName = ref('');
-const presetMessage = ref('');
+const metricLabels = evaluationMetrics(true);
+const evaluationMetric = ref(DEFAULT_OPENING_METRIC);
 const presetEvaluation = ref({});
-const importInput = ref(null);
-const environmentName = ref('');
-const environmentWeight = ref(50);
-const environmentSource = ref('current');
-const environmentMessage = ref('');
-const environmentImportInput = ref(null);
+const {
+    presets, presetName, presetMessage, importInput, savePreset, saveCurrentBuild, loadBuild, updateBuild,
+    renameBuild, removeBuild, exportBuilds, importBuilds, copyBuildToEnvironment,
+    environments, environmentLandLevel, selectedLandEnvironment, environmentTeams, environmentName,
+    environmentWeight, environmentSource, environmentMessage, environmentImportInput, selectedEnvironmentIds,
+    toggleAllEnvironmentTeams, exportEnvironmentTeams, importEnvironmentTeams,
+    addEnvironmentTeam, loadEnvironmentTeam, updateEnvironmentTeam, renameEnvironmentTeam, setEnvironmentWeight,
+    removeEnvironmentTeams, copyEnvironmentToBuilds, environmentSnapshot,
+    heroPool, heroPoolImportInput, heroPoolMessage, saveHeroPool, importHeroPool, exportHeroPool
+} = useTeamLibrary(props.earlyGameMode, team, camp, () => emit('saved'));
+watch(show, () => selectedEnvironmentIds.value.clear());
+
 const optimization = shallowRef(null);
 const skillPoolContext = shallowRef(null);
-const openSkillPool = () => { skillPoolContext.value = {}; };
+const openSkillPool = (context = {}) => { skillPoolContext.value = context; };
 const pointEvaluation = shallowRef(null);
 const pointEvaluationError = ref('');
-const heroPool = ref({});
-const heroPoolImportInput = ref(null);
-const heroPoolMessage = ref('');
-try {
-    const stored = localStorage.getItem(HERO_POOL_STORAGE_KEY);
-    if (stored) heroPool.value = parseHeroPool(stored, { allowLegacy: true });
-} catch (error) {
-    heroPoolMessage.value = `读取武将池失败：${error.message}`;
-}
-const saveHeroPool = pool => {
-    localStorage.setItem(HERO_POOL_STORAGE_KEY, serializeHeroPool(pool));
-    heroPool.value = pool;
-};
-const importHeroPool = async event => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    if (file.size > 2_000_000) { heroPoolMessage.value = 'JSON 文件不能超过 2 MB'; return; }
-    try {
-        const imported = parseHeroPool(await file.text());
-        saveHeroPool({ ...heroPool.value, ...imported });
-        heroPoolMessage.value = `已导入 ${Object.keys(imported).length} 个武将配置，并保存到此浏览器`;
-    } catch (error) { heroPoolMessage.value = `导入失败：${error.message}`; }
-};
-const exportHeroPool = () => {
-    downloadJson(serializeHeroPool(heroPool.value), '武将池.json');
-    heroPoolMessage.value = `已导出 ${Object.keys(heroPool.value).length} 个武将配置`;
-};
-const presetReadErrors = {};
-const loadPresets = key => {
-    try {
-        const stored = localStorage.getItem(key);
-        if (stored) return parseBuildPresets(stored, { repairZhenjiConflict: true })
-            .map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
-    } catch (error) {
-        presetReadErrors[key] = `读取本地构筑失败：${error.message}`;
-    }
-    return [];
-};
-const buildPresets = ref({
-    [PRESET_STORAGE_KEY]: loadPresets(PRESET_STORAGE_KEY),
-    [EARLY_GAME_PRESET_STORAGE_KEY]: loadPresets(EARLY_GAME_PRESET_STORAGE_KEY)
-});
-const presetKey = computed(() => props.earlyGameMode ? EARLY_GAME_PRESET_STORAGE_KEY : PRESET_STORAGE_KEY);
-const presets = computed(() => buildPresets.value[presetKey.value]);
-watch(presetKey, key => {
-    presetName.value = '';
-    presetEvaluation.value = {};
-    environmentSource.value = 'current';
-    optimization.value = null;
-    presetMessage.value = presetReadErrors[key] ?? '';
-}, { immediate: true });
-const earlyGameGuardLineups = [
-    [1061, 1060, 1059],
-    [1064, 1063, 1062],
-    [1067, 1066, 1065],
-    [1070, 1069, 1068],
-    [1071, 1073, 1072],
-    [1074, 1075, 1076],
-    [1077, 1078, 1079],
-    [1080, 1082, 1083],
-    [1084, 1085, 1086],
-    [1087, 1088, 1089],
-    [1064, 1090, 1091],
-    [1094, 1093, 1092],
-    [{ id: 1071, equipskill: [1045, 0] }, 1096, 1095],
-    [1099, 1098, 1097],
-    [{ id: 1065, equipskill: [1205, 0] }, 1100, { id: 1068, equipskill: [1189, 0] }],
-    [{ id: 1074, equipskill: [1045, 0] }, 1101, 1102]
-];
-const levelFourGuardLineups = [
-    [1103, 1104, 1105],
-    [1106, 1107, 1108],
-    [1109, 1110, 1111],
-    [1112, 1113, 1114],
-    [1115, 1116, 1117],
-    [1118, 1119, 1120],
-    [1121, 1122, 1123],
-    [1124, 1125, 1126],
-    [{ id: 1112, equipskill: [0, 0] }, 1127, 1128],
-    [1129, 1130, 1131],
-    [1132, 1133, 1134],
-    [1135, { id: 1124, equipskill: [1244, 0] }, 1136]
-];
-const landEnvironments = [
-    {
-        level: 'city-7', label: '7级城', city: true, key: LEVEL_SEVEN_CITY_ENVIRONMENT_STORAGE_KEY,
-        lineups: [[1213, 1214, 1215], [1218, 1219, 1220], [1223, 1224, 1225], [1227, 1228, 1229], [1232, 1233, 1234], [1236, 1237, 1238], [1242, 1243, 1244], [1247, 1248, 1249], [1251, 1252, 1253], [1254, 1255, 1256], [1257, 1258, 1260], [1261, 1262, 1263], [1264, 1265, 1267], [1268, 1269, 1270], [1271, 1272, 1274], [1275, 1276, 1277], [1278, 1279, 1280], [1281, 1282, 1283], [1284, 1286, 1287], [1323, 1324, 1325]]
-    },
-    {
-        level: 8, label: '8级地', key: LEVEL_EIGHT_ENVIRONMENT_STORAGE_KEY,
-        lineups: [
-            [1290, 1291, 1292], [1293, 1294, 1295], [1296, 1297, 1298],
-            [1299, 1300, 1301], [1302, 1303, 1304], [1305, 1306, 1307],
-            [1308, 1309, 1310], [1311, 1312, 1313], [1317, 1318, 1319],
-            [1320, 1321, 1322]
-        ]
-    },
-    {
-        level: 7, label: '7级地', key: LEVEL_SEVEN_ENVIRONMENT_STORAGE_KEY,
-        lineups: [
-            [1173, 1174, 1175], [1176, 1177, 1178], [1179, 1180, 1181],
-            [1182, 1183, 1178], [1184, 1185, 1186], [1187, 1188, 1189], [1190, 1191, 1192],
-            [1193, 1194, 1195], [1196, 1197, 1198], [1199, 1200, 1201], [1202, 1203, 1204],
-            [1205, 1206, 1207], [1208, 1209, 1210], [1314, 1315, 1316]
-        ]
-    },
-    {
-        level: 6, label: '6级地', key: LEVEL_SIX_ENVIRONMENT_STORAGE_KEY,
-        lineups: [
-            [1137, 1138, 1139], [1140, 1141, 1142], [1143, 1144, 1145],
-            [1146, 1147, 1148], [1149, 1150, 1151], [1152, 1153, 1154],
-            [1155, 1156, 1157], [1158, 1159, 1160], [1161, 1162, 1163],
-            [1164, 1165, 1166], [1167, 1168, 1169], [1170, 1171, 1172]
-        ]
-    },
-    { level: 5, label: '5级地', key: EARLY_GAME_ENVIRONMENT_STORAGE_KEY, lineups: earlyGameGuardLineups },
-    { level: 4, label: '4级地', key: LEVEL_FOUR_ENVIRONMENT_STORAGE_KEY, lineups: levelFourGuardLineups }
-];
-const guardLineupsByKey = Object.fromEntries(landEnvironments.map(({ key, lineups }) => [key, lineups]));
-const rosterName = (heros, separator = ' · ') => heros.map(({ id }) => HEROS[id]?.name || '未知武将').join(separator);
 const heroCardImage = id => {
     const portraitId = getHeroPortraitId(id);
     return `/stzboptm/assets/card/${portraitId}.${isPortraitCard(id) ? 'png' : 'jpg'}`;
 };
-const defaultEarlyGameEnvironment = (lineups, landLevel) => lineups.map((lineup, index) => {
-    const heros = lineup.map(slot => {
-        const { id, equipskill } = typeof slot === 'number' ? { id: slot } : slot;
-        return createLandGuardConfig(HEROS[id], equipskill);
-    });
-    return {
-        id: `land-${landLevel}-team-${index + 1}`,
-        name: rosterName(heros, '·'),
-        weight: 50,
-        build: {
-            morale: 110,
-            generalPlatformLevel: 0,
-            fourCampLevels: { swift: 0, iron: 0, strategy: 0, martial: 0 },
-            heros
-        }
-    };
-});
-const environmentReadErrors = {};
-const writeEnvironment = (key, teams) => {
-    const builtInCount = guardLineupsByKey[key]?.length;
-    localStorage.setItem(key, serializeEnvironmentTeams(teams, builtInCount));
+
+const saveOptimizedBuild = (name, build) => emit('optimized', savePreset(name, build));
+const configure = side => {
+    camp.value = side;
+    emit('update:show', true);
 };
-const loadEnvironment = (key, fallback) => {
-    let teams;
-    let builtInCount;
-    let updated = false;
-    try {
-        const stored = localStorage.getItem(key);
-        if (!stored) return fallback;
-        teams = parseEnvironmentTeams(stored, { repairZhenjiConflict: true })
-            .map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
-        if (guardLineupsByKey[key]) {
-            builtInCount = JSON.parse(stored).builtInCount ?? (key === EARLY_GAME_ENVIRONMENT_STORAGE_KEY ? 1 : 0);
-        }
-        if (key === EARLY_GAME_ENVIRONMENT_STORAGE_KEY) {
-            for (const [index, team] of fallback.entries()) {
-                const saved = teams.find(entry => entry.id === team.id);
-                if (!saved) continue;
-                if (saved.name === `五级地守军 ${index + 1}` || saved.name === rosterName(saved.build.heros)) {
-                    saved.name = rosterName(saved.build.heros, '·');
-                    updated = true;
-                }
-            }
-        }
-    } catch (error) {
-        environmentReadErrors[key] = `读取环境队伍失败：${error.message}`;
-        return fallback;
-    }
-    if (Number.isInteger(builtInCount) && builtInCount >= 0 && builtInCount < fallback.length) {
-        teams.push(...fallback.slice(builtInCount).filter(entry => !teams.some(saved => saved.id === entry.id)));
-        updated = true;
-    }
-    if (updated) {
-        try {
-            writeEnvironment(key, teams);
-        } catch (error) {
-            environmentReadErrors[key] = `保存环境队伍更新失败：${error.message}`;
-        }
-    }
-    return teams;
-};
-const environments = ref({
-    [ENVIRONMENT_STORAGE_KEY]: loadEnvironment(ENVIRONMENT_STORAGE_KEY, []),
-    ...Object.fromEntries(landEnvironments.map(({ level, key, lineups }) =>
-        [key, loadEnvironment(key, defaultEarlyGameEnvironment(lineups, level))]))
-});
-const environmentLandLevel = ref(5);
-watch(() => props.earlyGameMode, enabled => {
-    if (enabled) environmentLandLevel.value = 5;
-    pointEvaluation.value = null;
-    pointEvaluationError.value = '';
-});
-const selectedLandEnvironment = computed(() => landEnvironments.find(({ level }) => level === environmentLandLevel.value));
-const environmentKey = computed(() => props.earlyGameMode ? selectedLandEnvironment.value.key : ENVIRONMENT_STORAGE_KEY);
-const environmentTeams = computed(() => environments.value[environmentKey.value]);
-const selectedEnvironmentIds = ref(new Set());
-const toggleAllEnvironmentTeams = checked => {
-    selectedEnvironmentIds.value = new Set(checked ? environmentTeams.value.map(entry => entry.id) : []);
-};
-watch(show, () => selectedEnvironmentIds.value.clear());
-watch(environmentKey, key => {
-    selectedEnvironmentIds.value.clear();
-    environmentMessage.value = environmentReadErrors[key] ?? '';
-}, { immediate: true });
-const persistPresets = (key = presetKey.value) => {
-    try {
-        localStorage.setItem(key, serializeBuildPresets(buildPresets.value[key]));
-        return true;
-    } catch (error) {
-        if (presetKey.value === key) presetMessage.value = `保存失败：${error.message}`;
-        return false;
-    }
-};
-const saveCurrentBuild = () => {
-    const name = presetName.value.trim();
-    if (!name || name.length > 60) { presetMessage.value = '请输入 1 至 60 字的构筑名称'; return; }
-    try {
-        const build = validateBuild(team.value[camp.value]);
-        presets.value.push({ id: crypto.randomUUID(), name, build });
-        if (persistPresets()) { presetName.value = ''; presetMessage.value = `已保存「${name}」`; }
-        else presets.value.pop();
-    } catch (error) { presetMessage.value = error.message; }
-};
-const loadBuild = preset => {
-    team.value[camp.value] = validateBuild(preset.build);
-    emit('saved');
-    presetMessage.value = `已将「${preset.name}」载入${camp.value === 'blue' ? '攻方' : '守方'}，可继续编辑武将、战法和宝物`;
-};
-const updateBuild = preset => {
-    try {
-        const old = preset.build;
-        preset.build = validateBuild(team.value[camp.value]);
-        if (persistPresets()) presetMessage.value = `已更新「${preset.name}」`;
-        else preset.build = old;
-    } catch (error) { presetMessage.value = error.message; }
-};
-const renameBuild = preset => {
-    const name = preset.name.trim();
-    if (!name || name.length > 60) { presetMessage.value = '请输入 1 至 60 字的构筑名称'; return; }
-    preset.name = name;
-    if (persistPresets()) presetMessage.value = `已重命名为「${name}」`;
-};
-const removeBuild = preset => {
-    if (!window.confirm(`删除构筑「${preset.name}」？`)) return;
-    const index = presets.value.indexOf(preset);
-    presets.value.splice(index, 1);
-    if (persistPresets()) presetMessage.value = `已删除「${preset.name}」`;
-    else presets.value.splice(index, 0, preset);
-};
-function downloadJson(text, filename) {
-    const blob = new Blob([text], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-const exportBuilds = () => {
-    downloadJson(serializeBuildPresets(presets.value), '我的构筑.json');
-    presetMessage.value = `已导出 ${presets.value.length} 套构筑`;
-};
-const importBuilds = async event => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    if (file.size > 2_000_000) { presetMessage.value = 'JSON 文件不能超过 2 MB'; return; }
-    const key = presetKey.value;
-    try {
-        const imported = parseBuildPresets(await file.text());
-        const previous = buildPresets.value[key];
-        const known = new Set(previous.map(item => item.id));
-        const added = imported.map(item => {
-            const id = !item.id || known.has(item.id) ? crypto.randomUUID() : item.id;
-            known.add(id);
-            return { ...item, id };
-        });
-        buildPresets.value[key] = [...previous, ...added];
-        if (!persistPresets(key)) buildPresets.value[key] = previous;
-        else if (presetKey.value === key) presetMessage.value = `已导入 ${added.length} 套构筑`;
-    } catch (error) {
-        if (presetKey.value === key) presetMessage.value = `导入失败：${error.message}`;
-    }
-};
-const persistEnvironment = (key = environmentKey.value) => {
-    try {
-        writeEnvironment(key, environments.value[key]);
-        return true;
-    } catch (error) {
-        if (environmentKey.value === key) environmentMessage.value = `保存环境队伍失败：${error.message}`;
-        return false;
-    }
-};
-const exportEnvironmentTeams = () => {
-    try {
-        const teams = parseEnvironmentTeams(serializeEnvironmentTeams(environmentTeams.value));
-        downloadJson(serializeEnvironmentTeams(teams), '环境构筑.json');
-        environmentMessage.value = `已导出 ${teams.length} 支环境队伍`;
-    } catch (error) { environmentMessage.value = `导出失败：${error.message}`; }
-};
-const importSeasonTeams = text => {
-    const key = ENVIRONMENT_STORAGE_KEY;
-    const previous = environments.value[key];
-    const known = new Set(previous.map(team => team.id));
-    const imported = parseEnvironmentTeams(text);
-    const added = imported.filter(team => !known.has(team.id));
-    const byId = new Map(imported.map(team => [team.id, team]));
-    const next = previous.map(team => refreshSeasonPoints(team, byId.get(team.id)));
-    const updated = next.filter((team, index) => team !== previous[index]).length;
-    if (!added.length && !updated) return '队伍均已存在，无需重复导入';
-    next.push(...added);
-    writeEnvironment(key, next);
-    environments.value[key] = next;
-    const skipped = imported.length - added.length - updated;
-    environmentMessage.value = `已导入 ${added.length} 支环境队伍` +
-        (updated ? `，更新 ${updated} 支队伍的加点` : '') +
-        (skipped ? `，跳过 ${skipped} 支已有队伍` : '');
-    return environmentMessage.value;
-};
-const importEnvironmentTeams = async event => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    if (file.size > 2_000_000) { environmentMessage.value = 'JSON 文件不能超过 2 MB'; return; }
-    const key = environmentKey.value;
-    try {
-        const imported = parseEnvironmentTeams(await file.text());
-        const previous = environments.value[key];
-        const known = new Set(previous.map(item => item.id));
-        const added = imported.map(item => {
-            const id = !item.id || known.has(item.id) ? crypto.randomUUID() : item.id;
-            known.add(id);
-            return { ...item, id };
-        });
-        environments.value[key] = [...previous, ...added];
-        if (!persistEnvironment(key)) environments.value[key] = previous;
-        else if (environmentKey.value === key) environmentMessage.value = `已导入 ${added.length} 支环境队伍`;
-    } catch (error) {
-        if (environmentKey.value === key) environmentMessage.value = `导入失败：${error.message}`;
-    }
-};
-const addEnvironmentTeam = () => {
-    const name = environmentName.value.trim();
-    if (!name || name.length > 60) { environmentMessage.value = '请输入 1 至 60 字的队伍名称'; return; }
-    try {
-        const source = environmentSource.value === 'current'
-            ? team.value[camp.value]
-            : presets.value.find(item => item.id === environmentSource.value)?.build;
-        if (!source) throw new Error('所选构筑不存在');
-        const entry = { id: crypto.randomUUID(), name, weight: validateEnvironmentWeight(environmentWeight.value), build: validateBuild(source) };
-        environmentTeams.value.push(entry);
-        if (persistEnvironment()) { environmentName.value = ''; environmentMessage.value = `已添加「${name}」`; }
-        else environmentTeams.value.pop();
-    } catch (error) { environmentMessage.value = error.message; }
-};
-const loadEnvironmentTeam = entry => {
-    team.value[camp.value] = validateBuild(entry.build);
-    emit('saved');
-    environmentMessage.value = `已将「${entry.name}」载入${camp.value === 'blue' ? '攻方' : '守方'}，编辑后可覆盖保存`;
-};
-const updateEnvironmentTeam = entry => {
-    try {
-        const old = entry.build;
-        entry.build = validateBuild(team.value[camp.value]);
-        if (persistEnvironment()) environmentMessage.value = `已更新「${entry.name}」的队伍配置`;
-        else entry.build = old;
-    } catch (error) { environmentMessage.value = error.message; }
-};
-const renameEnvironmentTeam = entry => {
-    const name = entry.name.trim();
-    if (!name || name.length > 60) { environmentMessage.value = '请输入 1 至 60 字的队伍名称'; return; }
-    entry.name = name;
-    if (persistEnvironment()) environmentMessage.value = `已重命名为「${name}」`;
-};
-const setEnvironmentWeight = (entry, event) => {
-    try {
-        const weight = validateEnvironmentWeight(event.target.value);
-        const old = entry.weight;
-        entry.weight = weight;
-        if (persistEnvironment()) environmentMessage.value = `「${entry.name}」权重已设为 ${weight}`;
-        else entry.weight = old;
-    } catch (error) { environmentMessage.value = error.message; }
-    event.target.value = entry.weight;
-};
-const removeEnvironmentTeams = (ids = selectedEnvironmentIds.value) => {
-    const key = environmentKey.value;
-    const previous = environmentTeams.value;
-    const targets = previous.filter(entry => ids.has(entry.id));
-    if (!targets.length) return;
-    const description = targets.length === 1 ? `「${targets[0].name}」` : `选中的 ${targets.length} 支环境队伍`;
-    if (!window.confirm(`确定删除${description}？此操作无法撤销。`)) return;
-    environments.value[key] = previous.filter(entry => !ids.has(entry.id));
-    if (!persistEnvironment(key)) {
-        environments.value[key] = previous;
-        return;
-    }
-    for (const entry of targets) selectedEnvironmentIds.value.delete(entry.id);
-    environmentMessage.value = `已删除${description}`;
-};
-const copyEnvironmentToBuilds = entry => {
-    const build = validateBuild(entry.build);
-    presets.value.push({ id: crypto.randomUUID(), name: entry.name, build });
-    if (persistPresets()) { presetMessage.value = `已将「${entry.name}」加入我的构筑`; environmentMessage.value = presetMessage.value; }
-    else presets.value.pop();
-};
-const copyBuildToEnvironment = preset => {
-    try {
-        const name = preset.name.trim();
-        if (!name || name.length > 60) throw new Error('请先设置 1 至 60 字的构筑名称');
-        const entry = {
-            id: crypto.randomUUID(),
-            name,
-            weight: validateEnvironmentWeight(environmentWeight.value),
-            build: validateBuild(preset.build)
-        };
-        environmentTeams.value.push(entry);
-        if (persistEnvironment()) {
-            presetMessage.value = `已将「${entry.name}」加入环境队伍，权重 ${entry.weight}`;
-            environmentMessage.value = presetMessage.value;
-        } else {
-            environmentTeams.value.pop();
-            presetMessage.value = environmentMessage.value;
-        }
-    } catch (error) { presetMessage.value = `加入环境队伍失败：${error.message}`; }
-};
-const environmentSnapshot = (
-    entries = environmentTeams.value,
-    city = props.earlyGameMode && selectedLandEnvironment.value.city
-) => entries.map(entry => ({
-    id: entry.id, name: entry.name, weight: validateEnvironmentWeight(entry.weight), build: validateBuild(entry.build),
-    city: Boolean(city)
-}));
 
 const startPointEvaluation = () => {
     try {
@@ -566,7 +129,7 @@ const startOptimization = preset => {
         presetMessage.value = '';
         optimization.value = {
             name: preset.name,
-            build: validateBuild(preset.build),
+            build: validateEvaluationBuild(preset.build),
             opponents: environmentSnapshot(),
             battlesPerOpponent: evaluationBattleCount.value,
             workerCount: evaluationWorkerCount.value,
@@ -580,32 +143,6 @@ const startOptimization = preset => {
     }
 };
 
-function startSkillPairs(preset) {
-    try {
-        const build = validateBuild(preset.build);
-        const opponents = environmentSnapshot().filter(entry => !sameRosterAndSpeed(build, entry.build));
-        skillPoolContext.value = {
-            build, name: preset.name, opponents, excluded: environmentTeams.value.length - opponents.length,
-            ownCamp: camp.value, metric: normalMetric.value, battlesPerOpponent: normalBattleCount.value,
-            workerCount: evaluationWorkerCount.value
-        };
-        presetMessage.value = '';
-    } catch (error) {
-        presetMessage.value = error.message;
-    }
-}
-
-const saveOptimizedBuild = (name, build) => {
-    name = name.trim();
-    if (!name || name.length > 60) throw new Error('请输入 1 至 60 字的构筑名称');
-    presets.value.push({ id: crypto.randomUUID(), name, build: validateBuild(build) });
-    if (!persistPresets()) {
-        presets.value.pop();
-        throw new Error(presetMessage.value);
-    }
-    presetMessage.value = `已另存优化构筑「${name}」`;
-};
-
 const scoreEnvironment = (preset, evaluation = null) => {
     const battlesPerOpponent = evaluationBattleCount.value;
     if (!Number.isSafeInteger(battlesPerOpponent) || battlesPerOpponent < 1) {
@@ -617,20 +154,15 @@ const scoreEnvironment = (preset, evaluation = null) => {
         return;
     }
     try {
-        const build = validateBuild(preset.build);
+        const build = validateEvaluationBuild(preset.build);
         if (evaluation === 'treasure' && !build.heros.some(hero => Object.hasOwn(treasureSpecs, hero.treasure?.id))) {
             presetMessage.value = '这套构筑没有装备宝物，请装备后保存构筑';
             return;
         }
-        const allOpponents = environmentSnapshot();
-        const opponents = (props.earlyGameMode && evaluation) || evaluation === 'treasure' || evaluation === 'army'
-            ? allOpponents
-            : allOpponents.filter(entry => !sameRosterAndSpeed(build, entry.build));
-        const excluded = allOpponents.length - opponents.length;
-        if (!opponents.length) {
-            presetMessage.value = `没有可评分的环境队伍：${excluded} 支队伍与本构筑武将及速度相同，已自动过滤`;
-            return;
-        }
+        const entries = environmentSnapshot();
+        const opponents = evaluation ? entries : entries.filter(entry => !sameRosterAndSpeed(build, entry.build));
+        const excluded = entries.length - opponents.length;
+        if (!opponents.length) throw new Error('所有环境队伍与本构筑的武将和速度相同');
         emit('score-environment', {
             name: preset.name, build, opponents, excluded, evaluation, battlesPerOpponent, workerCount: evaluationWorkerCount.value,
             ...(props.earlyGameMode && { environmentLabel: selectedLandEnvironment.value.label, openingMode: true }),
@@ -682,20 +214,12 @@ const setFourCampLevel = (key, value) => {
     team.value[camp.value].fourCampLevels[key] = Math.max(0, Math.min(10, Math.round(Number(value) || 0)));
     emit('saved');
 };
-const testt = ref({
-    red: {
-        name: '马云潞'
-    },
-    blue: {
-        name: '木鹿大王'
-    },
-})
 const showHeroList = ref(false);
 const editingHeroPool = ref(false);
 const showLandGuards = ref(false);
 const heroConfigCamp = ref(null);
 const canBrowseLandGuards = computed(() =>
-    editingHeroPool.value || (props.earlyGameMode && heroConfigCamp.value === 'red'));
+    props.earlyGameMode && (editingHeroPool.value || heroConfigCamp.value === 'red'));
 const useEarlyGameDefaults = computed(() => props.earlyGameMode && !editingHeroPool.value);
 const defaultHeroLevel = computed(() => useEarlyGameDefaults.value ? EARLY_GAME_HERO_LEVEL : DEFAULT_HERO_LEVEL);
 const defaultHeroArms = hero => HEROS[hero.id].landGuard?.arms ??
@@ -801,6 +325,9 @@ const canSaveTreasure = computed(() => {
     const draft = treasureDraft.value;
     if (!draft?.forge || remainingTreasurePoints.value < 0) return false;
     const { first, second } = treasureSpec.value;
+    if (remainingTreasurePoints.value === 0) {
+        return [TREASURE_MAX_POINTS, TREASURE_SECOND_UNLOCK_POINTS].includes(Number(draft[first]));
+    }
     return Number(draft[second]) === TREASURE_BASE_POINTS ||
         Number(draft[first]) >= TREASURE_SECOND_UNLOCK_POINTS;
 });
@@ -822,7 +349,6 @@ const removeTreasure = () => {
     showTreasure.value = false;
     emit('saved');
 };
-console.log(team.value[camp.value][0]);
 
 const heroCampclass = ['shu', 'wei', 'wu', 'han', 'qun', 'jin'];
 const skilltypeclass = ['zh', 'zd', 'zj', 'bd'];
@@ -954,7 +480,7 @@ const editHero = (selectedCamp, index) => {
     };
     showHeroInfo.value = true;
 };
-defineExpose({ importSeasonTeams, editHero, openHeroPool, openSkillPool });
+defineExpose({ configure, editHero, openHeroPool, openSkillPool });
 
 const HeroConfig = ref({})
 const configuredHero = computed(() => HEROS[HeroConfig.value.id]);
@@ -1116,18 +642,19 @@ const resetHeroPoints = () => {
     <BuildOptimization v-if="optimization" :context="optimization" :save-build="saveOptimizedBuild" @close="optimization = null" />
     <OpeningPointEvaluation v-if="pointEvaluation" :context="pointEvaluation"
         @apply="applyPointAllocation" @close="pointEvaluation = null" />
-    <div class="team-config-warp" v-show="props.show">
+    <div class="team-config-warp" v-if="props.show" role="dialog" aria-modal="true" aria-label="阵容配置">
         <div class="box">
             <div class="header">
-                <div class="title">阵容配置</div>
-                <div class="close" @click="emit('update:show', !show)"></div>
+                <div class="title">{{ research ? '配置我的队伍' : '阵容配置' }}</div>
+                <button type="button" class="dismiss" aria-label="关闭阵容配置" @click="emit('update:show', false)">×</button>
             </div>
-            <div class="tabs">
+            <slot name="editor" />
+            <div v-if="!research" class="tabs">
                 <div :class="[{ 'click': camp == 'blue' }]" @click="camp = 'blue'">攻方</div>
                 <div></div>
                 <div :class="[{ 'click': camp == 'red' }]" @click="camp = 'red'">守方</div>
             </div>
-            <details class="my-builds">
+            <details v-if="!research" class="my-builds">
                 <summary class="my-builds-heading"><strong>我的构筑</strong><span>共 {{ presets.length }} 套 · 当前编辑：{{ camp === 'blue' ? '攻方' : '守方' }}</span></summary>
                 <div class="my-builds-actions library-create">
                     <input v-model="presetName" maxlength="60" placeholder="给当前阵容取名" aria-label="新构筑名称" @keyup.enter="saveCurrentBuild">
@@ -1140,7 +667,7 @@ const resetHeroPoints = () => {
                     </details>
                     <input ref="importInput" class="preset-file" type="file" accept=".json,application/json" aria-label="选择构筑 JSON" @change="importBuilds">
                 </div>
-                <details class="evaluation-settings">
+                <details v-if="earlyGameMode" class="evaluation-settings">
                     <summary>测评设置 <span>{{ evaluationBattleCount }} 场 / 队 · {{ metricLabels[evaluationMetric] }} · {{ evaluationWorkerCount }} Worker</span></summary>
                     <div class="my-builds-actions">
                     <label class="evaluation-count">
@@ -1170,7 +697,7 @@ const resetHeroPoints = () => {
                         <button type="button" class="row-load" @click="loadBuild(preset)">载入{{ camp === 'blue' ? '攻方' : '守方' }}</button>
                         <details class="row-actions" name="library-row-actions"><summary :aria-label="`${preset.name}的更多操作`">更多</summary>
                             <div class="row-actions-panel">
-                                <div class="row-actions-group"><strong>测评</strong>
+                                <div v-if="earlyGameMode" class="row-actions-group"><strong>测评</strong>
                                     <button v-if="earlyGameMode" type="button" @click="scoreEnvironment(preset, 'opening')">开荒测评</button>
                                     <span v-if="earlyGameMode" class="opening-land-label">当前环境：{{ selectedLandEnvironment.label }}</span>
                                     <label>类型 <select :value="presetEvaluation[preset.id] ?? ''" :aria-label="`${preset.name}测评类型`" @change="presetEvaluation[preset.id] = $event.target.value">
@@ -1182,12 +709,11 @@ const resetHeroPoints = () => {
                                     </select></label>
                                     <button type="button" @click="scoreEnvironment(preset, presetEvaluation[preset.id] || null)">开始测评</button>
                                     <button type="button" @click="startOptimization(preset)">辅助优化</button>
-                                    <button v-if="!earlyGameMode" type="button" @click="startSkillPairs(preset)">武将战法研判</button>
                                 </div>
                                 <div class="row-actions-group"><strong>管理</strong>
                                     <label>名称 <input v-model="preset.name" maxlength="60" :aria-label="`${preset.name}名称`" @change="renameBuild(preset)"></label>
                                     <button type="button" @click="updateBuild(preset)">用当前阵容覆盖</button>
-                                    <button type="button" @click="copyBuildToEnvironment(preset)">加入环境队伍</button>
+                                    <button v-if="earlyGameMode" type="button" @click="copyBuildToEnvironment(preset)">加入环境队伍</button>
                                     <button type="button" class="danger-action" @click="removeBuild(preset)">删除构筑</button>
                                 </div>
                             </div>
@@ -1196,20 +722,20 @@ const resetHeroPoints = () => {
                 </div>
                 <p v-else class="my-builds-empty">暂无构筑。先配置阵容，再保存为预设。</p>
             </details>
-            <details class="environment-teams">
+            <details v-if="earlyGameMode" class="environment-teams">
                 <summary class="my-builds-heading"><strong>环境队伍</strong><span>共 {{ environmentTeams.length }} 支 · 可设置权重 1–100</span></summary>
                 <div v-if="earlyGameMode" class="environment-land-tabs" role="group" aria-label="环境队伍地块等级">
                     <button v-for="{ level, label } in landEnvironments" :key="level" type="button"
                         :aria-pressed="environmentLandLevel === level" @click="environmentLandLevel = level">{{ label }}</button>
                 </div>
                 <div class="environment-actions library-create">
-                    <input v-model="environmentName" maxlength="60" placeholder="环境队伍名称" aria-label="新环境队伍名称" @keyup.enter="addEnvironmentTeam">
+                    <input v-model="environmentName" maxlength="60" placeholder="环境队伍名称" aria-label="新环境队伍名称" @keyup.enter="addEnvironmentTeam()">
                     <select v-model="environmentSource" aria-label="环境队伍来源">
                         <option value="current">当前{{ camp === 'blue' ? '攻方' : '守方' }}阵容</option>
                         <option v-for="preset in presets" :key="preset.id" :value="preset.id">我的构筑：{{ preset.name }}</option>
                     </select>
                     <label>权重 <input v-model.number="environmentWeight" type="number" min="1" max="100" step="1" aria-label="新环境队伍权重"></label>
-                    <button type="button" @click="addEnvironmentTeam">添加队伍</button>
+                    <button type="button" @click="addEnvironmentTeam()">添加队伍</button>
                     <details class="library-tools"><summary>数据管理</summary>
                         <div class="library-tools-panel">
                             <button type="button" @click="environmentImportInput?.click()">导入 JSON</button>
@@ -1361,7 +887,7 @@ const resetHeroPoints = () => {
                 <div class="treasure-card"><img :src="treasureImageUrl(treasureDraft.id)" :alt="`${treasureSpec.name}宝物卡`"><span v-if="treasureDraft.id === 'xushibishou'" class="treasure-art-label">徐氏匕首</span></div>
                 <div class="treasure-settings">
                     <h3>宝物效果</h3>
-                    <p>前两条共可加点 {{ TREASURE_UPGRADE_POINTS }} 次，剩余 {{ remainingTreasurePoints }} 点。第一条到 {{ TREASURE_SECOND_UNLOCK_POINTS }} 点后可加第二条。</p>
+                    <p>前两条共可加点 {{ TREASURE_UPGRADE_POINTS }} 次，剩余 {{ remainingTreasurePoints }} 点。第一条到 {{ TREASURE_SECOND_UNLOCK_POINTS }} 点后可加第二条，满点仅支持 11/1 或 6/6。</p>
                     <div class="treasure-point"><strong>{{ treasureSpec.firstName }}</strong><span>{{ treasureDraft.id === 'zhengang' ? `攻击伤害无视目标防御 ${treasureDraft.podi}%` : treasureDraft.id === 'jingni' ? `受到攻击伤害 -${treasureDraft.buyi}%` : treasureDraft.id === 'mingshangouyue' ? `防御 +${treasureDraft.wengu * 3}` : treasureDraft.id === 'qulu' ? `攻击 +${treasureDraft.xiaorui * 2}` : treasureDraft.id === 'zhengjiaoqiang' ? `追击战法伤害 +${treasureDraft.wuwei}%` : treasureDraft.id === 'kunwu' ? `防御 +${treasureDraft.wengu * 2}` : treasureDraft.id === 'minghong' || treasureDraft.id === 'bieming' ? `防御 +${treasureDraft.wengu * 3}` : treasureDraft.id === 'qi' ? `攻击 +${treasureDraft.xiaorui * 2}` : treasureDraft.id === 'bolang' ? `控制状态下受到伤害 -${treasureDraft.anzhen}%` : treasureDraft.id === 'jingyangwanren' ? `防御 +${treasureDraft.wengu * 3}` : treasureDraft.id === 'xuanyi' ? `防御属性 +${(treasureDraft.wengu * 1.5).toFixed(1)}%` : treasureDraft.id === 'renfeng' ? `受到策略伤害 -${treasureDraft.xianzhi}%` : treasureDraft.id === 'shaofu' ? `攻击 +${treasureDraft.xiaorui * 2}` : treasureDraft.id === 'yanri' ? `防御 +${(treasureDraft.wengu * 1.5).toFixed(1)}` : treasureDraft.id === 'dajiang' ? `防御属性 +${treasureDraft.wengu}%` : treasureDraft.id === 'taie' ? `攻击 +${treasureDraft.xiaorui * 2}` : treasureDraft.id === 'dalu' ? `受到普通攻击伤害 -${treasureDraft.qiangren}%` : treasureDraft.id === 'qianjun' ? `防御 +${treasureDraft.wengu * 3}` : treasureDraft.id === 'jushu' ? `追击战法伤害 +${treasureDraft.wuwei}%` : treasureDraft.id === 'tengshe' ? `速度 +${treasureDraft.lingdong}` : treasureDraft.id === 'xiuni' ? `受到主动战法伤害 -${treasureDraft.jianren}%` : treasureDraft.id === 'shenfeng' ? `追击战法伤害 +${treasureDraft.wuwei}%` : treasureDraft.id === 'canghai' ? `防御 +${(treasureDraft.wengu * 2.5).toFixed(1)}` : treasureDraft.id === 'xinghan' ? `防御属性 +${treasureDraft.wengu}%` : treasureDraft.id === 'weizhisan_gong' ? `防御 +${treasureDraft.wengu * 3}` : treasureDraft.id === 'jinjiu' ? `攻击伤害无视目标防御 ${treasureDraft.podi}%` : treasureDraft.id === 'shanjun' ? `攻击伤害无视目标防御 ${(treasureDraft.podi * 1.5).toFixed(1)}%` : treasureDraft.id === 'yuanrong' ? `普通攻击伤害 +${treasureDraft.xianzhen}%` : treasureDraft.id === 'youpiao' ? `受到策略伤害 -${treasureDraft.xianzhi}%` : ['wuhao', 'xushibishou', 'longlin'].includes(treasureDraft.id) ? `速度 +${(treasureDraft.lingdong * 1.5).toFixed(1)}` : treasureDraft.id === 'louying' ? `受到主动战法伤害 -${treasureDraft.jianren}%` : treasureDraft.id === 'tianwen' ? `受到攻击伤害 -${treasureDraft.buyi}%` : `攻击 +${(treasureDraft.xiaorui * 2.5).toFixed(1)}` }}</span><button type="button" :disabled="!canChangeTreasurePoint(treasureSpec.first, -1)" @click="changeTreasurePoint(treasureSpec.first, -1)">−</button><span>{{ treasureDraft[treasureSpec.first] }}</span><button type="button" :disabled="!canChangeTreasurePoint(treasureSpec.first, 1)" @click="changeTreasurePoint(treasureSpec.first, 1)">+</button><button class="treasure-max-button" type="button" :disabled="!canChangeTreasurePoint(treasureSpec.first, 1)" @click="maxTreasurePoint(treasureSpec.first)">点满</button></div>
                     <div class="treasure-point"><strong>{{ treasureSpec.secondName }}</strong><span>{{ treasureDraft.id === 'zhengang' ? `攻击 +${treasureDraft.xiaorui * 3}` : treasureDraft.id === 'jingni' ? `攻击伤害无视目标防御 ${(treasureDraft.podi * 1.5).toFixed(1)}%` : treasureDraft.id === 'mingshangouyue' ? `主动、追击主战法伤害 +${treasureDraft.kangli}%` : treasureDraft.id === 'qulu' ? `追击战法伤害 +${treasureDraft.wuwei}%` : treasureDraft.id === 'zhengjiaoqiang' ? `攻击 +${treasureDraft.xiaorui * 3}` : treasureDraft.id === 'kunwu' ? `主动主战法伤害 +${treasureDraft.kangli * 2}%` : treasureDraft.id === 'minghong' ? `攻击、谋略 +${(treasureDraft.yingcai * 1.5).toFixed(1)}` : treasureDraft.id === 'bieming' ? `受到所有伤害 -${treasureDraft.buyi}%` : treasureDraft.id === 'qi' ? `防御 +${treasureDraft.wengu * 3}` : treasureDraft.id === 'bolang' ? `受到主动战法伤害 -${treasureDraft.jianren * 2}%` : treasureDraft.id === 'chengying' ? `谋略 +${(treasureDraft.tianzi * 2.5).toFixed(1)}` : treasureDraft.id === 'jingyangwanren' ? `主动战法伤害 +${treasureDraft.kangli}%` : treasureDraft.id === 'xuanyi' ? `攻击属性 +${treasureDraft.xiaorui}%` : treasureDraft.id === 'renfeng' ? `速度 +${treasureDraft.lingdong * 2}` : treasureDraft.id === 'shaofu' ? `前4回合普攻伤害 +${treasureDraft.xianzhen * 2}%` : treasureDraft.id === 'yanri' ? `主动主战法伤害 +${treasureDraft.kangli}%` : treasureDraft.id === 'dajiang' ? `受到普通攻击伤害 -${treasureDraft.qiangren * 2}%` : treasureDraft.id === 'taie' ? `谋略 +${treasureDraft.mingjing * 2}；初始统率 <3 时防御 +${(treasureDraft.mingjing * 1.5).toFixed(1)}` : treasureDraft.id === 'dalu' ? `受到主动战法伤害 -${treasureDraft.jianren}%` : treasureDraft.id === 'qianjun' ? `控制状态下受到伤害 -${treasureDraft.anzhen}%` : treasureDraft.id === 'jushu' ? `速度 +${treasureDraft.lingdong}` : treasureDraft.id === 'tengshe' ? `攻击 +${treasureDraft.xiaorui * 2}` : treasureDraft.id === 'xiuni' ? `攻击 +${treasureDraft.xiaorui * 2}` : treasureDraft.id === 'shenfeng' ? `攻击、谋略 +${(treasureDraft.yingcai * 1.5).toFixed(1)}` : treasureDraft.id === 'canghai' ? `受到主动战法伤害 -${treasureDraft.jianren}%` : treasureDraft.id === 'xinghan' ? `受到所有伤害 -${treasureDraft.buyi}%` : treasureDraft.id === 'weizhisan_gong' ? `火攻、燃烧伤害 +${treasureDraft.yanshi}%` : treasureDraft.id === 'jinjiu' ? `主动战法伤害 +${treasureDraft.kangli}%` : treasureDraft.id === 'shanjun' ? `攻击属性 +${treasureDraft.xiaorui}%` : treasureDraft.id === 'tongsu' ? `主动、追击伤害 +${treasureDraft.kangli}%` : treasureDraft.id === 'yuanrong' ? `追击伤害 +${treasureDraft.wuwei * 2}%` : treasureDraft.id === 'youpiao' ? `主动策略伤害 +${treasureDraft.miaosuan}%` : treasureDraft.id === 'wuhao' ? `主动、追击主战法伤害 +${treasureDraft.kangli * 2}%` : treasureDraft.id === 'longlin' ? `追击主战法伤害 +${treasureDraft.kangli * 2}%` : treasureDraft.id === 'xushibishou' ? `攻击伤害无视目标防御 ${(treasureDraft.podi * 1.5).toFixed(1)}%` : treasureDraft.id === 'louying' ? `攻击、谋略 +${treasureDraft.yingcai}` : treasureDraft.id === 'tianwen' ? `谋略 +${(treasureDraft.tianzi * 2.5).toFixed(1)}` : `受到所有伤害 -${treasureDraft.buyi}%` }}</span><button type="button" :disabled="!canChangeTreasurePoint(treasureSpec.second, -1)" @click="changeTreasurePoint(treasureSpec.second, -1)">−</button><span>{{ treasureDraft[treasureSpec.second] }}</span><button type="button" :disabled="!canChangeTreasurePoint(treasureSpec.second, 1)" @click="changeTreasurePoint(treasureSpec.second, 1)">+</button><button class="treasure-max-button" type="button" :disabled="!canChangeTreasurePoint(treasureSpec.second, 1)" @click="maxTreasurePoint(treasureSpec.second)">点满</button></div>
                     <div class="treasure-fixed"><strong>{{ treasureSpec.fixedName }}</strong><span>{{ treasureSpec.fixedDesc }}</span></div>
@@ -1380,7 +906,7 @@ const resetHeroPoints = () => {
             </div>
         </div>
     </div>
-    <div class="herolist-warp" v-show="showHeroList">
+    <div class="herolist-warp" v-if="showHeroList">
         <div class="herolist-header">
             <div class="title">{{ editingHeroPool ? '武将池' : '武将卡' }}</div>
             <div class="close" @click="showHeroList = false"></div>

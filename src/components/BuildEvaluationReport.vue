@@ -47,7 +47,7 @@ const armyName = id => armies.get(heroes.get(Number(id)).army);
 const campIcon = id => `${import.meta.env.BASE_URL}assets/ui/camp${heroes.get(Number(id)).camp}.png`;
 const icon = (id, part) => {
     const skill = skills.get(Number(id));
-    const file = part === 'type' ? types[skill.type - 1] : skill.level === 'C' ? 'b' : skill.level.toLowerCase();
+    const file = part === 'type' ? types[skill.type - 1] : ['C', 'D'].includes(skill.level) ? 'b' : skill.level.toLowerCase();
     return `${import.meta.env.BASE_URL}assets/ui/skill_${file}.png`;
 };
 const improvement = (value, baseline) => {
@@ -82,6 +82,7 @@ const improvement = (value, baseline) => {
                     <small>{{ armyName(slot.heroId) }} · 当前武将</small>
                     <small>{{ currentHeroPoints(slot.currentAllocation) }}</small>
                 </template>
+                <span v-else-if="isTreasureEvaluation && !slot.treasure">未装备宝物</span>
                 <template v-else-if="isTreasureEvaluation">
                     <img class="evaluation-treasure" :src="treasureImageUrl(slot.treasure.id)" alt="">
                     <span>{{ treasureSpecs[slot.treasure.id].name }} · 当前宝物</span>

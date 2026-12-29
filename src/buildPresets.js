@@ -1,3 +1,4 @@
+import { treasureSpecs, TREASURE_BASE_POINTS, TREASURE_MAX_POINTS, TREASURE_SECOND_UNLOCK_POINTS } from './battle/treasures';
 import { __HEROS__, regularHeroes } from './battle/heros';
 import { __SKILLS__, hasAwakeningConflict, BIRUI_ZHIQI_ID, hasZhenjiCuifengConflict, isZhenjiCuifengSkill } from './battle/skills';
 import { effectiveArmy } from './battle/armys';
@@ -87,6 +88,25 @@ export function validateBuild(build, { repairZhenjiConflict = false } = {}) {
         if (hero.skillLevels) {
             hero.skillLevels = keepEquippedSkillLevels(hero);
             if (!Object.keys(hero.skillLevels).length) delete hero.skillLevels;
+        }
+    }
+    return copy;
+}
+
+// 旧存档仍可打开并修改。用于测评或导出前，再按定义顺序核对宝物词条。
+export function validateEvaluationBuild(build) {
+    const copy = validateBuild(build);
+    for (const { treasure } of copy.heros) {
+        if (!treasure) continue;
+        if (!Object.hasOwn(treasureSpecs, treasure.id)) throw new Error('构筑中有未识别的宝物');
+        const spec = treasureSpecs[treasure.id];
+        const first = Number(treasure[spec.first]);
+        const second = Number(treasure[spec.second]);
+        const max = TREASURE_MAX_POINTS + TREASURE_BASE_POINTS;
+        if (![first, second].every(n => Number.isInteger(n) && n >= TREASURE_BASE_POINTS) ||
+            first + second > max || (second > TREASURE_BASE_POINTS && first < TREASURE_SECOND_UNLOCK_POINTS) ||
+            (first + second === max && first !== TREASURE_MAX_POINTS && first !== TREASURE_SECOND_UNLOCK_POINTS)) {
+            throw new Error(`请调整「${spec.name}」的加点。第一词条达到 6 点才能升级第二词条，满点仅支持 11/1 或 6/6。`);
         }
     }
     return copy;

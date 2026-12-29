@@ -5,6 +5,7 @@ import { filterSkillGroups } from '../skillSearch';
 import { BATTLE_METRICS, scoreLabel } from '../battle/statistics';
 import { prepareSkillPairEvaluation, rankSkillPairs } from '../battle/buildEvaluation';
 import { runEvaluation } from '../battle/runEvaluation';
+import InterruptedResults from './InterruptedResults.vue';
 
 const props = defineProps(['context', 'groups', 'saveBuild']);
 const emit = defineEmits(['close', 'download']);
@@ -102,7 +103,7 @@ const preview = computed(() => {
             skillIds: current.value.ids, battlesPerOpponent: count.value });
     } catch (error) { return { error: error.message }; }
 });
-const ranking = computed(() => report.value ? rankSkillPairs(report.value.candidates, metric.value) : []);
+const ranking = computed(() => rankSkillPairs(report.value?.candidates ?? [], metric.value));
 watch([heroIndex, current, count], () => { report.value = null; message.value = ''; });
 let controller;
 async function run() {
@@ -112,7 +113,7 @@ async function run() {
     report.value = null;
     try {
         report.value = await runEvaluation(preview.value.createPlan(), {
-            workerCount: ctx.workerCount, signal: controller.signal,
+            workerCount: ctx.workerCount, signal: controller.signal, keepPartial: true,
             onProgress: (done, total) => { progress.value = { done, total }; }
         });
     } catch (error) { message.value = error.name === 'AbortError' ? '已取消研判' : error.message; }
@@ -217,14 +218,14 @@ onBeforeUnmount(() => controller?.abort());
                 </select>
             </label>
             <span>原搭配 · {{ pairName(ctx.build) }}</span>
-            <strong v-if="report">{{ scoreLabel(report.baseline[metric]) }}</strong>
+            <strong v-if="report?.baseline">{{ scoreLabel(report.baseline[metric]) }}</strong>
         </div>
         <p>按勾选顺序装配，每对只测一次。排除兵种不符、已被队友或自带战法占用以及互斥的组合。</p>
         <p v-if="ctx.excluded">已过滤 {{ ctx.excluded }} 支武将及速度相同的环境队伍。</p>
         <div class="line">
             <span v-if="preview.error">{{ preview.error }}</span>
             <span v-else>{{ preview.pairCount }} 个组合 · {{ ctx.opponents.length }} 支环境队伍 · 含原搭配共 {{ preview.total.toLocaleString() }} 场</span>
-            <button v-if="progress" @click="controller.abort()">取消研判</button>
+            <button v-if="progress" @click="controller.abort()">中止并查看结果</button>
             <button v-else class="primary" :disabled="!preview.pairCount" @click="run">{{ report ? '重新研判' : '开始研判' }}</button>
         </div>
         <div v-if="progress" class="line" role="status">
@@ -232,7 +233,10 @@ onBeforeUnmount(() => controller?.abort());
             {{ progress.done.toLocaleString() }} / {{ progress.total.toLocaleString() }}
         </div>
         <p v-if="message" role="status">{{ message }}</p>
-        <template v-if="report">
+        <InterruptedResults v-if="report?.interruption" label="武将战法研判" :report="report"
+            :sample-name="sample => pairName(sample.build)" />
+        <template v-if="report?.candidates?.length">
+            <p v-if="report.interruption">以下仅对已测完的 {{ report.candidates.length }} 个组合排名。</p>
             <h3>推荐搭配 · 按环境权重汇总伤亡后计算{{ BATTLE_METRICS[metric] }}，取前 10 名</h3>
             <p v-if="ranking.length < 10">有 {{ ranking.length }} 个组合可计算该指标。</p>
             <div v-if="ranking.length" class="results">

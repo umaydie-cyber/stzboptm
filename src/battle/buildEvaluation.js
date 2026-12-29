@@ -36,11 +36,17 @@ function heroAllocationVariants(config) {
 const conflictsWithPassiveReduction = (a, b) =>
     (a === 1117 && b === 1069) || (a === 1069 && b === 1117);
 
-function evaluationSlots(build, evaluation, heroPool) {
+const skillsById = new Map(__SKILLS__.map(skill => [skill.id, skill]));
+const canKeepSkills = (hero, army, innate) => hero.equipskill.every(id =>
+    !Number(id) || (Number(id) !== innate && skillSupportsArmy(skillsById.get(Number(id)), army)));
+
+function evaluationSlots(build, evaluation, heroPool, { includeEmptyTreasures, preserveSkills }) {
     if (evaluation === 'treasure') {
         const variants = treasureEvaluationVariants();
         return build.heros.flatMap(({ id: heroId, treasure }, heroIndex) => {
-            if (!Object.hasOwn(treasureSpecs, treasure?.id)) return [];
+            if (!Object.hasOwn(treasureSpecs, treasure?.id)) {
+                return includeEmptyTreasures ? [{ heroId, heroIndex, treasure: null, candidates: variants }] : [];
+            }
             const { first, second } = treasureSpecs[treasure.id];
             const candidates = variants.filter(candidate => candidate.id !== treasure.id ||
                 candidate[first] !== Number(treasure[first]) ||
@@ -59,16 +65,20 @@ function evaluationSlots(build, evaluation, heroPool) {
             const id = hero[options.typeKey] || 'basic';
             const traits = id === 'basic' ? [] : hero[options.traitsKey] || [];
             const troops = { id, traits };
-            return [{ heroId, heroIndex, army, troops, candidates: armyEvaluationVariants(army, troops, heroId, hero.level) }];
+            const candidates = armyEvaluationVariants(army, troops, heroId, hero.level)
+                .filter(choice => !preserveSkills || canKeepSkills(hero, choice.army));
+            return [{ heroId, heroIndex, army, troops, candidates }];
         });
     }
 
     const roster = new Set(build.heros.map(hero => Number(hero.id)));
     if (evaluation === 'hero') {
         const replacements = regularHeroes.filter(hero => !roster.has(hero.id) && heroPool[hero.id]?.enabled !== false)
-            .flatMap(({ id, skill }) => {
+            .flatMap(hero => {
+                const { id, skill } = hero;
                 const config = heroPool[id]?.config ?? createHeroConfig(id);
-                return heroAllocationVariants(config).map(variant => ({ id, skill, config, ...variant }));
+                const army = effectiveArmy(hero, config);
+                return heroAllocationVariants(config).map(variant => ({ id, skill, config, army, ...variant }));
             });
         return build.heros.map((hero, heroIndex) => {
             const heroId = Number(hero.id);
@@ -76,7 +86,10 @@ function evaluationSlots(build, evaluation, heroPool) {
             const ownVariants = heroAllocationVariants(hero)
                 .filter(({ extraAttrsAlloc }) => attributeKeys.some(key => extraAttrsAlloc[key] !== Number(currentAllocation[key])))
                 .map(variant => ({ id: heroId, ...variant }));
-            return { heroId, heroIndex, currentAllocation, candidates: [...replacements, ...ownVariants] };
+            const available = preserveSkills
+                ? replacements.filter(candidate => canKeepSkills(hero, candidate.army, candidate.skill))
+                : replacements;
+            return { heroId, heroIndex, currentAllocation, candidates: [...available, ...ownVariants] };
         });
     }
 
@@ -117,9 +130,32 @@ function prepareMatchups(builds, opponents, battlesPerOpponent, ownCamp, complet
     if (!Number.isSafeInteger(total)) throw new Error('模拟总场数过大，请调低评测场数');
 
     const rowsByBuild = builds.map(() => []);
+    const scoreRows = collectHeroDeaths ? weightedOpeningEvaluationScore : weightedEnvironmentScore;
+    // 已测完的构筑只保存总分。其余构筑按对手合并完整批次和各线程最后一次上报的成绩。
+    function partialSamples(snapshots) {
+        const pending = new Map();
+        rowsByBuild.forEach((rows, index) => {
+            if (rows?.length) pending.set(index, rows.map(row => ({ ...row, count: battlesPerOpponent })));
+        });
+        for (const { index, count, snapshot } of snapshots) {
+            const buildIndex = Math.floor(index / opponentCount);
+            const opponentIndex = index % opponentCount;
+            const rows = pending.get(buildIndex) ?? [];
+            rows.push({ ...snapshot, count, opponentIndex, weight: opponents[opponentIndex].weight });
+            pending.set(buildIndex, rows);
+        }
+        return [...pending].map(([index, rows]) => {
+            rows.sort((a, b) => a.opponentIndex - b.opponentIndex);
+            return {
+                index, rows, count: rows.reduce((sum, row) => sum + row.count, 0),
+                opponentCount: rows.length, metrics: scoreRows(rows)
+            };
+        });
+    }
     return {
         jobCount,
         total,
+        partialSamples,
         describeJob: index => opponents[index % opponentCount].name,
         job(index) {
             const candidate = builds[Math.floor(index / opponentCount)];
@@ -186,9 +222,12 @@ export function prepareSkillPairEvaluation({ build, heroIndex, skillIds, opponen
             const plan = prepareMatchups(builds, opponents, battlesPerOpponent, ownCamp, (index, rows) => {
                 scores[index] = weightedEnvironmentScore(rows);
             });
-            return { ...plan, report: () => ({
+            const report = () => ({
                 baseline: scores[original < 0 ? pairs.length : original],
-                candidates: pairs.map((build, index) => ({ build, metrics: scores[index] }))
+                candidates: pairs.flatMap((build, index) => scores[index] ? [{ build, metrics: scores[index] }] : [])
+            });
+            return { ...plan, report, partialReport: snapshots => ({
+                ...report(), samples: plan.partialSamples(snapshots).map(sample => ({ ...sample, build: builds[sample.index] }))
             }) };
         }
     };
@@ -206,7 +245,13 @@ export function prepareEnvironmentComparison(builds, opponents, ownCamp, opening
     const plan = prepareMatchups(builds, opponents, ENVIRONMENT_BATTLES, openingMode ? 'blue' : ownCamp, (index, rows) => {
         scores[index] = scoreRows(rows);
     }, openingMode);
-    return { ...plan, report: () => scores };
+    return { ...plan, report: () => scores, partialReport(snapshots) {
+        const samples = plan.partialSamples(snapshots);
+        scores.forEach((metrics, index) => samples.push({
+            index, metrics, count: opponents.length * ENVIRONMENT_BATTLES, opponentCount: opponents.length, complete: true
+        }));
+        return { samples: samples.sort((a, b) => a.index - b.index) };
+    } };
 }
 
 function prepareOpeningEvaluation(build, opponents, battlesPerOpponent) {
@@ -319,7 +364,7 @@ export function prepareOpeningPointEvaluation({
 
 export function prepareBuildEvaluation({
     name, build, opponents, excluded, evaluation, battlesPerOpponent,
-    heroPool = {}, openingMode = false,
+    heroPool = {}, openingMode = false, includeEmptyTreasures = false, preserveSkills = false, referenceMetrics,
     metric = openingMode ? DEFAULT_OPENING_METRIC : DEFAULT_EVALUATION_METRIC, ownCamp = 'blue'
 }) {
     if (!Number.isSafeInteger(battlesPerOpponent) || battlesPerOpponent < 1) {
@@ -328,20 +373,24 @@ export function prepareBuildEvaluation({
     if (!evaluation) {
         const camp = openingMode ? 'blue' : ownCamp;
         let report;
-        const plan = prepareMatchups([build], opponents, battlesPerOpponent, camp, (_index, results) => {
+        function summarize(results) {
             const rows = results.map(({ opponentIndex, ...row }) => {
                 const { id, name } = opponents[opponentIndex];
                 return { id, name, ...row };
             });
-            report = { name, excluded, ownCamp: camp, battlesPerOpponent, rows, overall: weightedEnvironmentScore(rows) };
+            return { name, excluded, ownCamp: camp, battlesPerOpponent, rows, overall: weightedEnvironmentScore(rows) };
+        }
+        const plan = prepareMatchups([build], opponents, battlesPerOpponent, camp, (_index, results) => {
+            report = summarize(results);
         });
-        return { ...plan, report: () => report };
+        return { ...plan, report: () => report, partialReport: snapshots =>
+            report ?? summarize(plan.partialSamples(snapshots)[0].rows) };
     }
     if (evaluation === 'opening') return prepareOpeningEvaluation(build, opponents, battlesPerOpponent);
     if (!Object.hasOwn(evaluationMetrics(openingMode), metric)) throw new Error('评测指标无效');
     if (!opponents.length) throw new Error('请先添加至少一支环境队伍');
 
-    const slots = evaluationSlots(build, evaluation, heroPool);
+    const slots = evaluationSlots(build, evaluation, heroPool, { includeEmptyTreasures, preserveSkills });
     const isHeroEvaluation = evaluation === 'hero';
     const isTreasureEvaluation = evaluation === 'treasure';
     const isArmyEvaluation = evaluation === 'army';
@@ -398,18 +447,25 @@ export function prepareBuildEvaluation({
 
     const scores = new Array(builds.length);
     const scoreRows = openingMode ? weightedOpeningEvaluationScore : weightedEnvironmentScore;
-    const plan = prepareMatchups(builds, opponents, battlesPerOpponent, openingMode ? 'blue' : ownCamp, (index, rows) => {
-        scores[index] = scoreRows(rows);
+    // 研发同一次测评中各方案共享原队实测值。保留 builds 的下标供另存时取回实际测过的阵容。
+    const offset = referenceMetrics && !openingMode && variantCount ? 1 : 0;
+    if (offset) scores[0] = referenceMetrics;
+    const plan = prepareMatchups(builds.slice(offset), opponents, battlesPerOpponent, openingMode ? 'blue' : ownCamp, (index, rows) => {
+        scores[index + offset] = scoreRows(rows);
     }, openingMode);
     const direction = lowerMetricIsBetter(metric) ? -1 : 1;
 
     function report() {
         const baselineMetrics = scores[0];
-        const baseline = baselineMetrics[metric];
+        const baseline = baselineMetrics?.[metric] ?? null;
+        let completed = 0;
         const results = reportSlots.map(({ variants, ...slot }) => {
             const replacements = [];
+            let measured = 0;
             for (const candidate of variants) {
                 const metrics = scores[candidate.buildIndex];
+                if (!metrics) continue;
+                measured++;
                 const score = metrics[metric];
                 if (baseline !== null && score !== null && direction * score > direction * baseline) {
                     replacements.push({ ...candidate, score, metrics });
@@ -418,13 +474,39 @@ export function prepareBuildEvaluation({
             replacements.sort((a, b) => a.score === b.score
                 ? (isTreasureEvaluation || isArmyEvaluation ? 0 : a.id - b.id)
                 : direction * (b.score - a.score));
-            return { ...slot, replacements };
+            completed += measured;
+            return { ...slot, candidateCount: measured, replacements };
         });
         return {
             name, excluded, baseline, baselineMetrics, results, evaluation, battlesPerOpponent, metric, opponentCount, openingMode,
-            candidateCount: variantCount
+            candidateCount: completed
         };
     }
 
-    return { ...plan, report, getBuild: index => builds[index] };
+    function partialReport(snapshots) {
+        const result = report();
+        const samples = plan.partialSamples(snapshots).map(sample => ({ ...sample, index: sample.index + offset }));
+        const fullSample = index => ({
+            index, metrics: scores[index], complete: true, opponentCount, count: opponentCount * battlesPerOpponent
+        });
+        if (scores[0] && !offset) samples.unshift(fullSample(0));
+        // 原队没有测完或暂无提升时，也展示已完整测过的最高分，避免误报“没有结果”。
+        if (!result.results.some(slot => slot.replacements.length)) {
+            let best;
+            scores.forEach((metrics, index) => {
+                if (index && metrics[metric] != null && (!best || direction * metrics[metric] > direction * scores[best][metric]))
+                    best = index;
+            });
+            if (best) samples.push(fullSample(best));
+        }
+        const byIndex = new Map(samples.map(sample => [sample.index, sample]));
+        for (const slot of reportSlots) {
+            for (const option of slot.variants) {
+                const sample = byIndex.get(option.buildIndex);
+                if (sample) Object.assign(sample, { slot, option, build: builds[option.buildIndex] });
+            }
+        }
+        return { ...result, samples, plannedCandidateCount: variantCount };
+    }
+    return { ...plan, report, partialReport, getBuild: index => builds[index] };
 }

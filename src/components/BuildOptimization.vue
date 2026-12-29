@@ -1,13 +1,10 @@
 <script setup>
+import { heroName, describeChange } from '../research/recommendations';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { prepareBuildEvaluation, prepareEnvironmentComparison, ENVIRONMENT_BATTLES, REPLACEMENT_EVALUATION_LABELS } from '../battle/buildEvaluation';
 import { runEvaluation } from '../battle/runEvaluation';
-import { ARMY_OPTIONS } from '../battle/armyEvaluation';
-import { __HEROS__ } from '../battle/heros';
-import { __SKILLS__ } from '../battle/skills';
+import InterruptedResults from './InterruptedResults.vue';
 import { evaluationMetrics, evaluationScoreLabel, evaluationDeltaLabel, formatOutcomeRates, lowerMetricIsBetter } from '../battle/statistics';
-import { treasureSpecs } from '../battle/treasures';
-import { HERO_ATTRIBUTES } from '../heroPool';
 
 const props = defineProps({ context: Object, saveBuild: Function });
 const emit = defineEmits(['close']);
@@ -26,18 +23,17 @@ const kept = ref(0);
 const error = ref('');
 const notice = ref('');
 const progress = ref(null);
+const stoppedEvaluation = shallowRef(null);
+const stoppedComparison = shallowRef(null);
 const saveName = ref(`${context.name.slice(0, 56)}（优化）`);
 let controller;
 
 onMounted(() => dialog.value.showModal());
 onBeforeUnmount(() => {
-    controller?.abort();
+    controller?.abort('discard');
     dialog.value?.close();
 });
 
-const positions = ['大营', '中军', '前锋'];
-const heroName = id => __HEROS__.find(hero => hero.id === Number(id))?.name || '未知武将';
-const skillName = id => __SKILLS__.find(skill => skill.id === Number(id))?.name || '未携带';
 const roster = computed(() => current.value.heros.map(hero => heroName(hero.id)).join(' · '));
 const scores = computed(() => {
     const comparison = proposal.value?.score;
@@ -56,43 +52,6 @@ const progressMessage = computed(() => {
     return `${label} · ${completed} / ${total} 场`;
 });
 
-function heroPoints(points) {
-    return Object.entries(HERO_ATTRIBUTES)
-        .filter(([key]) => Number(points[key]) > 0)
-        .map(([key, label]) => `${label} ${points[key]}`).join(' · ') || '未加点';
-}
-
-function treasureLabel(treasure) {
-    const spec = treasureSpecs[treasure.id];
-    const forge = spec.forgeOptions.find(item => item.id === treasure.forge);
-    const forging = forge ? `${forge.name} ${treasure.forgeValue}${forge.unit || '%'}` : '未锻造';
-    return `${spec.name} · ${spec.firstName} ${treasure[spec.first]} / ${spec.secondName} ${treasure[spec.second]} · ${forging}`;
-}
-
-function troopLabel(army, { id, traits }) {
-    const options = ARMY_OPTIONS[army];
-    const type = options.types.find(item => item.id === id);
-    return [type.name, ...traits.map(key => options.traits.find(item => item.id === key).name)].join(' · ');
-}
-
-function describeChange(slot, option, build) {
-    const position = `${positions[slot.heroIndex]} · ${heroName(slot.heroId)}`;
-    switch (evaluation.value) {
-        case 'hero':
-            return {
-                position,
-                before: `${heroName(slot.heroId)} · ${heroPoints(slot.currentAllocation)}`,
-                after: `${heroName(option.id)} · ${heroPoints(build.heros[slot.heroIndex].extraAttrsAlloc)}`
-            };
-        case 'treasure':
-            return { position, before: treasureLabel(slot.treasure), after: treasureLabel(option.treasure) };
-        case 'army':
-            return { position, before: troopLabel(slot.army, slot.troops), after: troopLabel(option.troops.army, option.troops) };
-        default:
-            return { position: `${position} · 战法 ${slot.slotIndex + 1}`, before: skillName(slot.skillId), after: skillName(option.id) };
-    }
-}
-
 async function run(label, prepare, receive) {
     if (controller) return;
     const request = new AbortController();
@@ -102,11 +61,11 @@ async function run(label, prepare, receive) {
     try {
         const plan = prepare();
         const result = await runEvaluation(plan, {
-            workerCount: context.workerCount,
+            workerCount: context.workerCount, keepPartial: true,
             signal: request.signal,
             onProgress(completed, total) { progress.value = { label, completed, total }; }
         });
-        if (!request.signal.aborted) receive(result, plan);
+        if (request.signal.reason !== 'discard') receive(result, plan);
     } catch (failure) {
         if (!request.signal.aborted) error.value = failure.message;
     } finally {
@@ -116,16 +75,27 @@ async function run(label, prepare, receive) {
 }
 
 function evaluate() {
+    stoppedEvaluation.value = null;
+    stoppedComparison.value = null;
     const direction = lowerMetricIsBetter(metric.value) ? -1 : 1;
     run(REPLACEMENT_EVALUATION_LABELS[evaluation.value], () => prepareBuildEvaluation({
         ...context, build: current.value, evaluation: evaluation.value, metric: metric.value, excluded: 0
     }), (report, plan) => {
+        if (report.interruption) {
+            stoppedEvaluation.value = report;
+            if (!report.interruption.completed) return;
+            stage.value = 'suggest';
+            if (!report.baselineMetrics || !report.candidateCount) {
+                notice.value = '还没有测完可比较的原队和候选方案。';
+                return;
+            }
+        }
         const best = report.results.flatMap(slot => slot.replacements.map(option => ({ slot, option })))
             .sort((a, b) => a.option.score === b.option.score ? 0 : direction * (b.option.score - a.option.score)).slice(0, 3);
         if (!best.length) {
             notice.value = report.baseline === null
                 ? '当前构筑的所选指标无法计算，请换一种测评指标后重新开始。'
-                : '本轮未找到评分更高的方案，可以换一种测评。';
+                : '已测完的方案中未找到更高分，可以换一种测评。';
             return;
         }
         suggestions.value = best.map(({ slot, option }) => {
@@ -133,17 +103,25 @@ function evaluate() {
             const changes = Object.entries(metricLabels).map(([key, label]) => ({
                 key, label, value: option.metrics[key], baseline: report.baselineMetrics[key]
             }));
-            return { key: option.buildIndex, build, changes, outcomeRates: option.metrics.outcomeRates, ...describeChange(slot, option, build) };
+            return { key: option.buildIndex, build, changes, outcomeRates: option.metrics.outcomeRates, ...describeChange(evaluation.value, slot, option, build) };
         });
         stage.value = 'suggest';
     });
 }
 
 function compare(suggestion) {
+    stoppedComparison.value = null;
     const needsInitial = !initialScore.value;
     const builds = needsInitial ? [context.build, suggestion.build] : [suggestion.build];
     run(context.openingMode ? '开荒表现对比' : '环境强度对比',
         () => prepareEnvironmentComparison(builds, context.opponents, context.ownCamp, context.openingMode), results => {
+        if (results.interruption) {
+            stoppedComparison.value = {
+                ...results, title: suggestion.position + ' → ' + suggestion.after,
+                samples: results.samples?.map(sample => ({ ...sample, name: needsInitial && !sample.index ? '初始阵容' : '本轮方案' }))
+            };
+            return;
+        }
         if (needsInitial) initialScore.value = results[0];
         proposal.value = { suggestion, score: results.at(-1) };
         stage.value = 'compare';
@@ -158,6 +136,8 @@ function keep() {
 }
 
 function choose() {
+    stoppedEvaluation.value = null;
+    stoppedComparison.value = null;
     proposal.value = null;
     suggestions.value = [];
     error.value = '';
@@ -215,12 +195,17 @@ function changeClass(key, value, baseline) {
         <div class="optimization-body" :aria-busy="!!progress">
             <p class="roster">{{ roster }}</p>
             <p v-if="error" class="error" role="alert">{{ error }}</p>
+            <InterruptedResults v-if="!progress && stage === 'suggest' && stoppedComparison"
+                :report="stoppedComparison" :opening="context.openingMode" :label="'方案对比 · ' + stoppedComparison.title"
+                :sample-name="sample => sample.name" />
+            <InterruptedResults v-if="!progress && ['choose', 'suggest'].includes(stage) && stoppedEvaluation"
+                :report="stoppedEvaluation" :opening="context.openingMode" :label="REPLACEMENT_EVALUATION_LABELS[evaluation]" />
             <p v-if="notice" role="status">{{ notice }}</p>
 
             <div v-if="progress" class="progress-panel" role="status">
                 <label for="optimization-progress">{{ progressMessage }}</label>
                 <progress id="optimization-progress" :value="progress.completed" :max="progress.total"></progress>
-                <button type="button" @click="controller.abort()">取消本次模拟</button>
+                <button type="button" @click="controller.abort()">中止并查看结果</button>
             </div>
 
             <template v-else-if="stage === 'choose'">
@@ -242,8 +227,8 @@ function changeClass(key, value, baseline) {
             </template>
 
             <template v-else-if="stage === 'suggest'">
-                <h3>第 {{ round }} 轮 · {{ REPLACEMENT_EVALUATION_LABELS[evaluation] }}建议</h3>
-                <p class="muted">按{{ metricLabels[metric] }}排序，变化均相对于本轮原阵容。</p>
+                <h3 v-if="suggestions.length">第 {{ round }} 轮 · {{ REPLACEMENT_EVALUATION_LABELS[evaluation] }}建议</h3>
+                <p v-if="suggestions.length" class="muted">按{{ metricLabels[metric] }}排序，变化均相对于本轮原阵容。</p>
                 <ul class="suggestions">
                     <li v-for="suggestion in suggestions" :key="suggestion.key">
                         <div>
