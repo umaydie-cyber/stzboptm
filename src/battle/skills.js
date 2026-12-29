@@ -1,3 +1,4 @@
+import { random, debug } from './runtime';
 /**
  * 技能配置
  * 
@@ -8720,13 +8721,13 @@ export const __SKILLS__ = [
                 let add = true;
                 team[0].Storage[this.id].hero.forEach(e => {
                     if (e == target) {
-                        console.log('debug', "已有目标", target, `第${self.Manger.Round}回合`);
+                        debug?.('debug', "已有目标", target, `第${self.Manger.Round}回合`);
                         add = false;
                         return
                     }
                 });
                 if (add) {
-                    console.log('debug', "添加目标", target, `第${self.Manger.Round}回合`);
+                    debug?.('debug', "添加目标", target, `第${self.Manger.Round}回合`);
                     team[0].Storage[this.id].hero.push(target)
                 }
             }, this, self);
@@ -8741,8 +8742,8 @@ export const __SKILLS__ = [
                 for (let index = 0; index < 3; index++) {
                     if (getRandomBool(self.getRealSkillRate(50))) {
                         if (team[0].Storage[this.id].hero.length > 0) {
-                            let atkTarget = team[0].Storage[this.id].hero[Math.floor(Math.random() * team[0].Storage[this.id].hero.length)];
-                            console.log('debug', team[0].Storage[this.id].hero, `第${self.Manger.Round}回合`);
+                            let atkTarget = team[0].Storage[this.id].hero[Math.floor(random() * team[0].Storage[this.id].hero.length)];
+                            debug?.('debug', team[0].Storage[this.id].hero, `第${self.Manger.Round}回合`);
                             self.Manger.Record.pushActionRecord(self, self, '执行来自', `的【${this.name}】效果`);
                             self.Manger.Record.pushRecord(self, `【${this.name}】当前伤害率${damageRate}%`)
                             atkTarget.beHurt(self, {

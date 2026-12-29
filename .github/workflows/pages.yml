@@ -1,25 +1,58 @@
-name: Deploy to GitHub Pages
-
+name: Review and publish Pages
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        options: [review, publish]
+        required: true
+      mode:
+        type: choice
+        options: [book, classic, rollback]
+        required: true
+      revision:
+        description: "Exact reviewed main commit (40 hex)"
+        type: string
+        required: true
+      source:
+        description: "Reviewed source lock SHA-256"
+        type: string
+        required: true
+      manifest:
+        description: "Required publish digest from independent review"
+        type: string
+        required: false
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+
+concurrency:
+  group: pages-reviewed
+  cancel-in-progress: false
 
 jobs:
-  build:
+  verify:
+    if: github.ref == 'refs/heads/main' && inputs.revision == github.sha
     runs-on: ubuntu-latest
+    env:
+      APPROVED_SOURCE: ${{ inputs.source }}
+      MODE: ${{ inputs.mode }}
+      EXPECTED: ${{ inputs.manifest }}
+      OPERATION: ${{ inputs.operation }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
+          node-version: 24.12.0
+      - run: |
+          [[ "$APPROVED_SOURCE" =~ ^[0-9a-f]{64}$ ]]
+          echo "$APPROVED_SOURCE  pages/source-lock.json" | sha256sum -c -
+          node pages/check-source.mjs --git
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --prefix pages --ignore-scripts --no-audit --no-fund
+          node pages/smoke.mjs
       - run: node verify-build-presets.mjs
       - run: node verify-bow-types.mjs
       - run: node verify-infantry-types.mjs
@@ -54,13 +87,52 @@ jobs:
       - run: node verify-sima-family-title.mjs
       - run: node verify-tianzizhaoling.mjs
       - run: node verify-yujin.mjs
-      - run: npm run build
+      - name: Restore exact known baseline source
+        if: inputs.mode == 'rollback'
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 4814ac4089d635dc884814fa74a7fb686755cfcd
+          path: previous-source
+      - name: Isolated production and offline builds
+        run: |
+          if [[ "$MODE" = rollback ]]; then
+            (cd previous-source && npm ci --ignore-scripts --no-audit --no-fund && npm run build)
+            node pages/rollback.mjs previous-source/dist dist
+          else
+            NODE_ENV=production node pages/build.mjs "$MODE" dist
+            node verify-pages.mjs dist --strict
+            node pages/negative.mjs dist
+          fi
+          npm run build:offline -- --outDir offline-audit
+          cat dist-diff.json >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$OPERATION" = publish ]]; then
+            [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+            if [[ "$MODE" = rollback ]]; then
+              APPROVED_MANIFEST="$EXPECTED" node pages/rollback.mjs dist
+            else
+              APPROVED_MANIFEST="$EXPECTED" node verify-pages.mjs dist --strict
+            fi
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-site
+          path: |
+            dist
+            dist-diff.json
+          retention-days: 14
       - uses: actions/upload-pages-artifact@v4
+        if: inputs.operation == 'publish'
         with:
           path: dist
 
   deploy:
-    needs: build
+    if: inputs.operation == 'publish' && github.ref == 'refs/heads/main' && inputs.revision == github.sha
+    needs: verify
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -69,5 +141,5 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
         with:
-          timeout: 1200000
+          timeout: 600000
 

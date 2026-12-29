@@ -1,3 +1,4 @@
+import { random, debug } from './runtime';
 /**
  * 战斗时的武将对象
  */
@@ -14,6 +15,10 @@ import { getEquippedSkillLevel, skillForBattle, supportsEquippedSkillLevel } fro
 import { keepTwoDecimal, makeSkillTag, roundEightNine } from "../uilts"
 import { clacAttackDamage, getRandomBool, clacInteDamage, clacInte2Damage, getDamageAddition, calcRecover, clacSkillAdditionRate, LARGE_DAMAGE_REDUCTION } from "./battleCalcFunc"
 
+// Static definitions only. Lazy initialization handles the skills / hero import cycle.
+let heroIndex, skillIndex;
+const indexById = items => Object.fromEntries(items.map(item => [item.id, item]));
+
 const LOUYING_CHUANYING = { id: 'louying-chuanying', name: '镂影·穿影', type: 4 };
 const CONTROL_NAMES = { confusion: '混乱', rage: '暴走', attackLimit: '怯战', activeLimit: '犹豫' };
 const INSIGHT_CONTROL_STATES = ['confusion', 'activeLimit', 'attackLimit', 'rage', 'taunt'];
@@ -22,7 +27,7 @@ export function pickRandomTargets(candidates, count) {
         const available = candidates.slice();
         const selected = [];
         while (selected.length < count) {
-            const index = Math.floor(Math.random() * available.length);
+            const index = Math.floor(random() * available.length);
             selected.push(available.splice(index, 1)[0]);
         }
         return selected;
@@ -394,12 +399,7 @@ export class BattleHero {
     initAttrs(config) {
         let id = config.id;
         let level = config.level;
-        let HEROS = {};
-        __HEROS__.forEach(e => {
-            HEROS[e.id] = e;
-        });
-
-        let hero = HEROS[id];
+        const hero = (heroIndex ??= indexById(__HEROS__))[id];
         if (hero.landGuard?.troops) config = { ...config, ...hero.landGuard.troops };
 
         // 战斗中的属性
@@ -627,20 +627,7 @@ export class BattleHero {
     }
 
     initSkills(config) {
-        /* this.Skills = {};
-        this.SkillsOrder = [];
-        this.Skills[this.Skill] = SKILLS[this.Skill];
-        this.SkillsOrder.push(this.Skill);
-        if(config.equipskill != undefined && config.equipskill.length != 0){
-            config.equipskill.forEach(e => {
-                this.Skills[e] = SKILLS[e]; 
-                this.SkillsOrder.push(e);
-            })
-        } */
-        let SKILLS = {};
-        __SKILLS__.forEach(e => {
-            SKILLS[e.id] = e;
-        });
+        const SKILLS = skillIndex ??= indexById(__SKILLS__);
         this.Skills = {};
         this.SkillsOrder = [];
         const mainSkill = SKILLS[this.Skill];
@@ -674,7 +661,8 @@ export class BattleHero {
                     skill.callskill(this);
                 }
             } catch (error) {
-                console.log(this);
+                if (this.Manger.StrictErrors) throw error;
+                debug?.(this);
             }
         });
     }
@@ -805,7 +793,7 @@ export class BattleHero {
                 if (!e) return;
                 let skill = this.Skills[e];
                 if (skill.type == 2) {
-                    console.log(this.RATE_VAL);
+                    debug?.(this.RATE_VAL);
                     const lingwuBonus = this.Storage.lingwukongxuanRateRound === this.Manger.Round &&
                         /伤害率|造成.*伤害|发动.*攻击/.test(skill.desc || '') ? 10 : 0;
                     const tianfengBonus = this.getTianfengBonus(skill) ? 10 : 0;
@@ -817,7 +805,7 @@ export class BattleHero {
                     currentRate += this.getTreasureMainRateBonus(skill);
                     if (skill.id === this.Skill) currentRate += this.Storage.xingbingZhiji?.rateBonus ?? 0;
                     currentRate += this.getNanzhiRuyin(skill)?.bonus ?? 0;
-                    console.log(this.canAddReadySkill(skill));
+                    debug?.(this.canAddReadySkill(skill));
                     if (this.canAddReadySkill(skill)) {
                         this.callHook("尝试发动战法前", skill);
                         if (this.Manger.Over || this.Arms <= 0) return;
@@ -931,7 +919,7 @@ export class BattleHero {
                             const eligible = enemies.filter(hero => hero !== target && hero.Arms > 0 &&
                                 Math.abs(this.Index - hero.Index) <= this.Limit);
                             if (eligible.length) {
-                                const extra = eligible[Math.floor(Math.random() * eligible.length)];
+                                const extra = eligible[Math.floor(random() * eligible.length)];
                                 this.Manger.Record.pushRecord(this, `的【元戎·迸发】使【${skill.name}】额外选取${extra.Name}`, 1);
                                 skill.callskill(this, extra);
                             }
@@ -983,7 +971,7 @@ export class BattleHero {
         } else if (canAtk.length == 1) {// 如果只有一个目标直接返回
             return canAtk[0];
         } else {// 如果大于一个目标 进行随机选择
-            let randtarget = canAtk[Math.floor(Math.random() * canAtk.length)];
+            let randtarget = canAtk[Math.floor(random() * canAtk.length)];
             return randtarget;
         }
     }
@@ -1340,7 +1328,7 @@ export class BattleHero {
                 this.Manger.Record.pushRecord(this, '的【镂影·穿影】因3距离内没有敌军而未触发', 1);
                 break;
             }
-            const target = eligible[Math.floor(Math.random() * eligible.length)];
+            const target = eligible[Math.floor(random() * eligible.length)];
             this.Manger.Record.pushActionRecord(this, target, '的【镂影·穿影】对', '发动攻击（伤害率20%）', 1);
             target.beHurt(this, { type: 1, rate: 20 }, LOUYING_CHUANYING);
         }
@@ -1969,7 +1957,9 @@ export class BattleHero {
         if (this.Storage.tianzizhaolingDamageTaken) {
             damage = Math.round(damage * (1 + this.Storage.tianzizhaolingDamageTaken / 100));
         }
-        damage = this.absorbYuxiDamage(damage);
+        // A negative damage modifier must never mint troops or consume negative
+        // wounded soldiers. Healing is handled separately by the recovery path.
+        damage = this.absorbYuxiDamage(Math.max(0, damage));
         // 同心分担以本次结算后的实际伤害为基数，不再经过各分担者的增减伤计算。
         const sharedAllies = !commandSnapshot && this.Storage.maliangSharedRound === this.Manger.Round
             ? (this.BattleCamp === 'blue' ? this.Manger.BlueTeam.hero : this.Manger.RedTeam.hero)
@@ -2123,10 +2113,10 @@ export class BattleHero {
 
         // 受到伤害后 获得此次伤害95%的伤兵
         this.HurtArms += Math.floor(realDamage * 0.95);
-        console.log(this.Name, this.Manger.Round, `受伤获得伤兵${Math.floor(realDamage * 0.95)}`, this.HurtArms);
+        debug?.(this.Name, this.Manger.Round, `受伤获得伤兵${Math.floor(realDamage * 0.95)}`, this.HurtArms);
         // 如果因此次伤害阵亡 伤兵数量减少到60%
         if (this.Arms == 0) {
-            console.log(this.Name, this.Manger.Round, ` 因阵亡伤兵减少到60%`, Math.floor(this.HurtArms * 0.6));
+            debug?.(this.Name, this.Manger.Round, ` 因阵亡伤兵减少到60%`, Math.floor(this.HurtArms * 0.6));
             this.HurtArms = Math.floor(this.HurtArms * 0.6);
         }
 
@@ -2172,6 +2162,8 @@ export class BattleHero {
     //受到恢复
     revocer(recoverNum, source, name, sourceSkill = null) {
         if (this.CommandImmune && this.blocksCommandEffect(__SKILLS__.find(skill => skill.name === name && skill.type === 1))) return 0;
+        // 直接传入的恢复量也只能把伤兵转为兵力。零恢复沿用原有战报和触发判断。
+        recoverNum = Math.max(0, recoverNum);
         if (source?.Storage.cijianRepeat?.skill?.name === name || source?.Storage.weiyuRepeat?.skill?.name === name) recoverNum = Math.floor(recoverNum * 0.5);
         if (this.Arms == 0) return 0;
         if (this.Storage.yizhiCounter || this.Storage.dilinHuiguangNoRecovery ||
@@ -2695,7 +2687,7 @@ export class BattleHero {
 
             for (const key2 in element) {
                 const hook = element[key2];
-                console.log(hook);
+                debug?.(hook);
                 //如果类型是需要清除的类型且是负面效果
                 if (claerType.includes(hook.skill.type) && hook.type == "debuff" && hook.canClear == true) {
                     clear = true;
@@ -2882,7 +2874,7 @@ export class BattleHero {
             }
         }
         if (!candidates.length) return false;
-        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        const chosen = candidates[Math.floor(random() * candidates.length)];
         chosen.remove();
         this.Manger.Record.pushRecord(source, `的【千钧·破障】移除了${this.Name}的【${chosen.label}】增益`, 1);
         return true;

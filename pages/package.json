@@ -1,0 +1,8 @@
+{
+  "name": "stzb-static-five",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@noble/hashes": "2.5.1"
+  }
+}

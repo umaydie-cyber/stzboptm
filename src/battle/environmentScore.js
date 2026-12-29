@@ -84,6 +84,13 @@ function openingEffectiveKills(enemy, city) {
     }, 0);
 }
 
+const campFell = team => team.hero.some(hero => hero.Posname === '大营' && hero.Arms <= 0);
+
+export function battleOutcome(own, enemy) {
+    const fell = campFell(own);
+    return fell === campFell(enemy) ? 'draw' : fell ? 'loss' : 'win';
+}
+
 export function simulateMatchupBatch(config, totals, count, ownCamp = 'blue', city = false, onBattleComplete) {
     const outcomes = totals.outcomes ??= { win: 0, draw: 0, loss: 0 };
     const originalLog = console.log;
@@ -98,9 +105,8 @@ export function simulateMatchupBatch(config, totals, count, ownCamp = 'blue', ci
             totals.ownDead += own.total - own.arms - own.hurtArms;
             totals.enemyWounded += enemy.hurtArms;
             totals.enemyDead += enemy.total - enemy.arms - enemy.hurtArms;
-            const ownCampFell = own.hero.some(hero => hero.Posname === '大营' && hero.Arms <= 0);
-            const enemyCampFell = enemy.hero.some(hero => hero.Posname === '大营' && hero.Arms <= 0);
-            outcomes[ownCampFell === enemyCampFell ? 'draw' : ownCampFell ? 'loss' : 'win']++;
+            const outcome = battleOutcome(own, enemy);
+            outcomes[outcome]++;
             if (totals.heroDeaths) {
                 totals.effectiveKills += openingEffectiveKills(enemy, city);
                 let anyHeroDied = false;
@@ -109,7 +115,7 @@ export function simulateMatchupBatch(config, totals, count, ownCamp = 'blue', ci
                     totals.heroDeaths[index]++;
                     anyHeroDied = true;
                 });
-                if (ownCampFell) totals.defeats++;
+                if (campFell(own)) totals.defeats++;
                 if (anyHeroDied) totals.battlesWithHeroDeaths++;
             }
             onBattleComplete?.(i + 1);

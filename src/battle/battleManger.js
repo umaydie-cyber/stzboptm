@@ -1,3 +1,4 @@
+import { random, debug } from './runtime';
 /**
  * 战斗管理器
  */
@@ -7,6 +8,13 @@ import { Record } from './record';
 import { WHITE_CLOAK_INFANTRY } from './infantryTypes';
 import { bannerCavalryTitle, hasBannerCavalryTitle, hasSimaFamilyTitle, simaFamilyTitle, hasPeachGardenTitle, peachGardenTitle } from './teamTitles';
 import { keepTwoDecimal } from "../uilts";
+
+const noop = () => {};
+const silentRecord = Object.freeze({
+    Records: Object.freeze([]),
+    pushActionRecord: noop, pushRecord: noop, pushSysRecord: noop,
+    pushRoundRecord: noop, pushHeroRoundStart: noop
+});
 
 const BattleRound = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8];
 const TROOP_BONUSES = {
@@ -28,9 +36,10 @@ export class BattleManger {
     constructor(heroBattleTeam, options = {}){
         this.Stats = { blue: {}, red: {} };
         this.CollectRecords = options.records !== false;
+        this.StrictErrors = options.strictErrors === true;
         this.BattleHeros = [];
         //战报详情
-        this.Record = new Record(this);
+        this.Record = this.CollectRecords ? new Record(this) : silentRecord;
 
         this.Round = null;
 
@@ -226,7 +235,7 @@ export class BattleManger {
         team.fourCampSpecials = {};
         const heroes = team.hero.filter(hero => !hero.LandGuard);
         if (!heroes.length) return;
-        const randomHero = () => heroes[Math.floor(Math.random() * heroes.length)];
+        const randomHero = () => heroes[Math.floor(random() * heroes.length)];
         if (team.fourCampLevels.swift === 10) {
             heroes.forEach(hero => {
                 hero.Storage.swiftCampFirstRoundSpeed = 10;
@@ -361,9 +370,7 @@ export class BattleManger {
         });
     }
 
-    startBattle(){
-        let blueTeam = [];
-        let redTeam = [];
+    recordLineups(){
 
         this.Record.pushSysRecord('【攻方阵容】');
         [...this.BlueTeam.hero].forEach(e=>{
@@ -388,6 +395,10 @@ export class BattleManger {
         if (this.RedTeam.bannerCavalryTitle) this.Record.pushSysRecord(bannerCavalryTitle.label, 1);
         this.getFourCampDescriptions(this.RedTeam).forEach(message => this.Record.pushSysRecord(message, 1));
 
+    }
+
+    startBattle(){
+        if (this.CollectRecords) this.recordLineups();
         for (let index = 0; index < BattleRound.length; index++) {
             if(this.Over)break;
             this.Round = BattleRound[index];
@@ -515,7 +526,7 @@ export class BattleManger {
 
             this.ActingHero = null;
 
-            if(this.Round == 0){
+            if(this.CollectRecords && this.Round == 0){
                 this.recordSettledAttrs('攻方', this.BlueTeam);
                 this.recordSettledAttrs('守方', this.RedTeam);
             }
@@ -535,7 +546,7 @@ export class BattleManger {
                 // 每个正式回合结束递减伤兵
                 this.BattleHeros.forEach(e => {
                     if(e.Arms > 0 && e.HurtArms > 0){
-                        console.log(e.Name,this.Round,'递减伤兵',Math.floor(e.HurtArms * 0.87));
+                        debug?.(e.Name,this.Round,'递减伤兵',Math.floor(e.HurtArms * 0.87));
                         e.HurtArms = Math.floor(e.HurtArms * 0.87);
                     }
                 })
@@ -575,7 +586,7 @@ export class BattleManger {
         this.SortSpdHeros = [...this.BlueTeam.hero, ...this.RedTeam.hero];
         // 每回合随机打乱原始顺序；稳定排序会保留同速且先手状态相同者的随机先后。
         for (let i = this.SortSpdHeros.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
+            const j = Math.floor(random() * (i + 1));
             [this.SortSpdHeros[i], this.SortSpdHeros[j]] = [this.SortSpdHeros[j], this.SortSpdHeros[i]];
         }
 

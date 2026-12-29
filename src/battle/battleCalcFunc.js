@@ -1,3 +1,4 @@
+import { random, debug } from './runtime';
 /**
  * 战斗相关计算方法
  */
@@ -62,7 +63,7 @@ export const clacAttackDamage = (attacker, target, damageInfo, skill) => {
     let atkdefdiff = calcAtkDefDiff(attacker.Attrs.atk, targetDef);
     let mainDamage = (((300 * attacker.Arms) / (3500 + attacker.Arms)) * (DamageRate / 100) * damageAddition) * atkdefdiff;
     if (damageInfo.commandSnapshot) damageInfo.attackDamageBeforeModifiers = (basicDamage + mainDamage) / damageAddition;
-    console.log(attacker.Name, "兵力基础伤害:", armsDamage, "兵力:", attacker.Arms, "基础伤害:", basicDamage, "主要伤害:", mainDamage, "总伤害:", Math.round(armsDamage + basicDamage + mainDamage));
+    debug?.(attacker.Name, "兵力基础伤害:", armsDamage, "兵力:", attacker.Arms, "基础伤害:", basicDamage, "主要伤害:", mainDamage, "总伤害:", Math.round(armsDamage + basicDamage + mainDamage));
     // if (skill && skill.id == 1011) {
     //     console.log(atkdefdiff, "陈到攻防", attacker.Attrs.atk, mainDamage);
     // }
@@ -93,7 +94,7 @@ export const clacInteDamage = (attacker, target, damageInfo, skill) => {
     //主要伤害
     let mainDamage = (((300 * attacker.Arms) / (3500 + attacker.Arms)) * (DamageRate / 100) * damageAddition) * inteEffect;
 
-    console.log(attacker.Name, "兵力基础伤害:", armsDamage, "兵力:", attacker.Arms, "策略基础伤害:", basicDamage, "主要伤害:", mainDamage, "总伤害:", Math.round(armsDamage + basicDamage + mainDamage));
+    debug?.(attacker.Name, "兵力基础伤害:", armsDamage, "兵力:", attacker.Arms, "策略基础伤害:", basicDamage, "主要伤害:", mainDamage, "总伤害:", Math.round(armsDamage + basicDamage + mainDamage));
 
     return Math.round(armsDamage + basicDamage + mainDamage);
 }
@@ -117,7 +118,7 @@ export const clacInte2Damage = (attacker, target, damageInfo, skill) => {
     if (damageInfo.commandSnapshot) damageInfo.strategyDamageBeforeModifiers = (basicDamage + mainDamage) / damageAddition;
 
     const damage = Math.round(armsDamage + basicDamage + mainDamage);
-    console.log(attacker.Name, "兵力基础伤害:", armsDamage, "兵力:", attacker.Arms, "策略基础伤害:", basicDamage, "主要伤害:", mainDamage, "总伤害:", damage);
+    debug?.(attacker.Name, "兵力基础伤害:", armsDamage, "兵力:", attacker.Arms, "策略基础伤害:", basicDamage, "主要伤害:", mainDamage, "总伤害:", damage);
 
     return damage;
 }
@@ -139,7 +140,7 @@ export const clacSkillAdditionRate = (base, grow, value, round = Math.round) => 
 // 获得伤害随机数
 const getRandNum = () => {
     const rand = [0.3, 0.31, 0.32, 0.33, 0.34, 0.35, 0.36, 0.37, 0.38, 0.39];
-    return rand[Math.floor(Math.random() * rand.length)];
+    return rand[Math.floor(random() * rand.length)];
 }
 
 // 指挥阶段计算白衣渡江快照时也在此抽取伤害率波动。
@@ -149,7 +150,7 @@ const getLianweiWave = (attacker) => {
     const elapsed = Math.min(6, Math.max(0, attacker.Manger.Round));
     const minimum = 80 + (effect.finalMax - 80) * elapsed / 6;
     const maximum = effect.max + (effect.finalMax - effect.max) * elapsed / 6;
-    const multiplier = (elapsed === 6 ? effect.finalMax : minimum + Math.random() * (maximum - minimum)) / 100;
+    const multiplier = (elapsed === 6 ? effect.finalMax : minimum + random() * (maximum - minimum)) / 100;
     const detail = elapsed === 6
         ? `固定为${effect.finalMax}%（不再波动）`
         : `波动至${Number((multiplier * 100).toFixed(2))}%（范围${Number(minimum.toFixed(2))}%～${Number(maximum.toFixed(2))}%）`;
@@ -658,14 +659,17 @@ const calcInteEffect = (inte) => {
 
 const recoveryBase = arms => Math.round(arms * 300 / (3500 + arms));
 
-export const calcRecoverAtRate = (arms, rate) => Math.floor(recoveryBase(arms) * (rate / 100));
+// 属性被削减后，恢复率可能低于零。保持原来的取整顺序，恢复不能反向扣兵。
+const recoveryAmount = (arms, multiplier) => Math.max(0, Math.floor(recoveryBase(arms) * multiplier));
+
+export const calcRecoverAtRate = (arms, rate) => recoveryAmount(arms, rate / 100);
 
 // 计算恢复
 export const calcRecover = (self, rate, growRate, type = 1, snapshotInt = self.OriginAttrs.int) => {
     if(type == 1){
-        return Math.floor(recoveryBase(self.OriginAttrs.arms) * calcRecoverRate(snapshotInt, rate, growRate));
+        return recoveryAmount(self.OriginAttrs.arms, calcRecoverRate(snapshotInt, rate, growRate));
     }else{
-        return Math.floor(recoveryBase(self.Arms) * calcRecoverRate(self.Attrs.int, rate, growRate));
+        return recoveryAmount(self.Arms, calcRecoverRate(self.Attrs.int, rate, growRate));
     }
 }
 
@@ -673,9 +677,8 @@ export const calcRecover = (self, rate, growRate, type = 1, snapshotInt = self.O
 export const calcDefenseRecover = (self, rate, growRate, type = 2) => {
     const arms = type === 1 ? self.OriginAttrs.arms : self.Arms;
     const defense = type === 1 ? self.OriginAttrs.def : self.Attrs.def;
-    const base = recoveryBase(arms);
     const adjustedRate = keepTwoDecimal((rate + Math.floor((defense - 80) * growRate)) / 100);
-    return Math.max(0, Math.floor(base * adjustedRate));
+    return recoveryAmount(arms, adjustedRate);
 }
 
 const calcRecoverRate = (int, rate, growRate) => {
@@ -710,7 +713,7 @@ const calcRecoverRate = (int, rate, growRate) => {
 
 function shuffleArray(array) {
     for (let i = array.length - 1; i > 0; i--) {
-        let j = Math.floor(Math.random() * (i + 1));
+        let j = Math.floor(random() * (i + 1));
         [array[i], array[j]] = [array[j], array[i]];
     }
     return array;
@@ -718,16 +721,15 @@ function shuffleArray(array) {
 
 export function getRandomBool(probability) {
     if (Number.isFinite(probability) && !Number.isInteger(probability)) {
-        return Math.random() * 100 < probability;
+        return random() * 100 < probability;
     }
-    let results = [];
-    for (let i = 0; i < 100; i++) {
-        results.push(i < probability);
-    }
-    results = shuffleArray(results);
-    return results[Math.floor(Math.random() * 100)];
+    // Preserve the shuffle and every random draw, without dynamically growing the array.
+    const results = new Array(100);
+    for (let i = 0; i < 100; i++) results[i] = i < probability;
+    shuffleArray(results);
+    return results[Math.floor(random() * 100)];
 }
 
 export function getRandomInt(min, max) {
-    return Math.floor(Math.random() * (max - min + 1)) + min;
+    return Math.floor(random() * (max - min + 1)) + min;
 }

@@ -1,0 +1,1545 @@
+{
+  "schema": "stzb-baseline-v1",
+  "commit": "4814ac4089d635dc884814fa74a7fb686755cfcd",
+  "app": "original",
+  "model": null,
+  "library": null,
+  "base": "/stzboptm/",
+  "files": {
+    "assets/FZLBJW.ttf": {
+      "bytes": 12494024,
+      "sha256": "66cf38c9c7c3cbf8d5534ceb55f9157488b4df6b169858a0c7062381304e664b",
+      "type": "ttf"
+    },
+    "assets/FZLBJW_B.ttf": {
+      "bytes": 12294772,
+      "sha256": "2027e837db1350d39fa9528c4aaaa5ea15f61b192f6d5e3f57bb89e94f076f23",
+      "type": "ttf"
+    },
+    "assets/FZLanTingHei_L_GBK.TTF": {
+      "bytes": 5660824,
+      "sha256": "219a2f8c98ff0910dfd0a2cb41a506ad54075dc4be78ccf1fae0b81cc9ea8a7c",
+      "type": "ttf"
+    },
+    "assets/bow/basic.png": {
+      "bytes": 21114,
+      "sha256": "017c9c4db418651da2fc24fcd3706a1bf848213443cb8c1705c9b6569d4873ca",
+      "type": "png"
+    },
+    "assets/bow/crossbow.png": {
+      "bytes": 35601,
+      "sha256": "fa99757e6d5a7f1da0c1faa74999ca47553e30e761ac5fd8e977256c03041671",
+      "type": "png"
+    },
+    "assets/bow/deadly.png": {
+      "bytes": 33029,
+      "sha256": "227f1e7761dc5c83ff966d27f94ffa73253668edf477c1f17a1e476107102f31",
+      "type": "png"
+    },
+    "assets/bow/longbow.png": {
+      "bytes": 34213,
+      "sha256": "762f804f4c5eff505da941d01aed9a4e5f1f672816474af32181d69c3923da3f",
+      "type": "png"
+    },
+    "assets/buildEvaluation.worker-86dc5802.js": {
+      "bytes": 578950,
+      "sha256": "9051da642b5f071f3945c1f511de8fd6e339176d3b6d414a2935d5ebc2e896d8",
+      "type": "js"
+    },
+    "assets/card/0.jpg": {
+      "bytes": 84708,
+      "sha256": "040dd1d0e1904af65d0814509a1ca01fa882db10fdedb6fadf4b0c57d88d7dac",
+      "type": "jpg"
+    },
+    "assets/card/02.jpg": {
+      "bytes": 94502,
+      "sha256": "325c6d97893c16fc7c5ca34fc0fdcbaa01a7a7689f4dd96a5d6b6fd0c319e8d8",
+      "type": "jpg"
+    },
+    "assets/card/03.png": {
+      "bytes": 92032,
+      "sha256": "3052dda582da8f87b41e5ced8aebdbdecae5d3d912a2c550774ea06d3b6575b6",
+      "type": "png"
+    },
+    "assets/card/1001.jpg": {
+      "bytes": 657431,
+      "sha256": "babf7b3a35d26a2b29e7f8b79fd7c5acc84d4cb45162c6eba7bb89fb62b850f8",
+      "type": "jpg"
+    },
+    "assets/card/1001_long.jpg": {
+      "bytes": 64012,
+      "sha256": "d4cfe066638ef4d01e672c76993ce58a46c71ccce4f43aa5fd7c35650009df84",
+      "type": "jpg"
+    },
+    "assets/card/1002.jpg": {
+      "bytes": 543722,
+      "sha256": "d8d0ec5713e5c1834e84fbcdfefe12a73d1bed44811d90d022dffc019f81c85d",
+      "type": "jpg"
+    },
+    "assets/card/1002.webp": {
+      "bytes": 1218896,
+      "sha256": "599a12f537b2fc2062c217fe1315c791456e621a658abedc5f8fc957c10880fd",
+      "type": "webp"
+    },
+    "assets/card/1002_long.jpg": {
+      "bytes": 38486,
+      "sha256": "8bcb6aa88c36782ff7e6e8fb98d25188b4e2f3e28686affa340b4ac5bd00e378",
+      "type": "jpg"
+    },
+    "assets/card/1003.jpg": {
+      "bytes": 432058,
+      "sha256": "57d084c8b1928bfd70e8e1969da5e5fd70eaa8023ff058775629aac36374af4e",
+      "type": "jpg"
+    },
+    "assets/card/1003_long.jpg": {
+      "bytes": 20636,
+      "sha256": "be1a222ac8dc557ac4ae8ca1de5736f71e32ce24247671e584db9b409b558b6c",
+      "type": "jpg"
+    },
+    "assets/card/1004.jpg": {
+      "bytes": 748147,
+      "sha256": "682cca3b686e83177571353027369f0a4698b9ee7f835f95cb5610009f5cc0f4",
+      "type": "jpg"
+    },
+    "assets/card/1004_long.jpg": {
+      "bytes": 62937,
+      "sha256": "9d6194479968eb99a782b29add852999bfefe7c22ae35bcec31f2cbf163aaddd",
+      "type": "jpg"
+    },
+    "assets/card/1005.jpg": {
+      "bytes": 657811,
+      "sha256": "844441d33f9804937554cf93da54e33ea3b2a22b8ea13df82a8edcbfc93f7a9b",
+      "type": "jpg"
+    },
+    "assets/card/1005_long.jpg": {
+      "bytes": 46531,
+      "sha256": "a759dbddaca31e88afa468a2b7ead4f811a55032b7d356e559b532b937c4caa8",
+      "type": "jpg"
+    },
+    "assets/card/1006.jpg": {
+      "bytes": 605028,
+      "sha256": "78dd115c47a1a9c14f5d021aa731c6ae2ad45845d6952e74aac6c225906f0ad1",
+      "type": "jpg"
+    },
+    "assets/card/1006_long.jpg": {
+      "bytes": 53970,
+      "sha256": "a8145ab5683e7f316867ab7f7962dbaf615722b9722c9341d127adb622086741",
+      "type": "jpg"
+    },
+    "assets/card/1006_old.png": {
+      "bytes": 176686,
+      "sha256": "45fc9dd06bfbc9212b5f6fd5347f3e87521f7693fdef9b5900be9a49c9e66c8e",
+      "type": "png"
+    },
+    "assets/card/1007.jpg": {
+      "bytes": 75165,
+      "sha256": "d65a167f898ae8ece72f3fa4a8a7d6d9f66f158b879d548649026b1dbc6eb61b",
+      "type": "jpg"
+    },
+    "assets/card/1007_long.jpg": {
+      "bytes": 23093,
+      "sha256": "e6be1e10e876ecfecf7710b0f47afdcb6278b97512761fb5bdee550a2d6f5f38",
+      "type": "jpg"
+    },
+    "assets/card/1007_long.png": {
+      "bytes": 108334,
+      "sha256": "646dd5908fa6ca6f43c3238f4604f4e5a7084b84a91f99ede013ab3641c82e54",
+      "type": "png"
+    },
+    "assets/card/1008.jpg": {
+      "bytes": 604920,
+      "sha256": "fa99c780cf108690e6f02b2407b609ff81bc9fc7fe5edb41a9256831e8a5c632",
+      "type": "jpg"
+    },
+    "assets/card/1008.webp": {
+      "bytes": 1933340,
+      "sha256": "edac1be88d2a44c67229b1ed547a33850682d6000b228b7d28e6597ecacc3cb5",
+      "type": "webp"
+    },
+    "assets/card/1008_long.jpg": {
+      "bytes": 52705,
+      "sha256": "678cb067cdd56b537765a0f928e1e2ada04564c9e78871c2f31ba854623f3dc4",
+      "type": "jpg"
+    },
+    "assets/card/1009.jpg": {
+      "bytes": 607329,
+      "sha256": "6d08ef292d8474ecc9c39ab79a5975bf90b525b2a89a102660741f9a34986864",
+      "type": "jpg"
+    },
+    "assets/card/1009.webp": {
+      "bytes": 1906950,
+      "sha256": "e9af4f571ffcce48e4a08d327f751c894f33983d1715fae182e4393bbe352f16",
+      "type": "webp"
+    },
+    "assets/card/1009_long.jpg": {
+      "bytes": 22989,
+      "sha256": "96fb6d782b57360afc6bd856569af90d6d7c1a1af269722edbe82f1de4dfeeb8",
+      "type": "jpg"
+    },
+    "assets/card/1010.jpg": {
+      "bytes": 725755,
+      "sha256": "08e5ce72740079484c2ddbe5fb7b3fd956e3461066609f1138275676bcd1d246",
+      "type": "jpg"
+    },
+    "assets/card/1010.webp": {
+      "bytes": 2372652,
+      "sha256": "4e569f472ae5b5f6b3f03a41dd905e1de97addfd20dd48309fd54ed826defe41",
+      "type": "webp"
+    },
+    "assets/card/1010_long.jpg": {
+      "bytes": 36935,
+      "sha256": "65dbca6699305177e71c17d947dee8e6d117144cfd17c3df1310d91d44242cb5",
+      "type": "jpg"
+    },
+    "assets/card/1011.jpg": {
+      "bytes": 82765,
+      "sha256": "f47cfdc643d98c6ee903502a5f9ad0629a77871df8c9bfc2a2cde4d8446e4689",
+      "type": "jpg"
+    },
+    "assets/card/1011_long.jpg": {
+      "bytes": 25783,
+      "sha256": "13e78d571b4662404ca2accf413cd70b72b27ccd72f26c15df59018bddd58125",
+      "type": "jpg"
+    },
+    "assets/card/1012.jpg": {
+      "bytes": 665781,
+      "sha256": "5ffbab35cb9a5d08ae89a1a4e6b71031d535cbc9255e33323c742004a61df444",
+      "type": "jpg"
+    },
+    "assets/card/1012_long.jpg": {
+      "bytes": 54603,
+      "sha256": "ef10e5b8225ab39140999b4e627b03956a2f093836d7449232abbfbbed8b0886",
+      "type": "jpg"
+    },
+    "assets/card/1013.jpg": {
+      "bytes": 494255,
+      "sha256": "dd7ff39f475129367de60696818458a232d6461b214976aa61838d09b130d5a5",
+      "type": "jpg"
+    },
+    "assets/card/1013.webp": {
+      "bytes": 1240598,
+      "sha256": "a3b2bf5a361308826650863865686c635ba77a16703f8364c65b7a1a4f4ee477",
+      "type": "webp"
+    },
+    "assets/card/1013_long.jpg": {
+      "bytes": 43561,
+      "sha256": "7c7cbb953aeadf85ff505846bf193bff5fe18487481ef2b3ad4cb8358a458bd2",
+      "type": "jpg"
+    },
+    "assets/card/1014.jpg": {
+      "bytes": 734841,
+      "sha256": "866ad43171c0509415863469eb6ed73e345e85d4cb81866d8f4d6fbe51b26bc1",
+      "type": "jpg"
+    },
+    "assets/card/1014.webp": {
+      "bytes": 1873188,
+      "sha256": "671cee85a025b932b6d30c0129d0d1f38a92709384d4176ecf28d3fd525fb07c",
+      "type": "webp"
+    },
+    "assets/card/1014_long.jpg": {
+      "bytes": 54233,
+      "sha256": "7b282bbd7245a730a813623d27a589797ec43a76484d280ceb3a9659ed2b6871",
+      "type": "jpg"
+    },
+    "assets/card/1015.jpg": {
+      "bytes": 84708,
+      "sha256": "040dd1d0e1904af65d0814509a1ca01fa882db10fdedb6fadf4b0c57d88d7dac",
+      "type": "jpg"
+    },
+    "assets/card/1015.png": {
+      "bytes": 2443057,
+      "sha256": "5a83dde1aaf42f917c42428a658dbcaf562337f3505000282e925c7ef68a184e",
+      "type": "png"
+    },
+    "assets/card/1015_long.jpg": {
+      "bytes": 84708,
+      "sha256": "040dd1d0e1904af65d0814509a1ca01fa882db10fdedb6fadf4b0c57d88d7dac",
+      "type": "jpg"
+    },
+    "assets/card/1016.png": {
+      "bytes": 2296221,
+      "sha256": "f9a2304639e635a580c76615ab711dad3a8535c554e9305f7af0a3f11700fcb2",
+      "type": "png"
+    },
+    "assets/card/1017.png": {
+      "bytes": 2664772,
+      "sha256": "45981bb7b119d7addd14a6e24504f50d5cabc650cf15c432963b6022cdde56e5",
+      "type": "png"
+    },
+    "assets/card/1018-clean.png": {
+      "bytes": 1787109,
+      "sha256": "563867683869f180d3094da8d3a196d4b0973ba0b91269520792d5b68fab94b2",
+      "type": "png"
+    },
+    "assets/card/1018-source.jpg": {
+      "bytes": 303438,
+      "sha256": "75714e62b3c8a530ee157f208c0bd4aa382d30cb1bd3da6dc8ab2d6364556b3b",
+      "type": "jpg"
+    },
+    "assets/card/1018.png": {
+      "bytes": 2592187,
+      "sha256": "f7b60c2fe9e64ea2a0b2d269d74c2b2db0e6f3e515ad29cf65e87496ab33b3a2",
+      "type": "png"
+    },
+    "assets/card/1018.svg": {
+      "bytes": 142,
+      "sha256": "02753d0babb8715dc572c65c30e64981a9a3055a62d7008ac793146594a70ddd",
+      "type": "svg"
+    },
+    "assets/card/1018_long.svg": {
+      "bytes": 142,
+      "sha256": "02753d0babb8715dc572c65c30e64981a9a3055a62d7008ac793146594a70ddd",
+      "type": "svg"
+    },
+    "assets/card/1019.png": {
+      "bytes": 2829065,
+      "sha256": "8f6c703aceb77c6ac77b191e9a89cd3dad97bae16c4fba7903c2307f467caa84",
+      "type": "png"
+    },
+    "assets/card/1020.png": {
+      "bytes": 2697664,
+      "sha256": "f0947bb6e5e752d799214225650febb7e10d178d602b71aed1b6cfb9ea9efc4e",
+      "type": "png"
+    },
+    "assets/card/1021.png": {
+      "bytes": 1788928,
+      "sha256": "28152f6304b76503f154c4c4a8c26f1e07d391c9605a3e761a7790fc81f16e1a",
+      "type": "png"
+    },
+    "assets/card/1022.png": {
+      "bytes": 1743119,
+      "sha256": "8c55aee9a725d406c324d62fbe53ac0a0f41bf198ad1fa27e1005e4c7e7ec2ad",
+      "type": "png"
+    },
+    "assets/card/1023.png": {
+      "bytes": 1842238,
+      "sha256": "bb238aeb62276cc8a313349f688cd64e6af3898d803cbcace2898bcb7bfed4f8",
+      "type": "png"
+    },
+    "assets/card/1024.png": {
+      "bytes": 2842463,
+      "sha256": "106430130417b807cfc45425c4addeea5e0778af1029cc91cc2bd99cb102b367",
+      "type": "png"
+    },
+    "assets/card/1025.png": {
+      "bytes": 2731143,
+      "sha256": "69b7c179f49537647f39c7b7321b3dd91d5ee0bcc0c28529f5f94e92a3557510",
+      "type": "png"
+    },
+    "assets/card/1026.png": {
+      "bytes": 2602834,
+      "sha256": "d1230a5ecb901a7c2b2171bbda600308a53501c16972663ca01825813aca97af",
+      "type": "png"
+    },
+    "assets/card/1027.png": {
+      "bytes": 2485981,
+      "sha256": "ea82a8f699421bec71f085a9f24dbb047fe740440337cb701cdd314c8fbb4586",
+      "type": "png"
+    },
+    "assets/card/1028.png": {
+      "bytes": 2425040,
+      "sha256": "006c0d503a0e222d7519720c65c398ad2ef3c49fc0bb966c304a50893a09bf1f",
+      "type": "png"
+    },
+    "assets/card/1029.png": {
+      "bytes": 2030688,
+      "sha256": "d1df9022080b993a57816ce6f822d907b7e6e9f26aab05979c287cbbf1135164",
+      "type": "png"
+    },
+    "assets/card/1030.png": {
+      "bytes": 3134720,
+      "sha256": "8f1ca2f2a702adb33ef57104cc43f73824ab4c79f0be56607ee552cfbd3d35b7",
+      "type": "png"
+    },
+    "assets/card/1031.png": {
+      "bytes": 2333610,
+      "sha256": "6b870e2d628abd5e7607c63c4d82fe77054d76ecb9348b9c4ffa47b0d9e8d643",
+      "type": "png"
+    },
+    "assets/card/1032.png": {
+      "bytes": 2311453,
+      "sha256": "572807f15e3b2c34ef4df677a993d9a2b3ccddb6ca1af2160dbd4b88f55b9329",
+      "type": "png"
+    },
+    "assets/card/1033.png": {
+      "bytes": 1904209,
+      "sha256": "23d3085692b13f7d817c282dac0ecda806e41db918d3b7933a3916649a3e2866",
+      "type": "png"
+    },
+    "assets/card/1034.png": {
+      "bytes": 2144463,
+      "sha256": "67486ef9daf58c20150ccd191cf5e19540cbd7892c28db8933b535f30e2ba464",
+      "type": "png"
+    },
+    "assets/card/1035.png": {
+      "bytes": 1827480,
+      "sha256": "b509ab1bbb99238e6911138d091220065b78bc825fe77a1db2e76ec431c1d8be",
+      "type": "png"
+    },
+    "assets/card/1036.png": {
+      "bytes": 1897059,
+      "sha256": "5b0fb38b07e6f99c1cc9ec174b1bb2af34e7714a3523a07e769fb177db38931e",
+      "type": "png"
+    },
+    "assets/card/1037.png": {
+      "bytes": 1942090,
+      "sha256": "4966f78154ff9f122db64b59caf1db7be9c84b91bad1283ad6a33e72c53b301b",
+      "type": "png"
+    },
+    "assets/card/1038.png": {
+      "bytes": 2066458,
+      "sha256": "da584303a28631a1a87788b0df1efacb6bec9d1a7c9505c122829ae96cbc1ef2",
+      "type": "png"
+    },
+    "assets/card/1039.png": {
+      "bytes": 2179365,
+      "sha256": "64284a6efc042cdd5cb40ebf37db579bcea1390ee9a01ac84795af49780b978e",
+      "type": "png"
+    },
+    "assets/card/1040.png": {
+      "bytes": 2102207,
+      "sha256": "6896df091a65e95da7a960211e18d136d498a92e30e5e5381089052276f711a1",
+      "type": "png"
+    },
+    "assets/card/1041.png": {
+      "bytes": 1765117,
+      "sha256": "dc6f07256620029306aa5e6911bc0fea92a99321625656bce1d576c0a0b6b261",
+      "type": "png"
+    },
+    "assets/card/1042.png": {
+      "bytes": 1968613,
+      "sha256": "f1a106dd3d99b623ee94ff8298f6d492e6165ce70e976070dcc25ca0652b268b",
+      "type": "png"
+    },
+    "assets/card/1043.png": {
+      "bytes": 1881143,
+      "sha256": "a2c81be604aead32e71d7b930f524a0bee6df2905c7cf13f75abaeb257edd48c",
+      "type": "png"
+    },
+    "assets/card/1044.png": {
+      "bytes": 1753480,
+      "sha256": "768697b59e1a60548841d4f91cf612ab6f27eedb5f40dc4667878355749a060a",
+      "type": "png"
+    },
+    "assets/card/1045.png": {
+      "bytes": 2783116,
+      "sha256": "92c1a3e2ad1d26767e4f2187a8c157757d03d70badcdf8db444104dd66654537",
+      "type": "png"
+    },
+    "assets/card/1046.png": {
+      "bytes": 2340842,
+      "sha256": "4193cb7c161bd575279caa748fd287381aa4cd1580d7f45c140f2dd766b05324",
+      "type": "png"
+    },
+    "assets/card/1047.png": {
+      "bytes": 1683366,
+      "sha256": "02121b4bdd85e4461136cc932385827ba27acb480f04c13790b693f426b0abcf",
+      "type": "png"
+    },
+    "assets/card/1048.png": {
+      "bytes": 1659666,
+      "sha256": "9989ee1a2c89d97bdaf6a74142b416bbf8406d42ba6af97a801a16ced23f0f33",
+      "type": "png"
+    },
+    "assets/card/1049.png": {
+      "bytes": 1758144,
+      "sha256": "bfe0044bc5ef00ebb2575bb734f3ca89d06f592e7245120f232959f98421b14b",
+      "type": "png"
+    },
+    "assets/card/1050.png": {
+      "bytes": 2883361,
+      "sha256": "72a256fcfb0fae4b9f1168a9bdb952ded93bdcbd6207a25cf7ca098aa7e3be2b",
+      "type": "png"
+    },
+    "assets/card/1051.png": {
+      "bytes": 2032557,
+      "sha256": "07b7e08f10e4d1ae205bccd4c15f0cac9ac8d75cbc627368f175429aa55c9fb2",
+      "type": "png"
+    },
+    "assets/card/1052.png": {
+      "bytes": 2185277,
+      "sha256": "382279d1858248f7bd7cff7bff1119f0600b35a104499988e6a639eabc4ee708",
+      "type": "png"
+    },
+    "assets/card/1053.png": {
+      "bytes": 2323521,
+      "sha256": "1ecddbf3e4408073c9c98c5f28a18c19b8428d8aa74cc1df683c03412a86352c",
+      "type": "png"
+    },
+    "assets/card/1054.png": {
+      "bytes": 2363066,
+      "sha256": "fd9f33286da574f6b680cf70062b92a4d05a172139b18c7c7dc5ac2a518214cd",
+      "type": "png"
+    },
+    "assets/card/1055.png": {
+      "bytes": 2028510,
+      "sha256": "70fa4d8093936c45f7a057239471581924cea2428b61d46dbe2d2b9392ede051",
+      "type": "png"
+    },
+    "assets/card/1056.png": {
+      "bytes": 2762083,
+      "sha256": "412eaec6b79ca46d48a65d4ca4c8603fd7e6ead1f241ea9ba02ae9a4e5ba813f",
+      "type": "png"
+    },
+    "assets/card/1057.png": {
+      "bytes": 2608644,
+      "sha256": "852a1f7ce128aba7fb6d2d939d0fa4a79ee6267d197e80dca6a0a54ac4f06e22",
+      "type": "png"
+    },
+    "assets/card/1058.png": {
+      "bytes": 2469080,
+      "sha256": "6c4ac51f1fa3f371ad0d75014cdd9891a58ce91a823ba4c123de1d468ff051b0",
+      "type": "png"
+    },
+    "assets/card/1059.png": {
+      "bytes": 2556109,
+      "sha256": "a69ca7b602c2b6e1928c1d44cbb986f9d3d5eb5795ce086279a9b5416ed9c3d6",
+      "type": "png"
+    },
+    "assets/card/1060.png": {
+      "bytes": 2464972,
+      "sha256": "c504d6e75b67600f7017be95819ad71516a7d4cd6d724131f99e9ff86d6d2198",
+      "type": "png"
+    },
+    "assets/card/1061.png": {
+      "bytes": 2533040,
+      "sha256": "cefce85f9a611186d8dade33e59f0c58667b0ab8258920c3488fab69f53f9cf8",
+      "type": "png"
+    },
+    "assets/card/1062.png": {
+      "bytes": 2787485,
+      "sha256": "133232c57693beaf9b1af94dbb2e12838a4f7c62c21cf442d7fef6c8bc31e282",
+      "type": "png"
+    },
+    "assets/card/1063.png": {
+      "bytes": 2553765,
+      "sha256": "5faec2d3f4b658929392e74ad2923ec08f719d9d9bcfa253e949bc53c6596fde",
+      "type": "png"
+    },
+    "assets/card/1064.png": {
+      "bytes": 2660406,
+      "sha256": "1a24fab7921a7cdb8557044e018c53c9c39f33ff317b07f87d93ceb264cbb0c5",
+      "type": "png"
+    },
+    "assets/card/1065.png": {
+      "bytes": 2700578,
+      "sha256": "c0f7696b13d4f9a39dd50a4d7b38049b01454daa089dca6971be8d0488d48f2b",
+      "type": "png"
+    },
+    "assets/card/1066.png": {
+      "bytes": 2383349,
+      "sha256": "84cccd306dd163de72a3d215b292029cd88168a4d83c581e45425092bc7ac5f7",
+      "type": "png"
+    },
+    "assets/card/1067.png": {
+      "bytes": 2401477,
+      "sha256": "cc9a48a679729fa2c61531cc43bbf5c7ee63893662c69ffddc8e7b001539ab63",
+      "type": "png"
+    },
+    "assets/card/1068.png": {
+      "bytes": 2543132,
+      "sha256": "d451cb12e324a2a1613ecaa2b17eff60ae932f782a29d61c19f3aee25456e953",
+      "type": "png"
+    },
+    "assets/card/1069.png": {
+      "bytes": 2712452,
+      "sha256": "d202349fcedcc3e7f22b6cd3688f4fe4bc245c99c73c9e5f02d9bc6bfbbfbef0",
+      "type": "png"
+    },
+    "assets/card/1070.png": {
+      "bytes": 2927097,
+      "sha256": "659dea563375c17d3c15be01f2cccb5c99291cf2d63414af2ad5f18d69a983be",
+      "type": "png"
+    },
+    "assets/card/1071.png": {
+      "bytes": 2724288,
+      "sha256": "f07e28e653fb27c325b70d4c1fe713bd7fe19eb0b381823d63bf523dfb97d4de",
+      "type": "png"
+    },
+    "assets/card/1072.png": {
+      "bytes": 2810806,
+      "sha256": "fd00b1db3c0ed1f8548dbac913854deb7c45d2522ec28b6997490a159e0df2f4",
+      "type": "png"
+    },
+    "assets/card/1073.png": {
+      "bytes": 2743648,
+      "sha256": "a5f27932cce5a2047f22e82662c2567ea435ef07170ded8057761e7dba991798",
+      "type": "png"
+    },
+    "assets/card/1074.png": {
+      "bytes": 2793638,
+      "sha256": "9382cac3d1987b931cf1c8b6d6514684bb88acabda2d2af69f1a421f438d116a",
+      "type": "png"
+    },
+    "assets/card/1075.png": {
+      "bytes": 2821315,
+      "sha256": "daecadf217012940a2210acc291aef57d254c98fcd8f842de14be0965e0254a9",
+      "type": "png"
+    },
+    "assets/card/1076.png": {
+      "bytes": 2500694,
+      "sha256": "1840e39d3f424e34fa3b7ab4b4d5b53d1eaac93d8533d0a494bef1a26587b304",
+      "type": "png"
+    },
+    "assets/card/1077.png": {
+      "bytes": 2675620,
+      "sha256": "712086a552c18b42d7f34e8f9b955cada3d8e59f2e44f3f5449c50449f54ece1",
+      "type": "png"
+    },
+    "assets/card/1078.png": {
+      "bytes": 2454577,
+      "sha256": "79f8334dd2315e320d982db60d5fe5e123ec350877b89eade7be7e7693d1c168",
+      "type": "png"
+    },
+    "assets/card/1079.png": {
+      "bytes": 2990874,
+      "sha256": "1c7ecd3b120f69eec1b3892328be4582d53c779071b9be290ad2a4d611679afa",
+      "type": "png"
+    },
+    "assets/card/1080.png": {
+      "bytes": 2381635,
+      "sha256": "4feb679a8d280a13844d87c2445066069c5809ab865b371f90856f2d5e3dc78a",
+      "type": "png"
+    },
+    "assets/card/1081.png": {
+      "bytes": 1236863,
+      "sha256": "114dc0880f45001a9667cba97b6e7c6a2b7041b1cbcc03091f02dfb470a5c07a",
+      "type": "png"
+    },
+    "assets/card/1082.png": {
+      "bytes": 2780738,
+      "sha256": "2fa67c85304ffc523763466953d76d109429eb7c11885ad66e0d03f75242a0fb",
+      "type": "png"
+    },
+    "assets/card/1083.png": {
+      "bytes": 2848610,
+      "sha256": "364732a9380345a29e29d8c3238c7f632c145849ff6987ac60f027d6d0c1bc5c",
+      "type": "png"
+    },
+    "assets/card/1084.png": {
+      "bytes": 2701673,
+      "sha256": "d280ba0d0495c81763cdbbc33acd3168e516080edff7ac6f1c921635b7292b5f",
+      "type": "png"
+    },
+    "assets/card/1085.png": {
+      "bytes": 2533277,
+      "sha256": "fcae1eeccce5ab4b10c005b04098e65831ed78506a0ecbcb3ad16654f0ea030e",
+      "type": "png"
+    },
+    "assets/card/1086.png": {
+      "bytes": 2695008,
+      "sha256": "7657dab8461c5608f5ff5233d120d88aef2e4e2cf33a687eafeebcbc551fa177",
+      "type": "png"
+    },
+    "assets/card/1087.png": {
+      "bytes": 2792564,
+      "sha256": "09e6f70dde9a87c3aebc7b56c1ee60ca7d6211731778d34514fd6e93ae899ec0",
+      "type": "png"
+    },
+    "assets/card/1088.png": {
+      "bytes": 2686831,
+      "sha256": "dde80dc90bd9f4c815321bea4154a34ac5f3bf9846cca8c65f56dafdb232f015",
+      "type": "png"
+    },
+    "assets/card/1089.png": {
+      "bytes": 2731273,
+      "sha256": "52bba61da827bd8d8f29ee6a1493bbff267ab9d9db653acbe7f5e94ea06d62c7",
+      "type": "png"
+    },
+    "assets/card/1090.png": {
+      "bytes": 2553609,
+      "sha256": "cad9e5dfa5ffa4c721d66da81d8ffae6cf4052431fc1f34950c7f11921775e58",
+      "type": "png"
+    },
+    "assets/card/1091.png": {
+      "bytes": 3091181,
+      "sha256": "427bf0513cadd6388964784d2cc88a5ff077dd2357c793c0a0996c8f1c647afb",
+      "type": "png"
+    },
+    "assets/card/1092.png": {
+      "bytes": 2565250,
+      "sha256": "7f14cb4aa718e6dc3acd0fdd566fab1f7d3d24d80f64b9373dcef18c0fb76c27",
+      "type": "png"
+    },
+    "assets/card/1093.png": {
+      "bytes": 2907969,
+      "sha256": "51043c4b5901b5ee192b8f9cf55edb9da061ba54ab6e1db02184036b9bb58e85",
+      "type": "png"
+    },
+    "assets/card/1094.png": {
+      "bytes": 2465063,
+      "sha256": "8c19e0e9823faa6fba376dd89fc94b88c922d34c538acda24da14bc21d9d597c",
+      "type": "png"
+    },
+    "assets/card/1095.png": {
+      "bytes": 2449280,
+      "sha256": "823e9a8b2cfad75ba95575780f08831af30b89960d41dc5bc466167abfc6de1c",
+      "type": "png"
+    },
+    "assets/card/1096.png": {
+      "bytes": 2103679,
+      "sha256": "c67bfbb9fd39ed9ac5f66c8641655a6c4305791ccb80b7f719d8495fe737bbb1",
+      "type": "png"
+    },
+    "assets/card/1097.png": {
+      "bytes": 2937013,
+      "sha256": "6879dfce19645ed4f4da51775adcf2031ceab3334040635018e19620960c110c",
+      "type": "png"
+    },
+    "assets/card/1098.png": {
+      "bytes": 2489177,
+      "sha256": "49e9e6d2dc42d850f549cb434d15b201fb9f158cb6df52f9f5f7bdc7ebd402cf",
+      "type": "png"
+    },
+    "assets/card/1099.png": {
+      "bytes": 2569802,
+      "sha256": "e1a871962e19ee2816235a883eb3e9e2f8ce3710a5705dddc7f2314229ddc265",
+      "type": "png"
+    },
+    "assets/card/1100.png": {
+      "bytes": 2442513,
+      "sha256": "1d4517f8cf4711b503ee35b6364b9ad7c412443626200ec84b7f03969efc11d7",
+      "type": "png"
+    },
+    "assets/card/1101.png": {
+      "bytes": 2474032,
+      "sha256": "57aac77955549ea89ce6e3c2a5bbf9a724d81bd6ce2ca1e40ccc5d4cca7f82b7",
+      "type": "png"
+    },
+    "assets/card/1102.png": {
+      "bytes": 2930639,
+      "sha256": "6c06bd1822451ea26f0a8c8ff36711b3851f28f14a47ec1bd4c86705e7f0b0ad",
+      "type": "png"
+    },
+    "assets/card/1103.png": {
+      "bytes": 2543025,
+      "sha256": "06c176f4cd4e9efb32b3b3dd04d64d997e6ad404e312101414759f444f0ebde8",
+      "type": "png"
+    },
+    "assets/card/1104.png": {
+      "bytes": 2781606,
+      "sha256": "883e32e19feaaa28ce652afb47530ec0af0dccc29609c2a53039f0b7e623257d",
+      "type": "png"
+    },
+    "assets/card/1105.png": {
+      "bytes": 2665929,
+      "sha256": "e8a8c95bb45ec2757ccc5991957bbfbe78140faa4d96bdfffeea0bec85109eef",
+      "type": "png"
+    },
+    "assets/card/1106.png": {
+      "bytes": 2570325,
+      "sha256": "04e495f7d090a00dfd6eceb3debfce0224f9bc4866c8b13067f64b0662ea668d",
+      "type": "png"
+    },
+    "assets/card/1107.png": {
+      "bytes": 2699038,
+      "sha256": "2dd72bf3cad57b7c3ce902dc3a52560e3501e316a813d2bc44fce385d16851b9",
+      "type": "png"
+    },
+    "assets/card/1108.png": {
+      "bytes": 2807327,
+      "sha256": "8b72806cb515938e521fca416c85aa672409d80d3371de9f41ac1d774f584293",
+      "type": "png"
+    },
+    "assets/card/1109.png": {
+      "bytes": 2637917,
+      "sha256": "befaac349085834a50c4b16db95bf37da93885e6c27dee2fd03a9a10954c88ec",
+      "type": "png"
+    },
+    "assets/card/1111.png": {
+      "bytes": 2801954,
+      "sha256": "9be3b8977ed07e7f3e6596d9b2fab0624d99ce1dfa6128461763b537dcd007c3",
+      "type": "png"
+    },
+    "assets/card/1112.png": {
+      "bytes": 2427266,
+      "sha256": "3020c07aaef450da147ba3bc5d2b54bfe58e82a9b96fc19b51773c1ec3280ff8",
+      "type": "png"
+    },
+    "assets/card/1114.png": {
+      "bytes": 2753867,
+      "sha256": "422355e8381a68f790627e41818e122bbc6b32db4f168096797a634dd4aa0e73",
+      "type": "png"
+    },
+    "assets/card/1115.png": {
+      "bytes": 2333798,
+      "sha256": "ffde82666e8c3bacc8a850e72d220e48fa123abcf944138845cd4320c453c4e5",
+      "type": "png"
+    },
+    "assets/card/1116.png": {
+      "bytes": 2274358,
+      "sha256": "5839b5696521db6de3bfc3e1d51a194074b5f18029bc6855ecbd44eec5875ff6",
+      "type": "png"
+    },
+    "assets/card/1117.png": {
+      "bytes": 2388359,
+      "sha256": "6c8118b7809a3b05e0e1a2bfbd8b7e5a8bc750a72899dfd0e111db7f641950e3",
+      "type": "png"
+    },
+    "assets/card/1118.png": {
+      "bytes": 2971719,
+      "sha256": "199415386827a2eef2eb099fe96dc5b209855fb6c2f1e11999457c40fac49eb3",
+      "type": "png"
+    },
+    "assets/card/1119.png": {
+      "bytes": 2252793,
+      "sha256": "dfe172083b26e4ce314fca4c808e8b11de5264fce6c8636ba78d65857d8e351a",
+      "type": "png"
+    },
+    "assets/card/1120.png": {
+      "bytes": 2641963,
+      "sha256": "6175971105bc0ca8d53327126a7820445e8d09c6b2f5d0d47826bf31c2c92c15",
+      "type": "png"
+    },
+    "assets/card/1121.png": {
+      "bytes": 2802281,
+      "sha256": "cadf02c69bee0ebf507016dfd6f2351613ee54e3ad9cc69d4a924b8a8f137923",
+      "type": "png"
+    },
+    "assets/card/1122.png": {
+      "bytes": 3025992,
+      "sha256": "0751d66add035e2bf3fab617d9acbb43cd4ca08d6047e9181666e3ab73dc6771",
+      "type": "png"
+    },
+    "assets/card/1123.png": {
+      "bytes": 2736659,
+      "sha256": "8961bf552177cb37a484edfdca6de4c633bc3fca75f4197d59a39d8c1985af0f",
+      "type": "png"
+    },
+    "assets/card/1124.png": {
+      "bytes": 2697717,
+      "sha256": "5af39bbe7eabeac8c202183f02b6a4f08ae5a96d2eb1121bfacf0418796feab5",
+      "type": "png"
+    },
+    "assets/card/1125.png": {
+      "bytes": 2579175,
+      "sha256": "62133f1a6f2d6814a355f0c4a7d4445e20275031e9075a66243e6f8200c4f177",
+      "type": "png"
+    },
+    "assets/card/1126.png": {
+      "bytes": 2774938,
+      "sha256": "37c31d2c5995c50ecdfbae6364d4c30c3179d6143b926722d6fbdac56fda911e",
+      "type": "png"
+    },
+    "assets/card/1127.png": {
+      "bytes": 2954105,
+      "sha256": "e79836e4a9dae5a1302d389428bffa20087ea9d76f8cd95215124184ead19876",
+      "type": "png"
+    },
+    "assets/card/1128.png": {
+      "bytes": 2793779,
+      "sha256": "3688585caffc3ddb4e67b4d78a4516cc2c8e7c1996c9af7c83ef0179c29466fa",
+      "type": "png"
+    },
+    "assets/card/1130.png": {
+      "bytes": 2542948,
+      "sha256": "513def965406b85bcca82a748fae573889a92581ce427ba41f3fff82c8df0a4a",
+      "type": "png"
+    },
+    "assets/card/1131.png": {
+      "bytes": 2807810,
+      "sha256": "de54160ae32b9bd53a91cf54a71e8a2096db7c6f85be8a1c926d4fb7c070714d",
+      "type": "png"
+    },
+    "assets/card/1132.png": {
+      "bytes": 2333707,
+      "sha256": "dde74552c898c029d95bcac37ac20acad180ada130665943c8fbdd3faa251d3e",
+      "type": "png"
+    },
+    "assets/card/1133.png": {
+      "bytes": 2025164,
+      "sha256": "9b5956d4657a9beb4a94358f94ebc1188c616b4583192f125638e078684bea4f",
+      "type": "png"
+    },
+    "assets/card/1134.png": {
+      "bytes": 2778063,
+      "sha256": "747e5d38481c32d66a33f3d6fd28732c0d49e363d3e98206aec7dc265b4f6906",
+      "type": "png"
+    },
+    "assets/card/1135.png": {
+      "bytes": 2875071,
+      "sha256": "0142b6fec6a0c15233557feb7bcca07a67fa20c9b3c332734fa25216648a052b",
+      "type": "png"
+    },
+    "assets/card/1136.png": {
+      "bytes": 2754866,
+      "sha256": "e1851d949d6288a32fb18db602c5b6e66dc6eebd3cb25f7322e595d4a6efb4c9",
+      "type": "png"
+    },
+    "assets/card/1211.jpg": {
+      "bytes": 222001,
+      "sha256": "5a4fbafde9ec56edc0313183851e346ea5d2f43f69e6b9faf50146413b8ad1f8",
+      "type": "jpg"
+    },
+    "assets/card/1211_long.jpg": {
+      "bytes": 29240,
+      "sha256": "8651240ee2fdad2bcbc11d30e5cc01073fc1cb19e553339688f6564c63729dea",
+      "type": "jpg"
+    },
+    "assets/card/1221.png": {
+      "bytes": 2663107,
+      "sha256": "6974fc38bce905b103efd52af1ccfd1f5e657a2c4c49de08a456288bf485c0c4",
+      "type": "png"
+    },
+    "assets/card/1222.png": {
+      "bytes": 2786171,
+      "sha256": "7be3eaa59b7cc366a667e49cee110282ee502f205e4647b861e61d28952d7365",
+      "type": "png"
+    },
+    "assets/card/1226.png": {
+      "bytes": 2792286,
+      "sha256": "74a5104d4b046d13d7cdd3b0d1c080d66356eda144a1918c371c9613eb3fe44f",
+      "type": "png"
+    },
+    "assets/card/1239.png": {
+      "bytes": 2626001,
+      "sha256": "a124387d2d41f4784addf5797e41219e050a542f0ec921bf33938b13a8607fe8",
+      "type": "png"
+    },
+    "assets/card/1245.png": {
+      "bytes": 2947203,
+      "sha256": "9834d42c63a7e996d8e26a18cd68de83c8dec3237f41d6ea512f6b4afbfaea36",
+      "type": "png"
+    },
+    "assets/card/1257.png": {
+      "bytes": 2814119,
+      "sha256": "6b948a0cd6efc7592827437c9b6aa295a735bc81e62bacae21f19422eafeaccb",
+      "type": "png"
+    },
+    "assets/card/1259.png": {
+      "bytes": 3130055,
+      "sha256": "15e5ca3fb37aaa7af1a31ddc841b8ecd035337fce5036816178014b598746e4b",
+      "type": "png"
+    },
+    "assets/card/1266.png": {
+      "bytes": 2955961,
+      "sha256": "15678ba5f3e03069c6fde0aaa1851f439d6ef1bc3a2aae628af197d779b79d49",
+      "type": "png"
+    },
+    "assets/card/1270.png": {
+      "bytes": 2739416,
+      "sha256": "042e232f036f8ecf4ad7614fae9cb9bdc53db61ca32a07da3debfa568e91933f",
+      "type": "png"
+    },
+    "assets/card/1273.png": {
+      "bytes": 2621105,
+      "sha256": "4fab37ee096de9b4f1daa5dfee051410ce4735f3a667dfe7ac6730a183f90bfe",
+      "type": "png"
+    },
+    "assets/card/1285.png": {
+      "bytes": 2574153,
+      "sha256": "dba5f167fd5f09bdbc8c12b98f738da3788a2cc3527ae6e738b5360bb3b8c144",
+      "type": "png"
+    },
+    "assets/card/1288.png": {
+      "bytes": 2327389,
+      "sha256": "5c41997bbbcc93f3b617af0dc8d43c7ffc294498838f129c91239e5d9469476f",
+      "type": "png"
+    },
+    "assets/card/1289.png": {
+      "bytes": 2400066,
+      "sha256": "bcb14adc7bec380841eacc9c55de96ed5183db7d7d32c13aa8c89cc7a4cb8ef7",
+      "type": "png"
+    },
+    "assets/card/1326.png": {
+      "bytes": 2681215,
+      "sha256": "775ab1239e2d4975557e569e271cf19b9ca18b7ea71bc877d23c05475bd69c5b",
+      "type": "png"
+    },
+    "assets/card/1327.png": {
+      "bytes": 2946222,
+      "sha256": "49d987304b1d2fd0dbd694a23ed8e7c093f234aa691bdec2dcb4dc62872fead4",
+      "type": "png"
+    },
+    "assets/card/1328.png": {
+      "bytes": 2827588,
+      "sha256": "5fc29e972101d9deccd863aef3398abd055c50d7e29dfdf5725fc09afe7a9613",
+      "type": "png"
+    },
+    "assets/card/1329.png": {
+      "bytes": 2472583,
+      "sha256": "e51fe52ec10e2d32507dac950c96f9bbc3a87adf57e2c40a8a07f8f7751fce4b",
+      "type": "png"
+    },
+    "assets/card/1330.png": {
+      "bytes": 2526946,
+      "sha256": "e225de3cd28004e0bf000336ccc15058835a3d93309490cde32db7fc20f49ae9",
+      "type": "png"
+    },
+    "assets/card/1331.png": {
+      "bytes": 3003599,
+      "sha256": "5b413c2728a1f9fd8a87d0e45c8e23ada50428910444b677ff86d34c16734b5b",
+      "type": "png"
+    },
+    "assets/card/1332.png": {
+      "bytes": 2512302,
+      "sha256": "784cd7cf1d3bb47111ebb3c80987f275316bf8555694ec9dea44e58b752f2a27",
+      "type": "png"
+    },
+    "assets/card/1333.png": {
+      "bytes": 2374265,
+      "sha256": "a12572a25af92d522e283def5911cdd752ba509f99eba74529dfd0431c83e1ba",
+      "type": "png"
+    },
+    "assets/card/1334.png": {
+      "bytes": 2736484,
+      "sha256": "033c9cf064494de884d9ca11af1e1015caefaa72a872c71184eac9bbfa736435",
+      "type": "png"
+    },
+    "assets/card/1335.png": {
+      "bytes": 2345499,
+      "sha256": "9a72bf99811b802b6ffcfc035c0714dadb3a277282b1ab8be15477b9d4b995fe",
+      "type": "png"
+    },
+    "assets/card/1336.png": {
+      "bytes": 2308361,
+      "sha256": "c562626ff9b4f022c99459cb46f6f4d0ed143caf3dc8e6d1440c5b1bce5c9264",
+      "type": "png"
+    },
+    "assets/card/1337.png": {
+      "bytes": 2722836,
+      "sha256": "f52423fb756a7379f57f25dede46ee9715e3e0d44ab3473dfe4e06c00905f83c",
+      "type": "png"
+    },
+    "assets/card/1338.png": {
+      "bytes": 2581494,
+      "sha256": "04704c796c329f42c7ce6262d8820857abf2272737e15cdaaaf04ac28db6d0ef",
+      "type": "png"
+    },
+    "assets/card/1339.png": {
+      "bytes": 2952940,
+      "sha256": "eb01fe624e1e3503ff1f190d8deb333d0a67c43ce07e6634ee12cf1ec188e8c3",
+      "type": "png"
+    },
+    "assets/card/1340.png": {
+      "bytes": 2353340,
+      "sha256": "fcde52c8c63f7b378cbb49a7cc41ad57d155c1f111d82fe9a6a370da16c5b2f6",
+      "type": "png"
+    },
+    "assets/card/1341.png": {
+      "bytes": 2680269,
+      "sha256": "e82da16065e8616c6c7c5796c4078caaf2b3c7632145393cc423d087bc2f889a",
+      "type": "png"
+    },
+    "assets/card/sp-jiangwei.jpg": {
+      "bytes": 242886,
+      "sha256": "aba67036626885e356ef3fb641d58f05af8848a3d9f083260ab0f19ae970a505",
+      "type": "jpg"
+    },
+    "assets/card/sp-jiangwei_long.jpg": {
+      "bytes": 32691,
+      "sha256": "dfd64b4d4535a329a310a1413a3978f05fefbdd5369fe4c8dff7233f6f2d657b",
+      "type": "jpg"
+    },
+    "assets/cavalry/archer.png": {
+      "bytes": 33487,
+      "sha256": "cfa2008d064d5b5818b4167c4082b8e340208e7bd2f7da7ed21c896eceaff5ff",
+      "type": "png"
+    },
+    "assets/cavalry/basic.png": {
+      "bytes": 20225,
+      "sha256": "e6b85c261d39da912ed6337430884f699a2eb978f7087109437089a6a50f274c",
+      "type": "png"
+    },
+    "assets/cavalry/elephant.png": {
+      "bytes": 12475,
+      "sha256": "c219e7ab334394a66efe208a3a84d27f01f04d75cc51a5433ba2cd2dd41d0e98",
+      "type": "png"
+    },
+    "assets/cavalry/fulong.png": {
+      "bytes": 54543,
+      "sha256": "8ade05df18e9504f4526ccbc044389b5e89576e4e6698a5bfa7979ccc02494c6",
+      "type": "png"
+    },
+    "assets/cavalry/heavy.png": {
+      "bytes": 33633,
+      "sha256": "07232f3946e3fd423021193fd67590e3d8a975cbce8ac9a0729aae018951f86c",
+      "type": "png"
+    },
+    "assets/cavalry/iron.png": {
+      "bytes": 34473,
+      "sha256": "6d27f4636915e3902b8936ebabaa9e190fb5861aa9a517a8ae68d194fa965d67",
+      "type": "png"
+    },
+    "assets/cavalry/light.png": {
+      "bytes": 34509,
+      "sha256": "80841feea8019bb784e6e45789afa15879f5a17db19c99066f43b860ba7b63f1",
+      "type": "png"
+    },
+    "assets/cavalry/xiliang.png": {
+      "bytes": 34121,
+      "sha256": "33651e1c8a26405a584274447d2c5ca89930adc9ac1f3db9839117ab5768dcfd",
+      "type": "png"
+    },
+    "assets/index-65965214.js": {
+      "bytes": 1020241,
+      "sha256": "b3d06623292f5b0e07e10c27bb7c009ce601c652e2ce320ce43ac34c4de2b724",
+      "type": "js"
+    },
+    "assets/index-df009f57.css": {
+      "bytes": 165628,
+      "sha256": "df009f57cc1236232c249199c480b12fc615392e167ca16f3a00e3d07b96825f",
+      "type": "css"
+    },
+    "assets/infantry/basic.png": {
+      "bytes": 11457,
+      "sha256": "cb26e22af2fbacb33d136854da6ab6c7c4156745a49533f5ec96b6f49378b29b",
+      "type": "png"
+    },
+    "assets/infantry/guard.png": {
+      "bytes": 32530,
+      "sha256": "7359c176a6b3b2888032ebff2895945d6f488cf82581fbb1977f6bfcef7dcc23",
+      "type": "png"
+    },
+    "assets/infantry/heavy.png": {
+      "bytes": 32704,
+      "sha256": "80605643b3b9e5e508b55dbe8f7b1e3ec5d2a4e6fb8ccd4ca0ab7ef57f8d8087",
+      "type": "png"
+    },
+    "assets/infantry/pike.png": {
+      "bytes": 20248,
+      "sha256": "fe19732647b2de721e152caeebfbe751b0fab3192b9ba9fd7d17ab4e724de8e6",
+      "type": "png"
+    },
+    "assets/infantry/tribal.png": {
+      "bytes": 33446,
+      "sha256": "59d0acd433404f6aeeb02b5a2fd51ece421a06ef3762d301300b8d2a245d07e8",
+      "type": "png"
+    },
+    "assets/infantry/white-cloak.png": {
+      "bytes": 15677,
+      "sha256": "026b73189d3f0ce0c413ceca4b2e58abf14228c1d2e6ac1106b6612032d150ed",
+      "type": "png"
+    },
+    "assets/infantry/zhongyuan.png": {
+      "bytes": 50897,
+      "sha256": "0ee661a5870b6027ff507d34bc33c376eef6c412fe01741711b1d9ca6b43b33a",
+      "type": "png"
+    },
+    "assets/treasure/bieming.png": {
+      "bytes": 417711,
+      "sha256": "a7b3e15803a02952e75b0c927aa83cf74bfbf3cc395fca05fbf5ba82cb542dd6",
+      "type": "png"
+    },
+    "assets/treasure/bolang.png": {
+      "bytes": 392578,
+      "sha256": "7a07501acf3146a0d001382eb7c10c0a2b3e6d13970f8d22d3f16b6ee27e3b48",
+      "type": "png"
+    },
+    "assets/treasure/canghai.png": {
+      "bytes": 1036331,
+      "sha256": "5390446922f16ec8d6295e69bee2a83c480fc4d48b6f6ff40d375a8adc489d5e",
+      "type": "png"
+    },
+    "assets/treasure/chengying.png": {
+      "bytes": 521057,
+      "sha256": "1c5f675cd38107a2f0969809b51130e8d4430d475063c7d911ebc7763366577b",
+      "type": "png"
+    },
+    "assets/treasure/dajiang.png": {
+      "bytes": 563259,
+      "sha256": "a0715f2ebc769efc76bddfe86d773b6c17f75cce75d8acf0d7b0f8b2e0e112b9",
+      "type": "png"
+    },
+    "assets/treasure/dalu.png": {
+      "bytes": 456340,
+      "sha256": "9e227f0718df8f1472eae149e5c6cc2dab9df26d8af639bdb6e605811490c1c5",
+      "type": "png"
+    },
+    "assets/treasure/fenran.png": {
+      "bytes": 1708538,
+      "sha256": "e571dadd5ce84195b3b42ba27fa47d3acf0217a08efd365d1d2ba7cf68e25756",
+      "type": "png"
+    },
+    "assets/treasure/jingni.png": {
+      "bytes": 396823,
+      "sha256": "b48842d1ddf706ce3c2161e3b18d4fab55364410767ef2d4e9187521217d6b79",
+      "type": "png"
+    },
+    "assets/treasure/jingyangwanren.png": {
+      "bytes": 435940,
+      "sha256": "e158d906c2920a43f4dd16341e4b2483cd91ad64ba7be059bfa2dfb210ac355e",
+      "type": "png"
+    },
+    "assets/treasure/jinjiu.png": {
+      "bytes": 436707,
+      "sha256": "2d14026e6b74ca4bb015351b40f03f7340866400632dd53d271412545a6cb4d3",
+      "type": "png"
+    },
+    "assets/treasure/jushu.png": {
+      "bytes": 487277,
+      "sha256": "a4c8c30f0af6af14fa04e3d7076d10f6abd45554ebeed284f6f9ad3a85d08f1f",
+      "type": "png"
+    },
+    "assets/treasure/kunwu.png": {
+      "bytes": 416395,
+      "sha256": "6c40d152825b464877be3b39ff2e448ee596adc300933b1ceeb2adeffd32df0a",
+      "type": "png"
+    },
+    "assets/treasure/longlin.png": {
+      "bytes": 437264,
+      "sha256": "c5f601934bf3a0b000d3d860734c9ec13c315e7743b1c186d61d367d597116cc",
+      "type": "png"
+    },
+    "assets/treasure/louying.png": {
+      "bytes": 543052,
+      "sha256": "6247765b0bbda812e5a6acd2ca10c0e5005bbf33be7a5a5e12d4a57b88ce5084",
+      "type": "png"
+    },
+    "assets/treasure/minghong.png": {
+      "bytes": 494897,
+      "sha256": "fd4ba6e910dc3021f4fd803eb243ff1910952c521588d331c7144be6cf17dcd7",
+      "type": "png"
+    },
+    "assets/treasure/mingshangouyue.png": {
+      "bytes": 291092,
+      "sha256": "f9f89a9a846299b64678b71259e0bb7b2dc5303eedb0de3d060faf439794ecf3",
+      "type": "png"
+    },
+    "assets/treasure/qi.png": {
+      "bytes": 442421,
+      "sha256": "36c367c493d72fb03b95ab8ac53cb061483e9d390522cddb570f593a566c37bc",
+      "type": "png"
+    },
+    "assets/treasure/qianjun.png": {
+      "bytes": 460982,
+      "sha256": "4de855ee19c44a9cedb7c3d4492d4d077186e7df006b36ff4a9e8b5b23169e64",
+      "type": "png"
+    },
+    "assets/treasure/qulu.png": {
+      "bytes": 487540,
+      "sha256": "da93735f477248a90b1af93bcdcaed76c560eeff26d74415cd8c93565ed5ceec",
+      "type": "png"
+    },
+    "assets/treasure/renfeng.png": {
+      "bytes": 475518,
+      "sha256": "0bb6d387be5552c43b019e9133012892af6a7c3d1ebf4549955af6bf7383ae62",
+      "type": "png"
+    },
+    "assets/treasure/shanjun.png": {
+      "bytes": 519830,
+      "sha256": "992c889fbef8e4158367363999c6f616cc90334f8ba41cbcbceb1bff625f4c9c",
+      "type": "png"
+    },
+    "assets/treasure/shaofu.png": {
+      "bytes": 443126,
+      "sha256": "1a812099cf4d82626f88d9eefa6d318d1c3c0a31aa8859e00bf818108a174a84",
+      "type": "png"
+    },
+    "assets/treasure/shenfeng.png": {
+      "bytes": 449540,
+      "sha256": "cb77586acaa7ef4b8a175ab2bfcbd7ca9b5a8beda4cd6eb0ec17745daed2699a",
+      "type": "png"
+    },
+    "assets/treasure/taie.png": {
+      "bytes": 435086,
+      "sha256": "4ca50012b4a66038d3c455a41e650917fa75d5122a73d34c9ea7b4366f611cb7",
+      "type": "png"
+    },
+    "assets/treasure/tengshe.png": {
+      "bytes": 334213,
+      "sha256": "829043903a258195241d4a087713770a8cb5be876ed8d399eef04f38c63b4afe",
+      "type": "png"
+    },
+    "assets/treasure/tianwen.png": {
+      "bytes": 533125,
+      "sha256": "2a2b8a8d0684416a0e487af671c84cb143af9332821d762dd17f3e9bf8b98b68",
+      "type": "png"
+    },
+    "assets/treasure/tongsu.png": {
+      "bytes": 402981,
+      "sha256": "11680a87533ed98ee97b3fe8e43415dd2aec34feab6542f5e16b9afbbe47bd56",
+      "type": "png"
+    },
+    "assets/treasure/weizhisan_gong.png": {
+      "bytes": 508252,
+      "sha256": "63e1f92c3c76ca4ebf3fc9e6a8a7a8ab1a30714ede3d2980004aeb1073f69d4e",
+      "type": "png"
+    },
+    "assets/treasure/wuhao.png": {
+      "bytes": 467960,
+      "sha256": "b9ab471c1f4fc9b5a935fe6d6baad3663e8dcaaf3e8b0046c2dfe3427236a17e",
+      "type": "png"
+    },
+    "assets/treasure/xinghan.png": {
+      "bytes": 851901,
+      "sha256": "23421699c441485dcec1bc22c74aa956447414f13cfd565aba448b3f4d138572",
+      "type": "png"
+    },
+    "assets/treasure/xiuni.png": {
+      "bytes": 491117,
+      "sha256": "77543838ad914ba2f10ccdbd1c0fe242efb4854e0ecc3395a1fe36f61eb54b10",
+      "type": "png"
+    },
+    "assets/treasure/xuanyi.png": {
+      "bytes": 376800,
+      "sha256": "ef710819025d0bab1bf2dcfcb607259ca2264493a3629da957610ea39532c09f",
+      "type": "png"
+    },
+    "assets/treasure/xushibishou.png": {
+      "bytes": 468513,
+      "sha256": "e9c9f9e3f8cb95a36983eaa4cb11031ce77af865a4b42f4f883292e50283a8b1",
+      "type": "png"
+    },
+    "assets/treasure/yanri.png": {
+      "bytes": 437598,
+      "sha256": "c4cf3d45b372d9147d774fa1798dc744cc27027b1be66103bc24db153807b7f2",
+      "type": "png"
+    },
+    "assets/treasure/youpiao.png": {
+      "bytes": 455502,
+      "sha256": "7586b37ca2935a54b28942e5663d05d4869474392d09f992ced1588113e50b0d",
+      "type": "png"
+    },
+    "assets/treasure/yuanrong.png": {
+      "bytes": 607980,
+      "sha256": "0830ad2127823713510409278b150cee95d0253e6cef06586eee9410780010ff",
+      "type": "png"
+    },
+    "assets/treasure/zhangri.png": {
+      "bytes": 593460,
+      "sha256": "d00ff8d96bbabedba9e103fbd01ce719b6d21c64105d30614757d7f16f060ee8",
+      "type": "png"
+    },
+    "assets/treasure/zhengang.png": {
+      "bytes": 445341,
+      "sha256": "73d63145357666c4e1b4c7f1c4d42c739847732bcc7e1db6526f703abec55ad9",
+      "type": "png"
+    },
+    "assets/treasure/zhengjiaoqiang.png": {
+      "bytes": 294831,
+      "sha256": "9f7720b6061da1694300454a9d9f8146b075c714f60e975afce8240cf4374ce2",
+      "type": "png"
+    },
+    "assets/ui/001_ui-002523-255217B4-00000F96.png": {
+      "bytes": 4291,
+      "sha256": "d6529157e8787e900ef1d4ddc1ad4f410430eb189f34acfb36cef74a3b212bed",
+      "type": "png"
+    },
+    "assets/ui/001_ui-003826-253B2270-00010AFF.png": {
+      "bytes": 68320,
+      "sha256": "2e6c63fa232e2090ad60201f4d41cad895f137e4cde6e7eabd514c11327fddce",
+      "type": "png"
+    },
+    "assets/ui/001_ui-008199-154470C4-00134E34.png": {
+      "bytes": 1279377,
+      "sha256": "356b2894c9eefa861ec040e4db8dbf086b4b33162b312e4e9f4a94b24712840b",
+      "type": "png"
+    },
+    "assets/ui/001_ui-008244-173C9534-00232491.png": {
+      "bytes": 2309811,
+      "sha256": "50dad6c270c166b69569e3a5613c75c8bf844213c4d48a10fc80775279de356d",
+      "type": "png"
+    },
+    "assets/ui/001_ui-008871-25520860-00000F53.png": {
+      "bytes": 4259,
+      "sha256": "3b11eea06f8f089612eac92bb224fc6854d74ed8fc01b662deb54ba216066f90",
+      "type": "png"
+    },
+    "assets/ui/001_ui-009408-383CBF64-000042A9.png": {
+      "bytes": 17280,
+      "sha256": "6dac1f7e7af8b0cc9b26df59056277d03ca834944a3ed3a1a11fd4960ada0e60",
+      "type": "png"
+    },
+    "assets/ui/001_ui-010308-348BDD90-000009F2.png": {
+      "bytes": 2639,
+      "sha256": "43552fbad447c7046e8f6db476f75321cfee3bcf00917a536ff844da5ab0bcef",
+      "type": "png"
+    },
+    "assets/ui/001_ui-010309-348FAEBC-000003FC.png": {
+      "bytes": 1130,
+      "sha256": "ed1a73f23c8f007b72c183c1841146dbcfa0e80782d951d2fabb7ea6b5dbd017",
+      "type": "png"
+    },
+    "assets/ui/001_ui-010311-293CDF34-00001250.png": {
+      "bytes": 4697,
+      "sha256": "d6c34d44cad9410617125fb43693e8f5b148ce296dc7082893bfa267fc19c6d3",
+      "type": "png"
+    },
+    "assets/ui/bg.png": {
+      "bytes": 34858,
+      "sha256": "4cb7a416e03892f3b4c5c0de289292e3fb2d0ecad0bb24e20e77e7c1276d3c66",
+      "type": "png"
+    },
+    "assets/ui/bg2.png": {
+      "bytes": 250028,
+      "sha256": "a90afe2217a5eba19465f461f3a1447e79d1a24144a279e2819d0f6efaee3c77",
+      "type": "png"
+    },
+    "assets/ui/blue-hp-bar.png": {
+      "bytes": 9535,
+      "sha256": "10f11dbd2a0a4fc38e38128f7844a20bfbca2876158e21ed14dc3ea0e86aa85d",
+      "type": "png"
+    },
+    "assets/ui/camp1.png": {
+      "bytes": 3037,
+      "sha256": "962e246f671da81e0b1ee2edba821c37f8064fcc0cab3a54825cc2fc0f5795dd",
+      "type": "png"
+    },
+    "assets/ui/camp2.png": {
+      "bytes": 3155,
+      "sha256": "447ebd7953d1f0088e7de2aaad5a7973cdfe3b01a9ac1f5dbdc3b6c3235a8fac",
+      "type": "png"
+    },
+    "assets/ui/camp3.png": {
+      "bytes": 2838,
+      "sha256": "af3408d3c3fcf8f3f78cfb6795be8eccb961eb3b6219b94b2f3fac30108c0d4a",
+      "type": "png"
+    },
+    "assets/ui/camp4.png": {
+      "bytes": 2940,
+      "sha256": "ecef9e6431cabb99adf702c57dacaed16033a9fec730a11e23670c5ad8c26ab8",
+      "type": "png"
+    },
+    "assets/ui/camp5.png": {
+      "bytes": 2981,
+      "sha256": "cd04637c0fea89aab667850788458376bd93608f6c1bc1f3ae9df516e166b768",
+      "type": "png"
+    },
+    "assets/ui/camp6.png": {
+      "bytes": 2495,
+      "sha256": "f977f79e897a2cfc6257a7b5937300075a5f13016a8253bd282bb402c24fe1e7",
+      "type": "png"
+    },
+    "assets/ui/card.png": {
+      "bytes": 10436,
+      "sha256": "368855fae7ad6ce2830bfcbaacd9143f2c0b4f68dccf3b8047ff856b9c7e7290",
+      "type": "png"
+    },
+    "assets/ui/juexing.png": {
+      "bytes": 25088,
+      "sha256": "e22b74e41a16a885eee3267655e8714e9090816424d106d0bdbe1d14780dd6ec",
+      "type": "png"
+    },
+    "assets/ui/logo.png": {
+      "bytes": 95335,
+      "sha256": "87e30293b8817659c2b24bd5609987be9aafe615ee0e277fc5405cbfe933e792",
+      "type": "png"
+    },
+    "assets/ui/red-hp-bar.png": {
+      "bytes": 11170,
+      "sha256": "a64bf7b37b2eb44ea2c1ea79482ee251d96ef307fa1ad5f53f6e1f09dd4ad5a2",
+      "type": "png"
+    },
+    "assets/ui/skill_a.png": {
+      "bytes": 9810,
+      "sha256": "5ed6f9871a3af44c5849e57c617ce1d9f5ce2c44e2c1d1330b53331a9145ebc1",
+      "type": "png"
+    },
+    "assets/ui/skill_a_b.png": {
+      "bytes": 8216,
+      "sha256": "581ae7a0d8ce2896884f6eeb31f39f7152d6c790ce28bc2c9f45a7a77915d8e8",
+      "type": "png"
+    },
+    "assets/ui/skill_add.png": {
+      "bytes": 16601,
+      "sha256": "1a12999fe285c70f54a633126694547bf62a64f098c0e225673f2d3a1b842e2f",
+      "type": "png"
+    },
+    "assets/ui/skill_b.png": {
+      "bytes": 9627,
+      "sha256": "92acf7c5710ae6ab02c12abf7e80e9096a6087ca9bdb2e7b02f90e1e8cb74819",
+      "type": "png"
+    },
+    "assets/ui/skill_b_b.png": {
+      "bytes": 7699,
+      "sha256": "498998e95e4e06cd558f3e4c819de5edc3900d0ca5b2b2a0100beaaf1a1cee9a",
+      "type": "png"
+    },
+    "assets/ui/skill_bd.png": {
+      "bytes": 8894,
+      "sha256": "cf039f4483277e4adc334f018924fa2c7462f5b3004da1116f7aa407ce88044c",
+      "type": "png"
+    },
+    "assets/ui/skill_da.png": {
+      "bytes": 10424,
+      "sha256": "6e081bf572f489002287c5eea4ff311081264480b71ef36162e4b984648e6d60",
+      "type": "png"
+    },
+    "assets/ui/skill_ds.png": {
+      "bytes": 10352,
+      "sha256": "ccccaf07e88136a57c0cb3383328a3aad8c3da0e4901263734721824fa2c8ef6",
+      "type": "png"
+    },
+    "assets/ui/skill_none.png": {
+      "bytes": 20436,
+      "sha256": "5fdff58293e7d2c03f0dd0ff4fcc06eed6d8ad4b3b90cca59a6b383764660c40",
+      "type": "png"
+    },
+    "assets/ui/skill_s.png": {
+      "bytes": 9750,
+      "sha256": "2de77f09b489e74d79d43d5b31fe3e70f74ce1f261c500c6a918376db538a035",
+      "type": "png"
+    },
+    "assets/ui/skill_s_b.png": {
+      "bytes": 8040,
+      "sha256": "4a80bc4139ab9ddca18f862aec1d28035293a5b7249ad8dddfbbac07185dc13f",
+      "type": "png"
+    },
+    "assets/ui/skill_zd.png": {
+      "bytes": 9187,
+      "sha256": "b95fccaf6a058771cb54a962ba41376264fddc89095f618b986bdc252c2362bd",
+      "type": "png"
+    },
+    "assets/ui/skill_zh.png": {
+      "bytes": 9099,
+      "sha256": "a6125eb4c50ac2ed90b4e5d89ca28eeedf1773d39a2c88b83d15a291e3975062",
+      "type": "png"
+    },
+    "assets/ui/skill_zj.png": {
+      "bytes": 8458,
+      "sha256": "0b4621db2be5f6214bf469e8408ff7ab573da30bcbd7d09b871286d780aff286",
+      "type": "png"
+    },
+    "assets/ui/skilluis.png": {
+      "bytes": 357468,
+      "sha256": "eb9be648fc4e47e0a35f7ba1bed048d748a04cdd16f31166ceab73a1cbbd7464",
+      "type": "png"
+    },
+    "assets/ui/stbtn-1.png": {
+      "bytes": 16468,
+      "sha256": "663a5361f7de5ebd1571c787408836c713302d2773c3786295e66a025946a9b8",
+      "type": "png"
+    },
+    "assets/ui/title_bg.png": {
+      "bytes": 41710,
+      "sha256": "0648750cf9ef591a6ba858b09fdb73adca2436a35a19ec35e898875c40181870",
+      "type": "png"
+    },
+    "assets/vue.svg": {
+      "bytes": 496,
+      "sha256": "5532db34f1c52841881bab8aeca6c3e8d092bd21a689a65f4d8f8cf8041eef9d",
+      "type": "svg"
+    },
+    "crest.svg": {
+      "bytes": 237,
+      "sha256": "501605a3fa113e6509654eb38624b36bf543037a2769b0773ac81d3f569b770b",
+      "type": "svg"
+    },
+    "environments/xingtuan-december.json": {
+      "bytes": 55682,
+      "sha256": "17e218d59b4bf14e02d6439bc7439523146a0b1cbc01b8c622168d12a85b09c1",
+      "type": "json"
+    },
+    "environments/xingtuan-september.json": {
+      "bytes": 27843,
+      "sha256": "acc6cb5c928d7c88f9919614b5351d4d9b05619a035382e07d3d8f4e73c54380",
+      "type": "json"
+    },
+    "group.jpg": {
+      "bytes": 151608,
+      "sha256": "aeebe76339b6b7311cdaf31410b16bd7c778686426d7c9a15a5a7df8a6fb24ee",
+      "type": "jpg"
+    },
+    "index.html": {
+      "bytes": 514,
+      "sha256": "6947fbe52d2c01272b1bec86c5d6caf01cfa49924e65ec81c66e5e21aa9a6d50",
+      "type": "html"
+    },
+    "vite.svg": {
+      "bytes": 1497,
+      "sha256": "4a748afd443918bb16591c834c401dae33e87861ab5dbad0811c3a3b4a9214fb",
+      "type": "svg"
+    }
+  }
+}
