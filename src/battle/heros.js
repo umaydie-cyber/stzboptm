@@ -37,7 +37,7 @@ const zhugeLiang = {
 };
 
 const empressBu = {
-    id: 1270, name: '步皇后', camp: 3, star: 5, cost: 25, army: 2, limit: 2, skill: 1321,
+    id: 1270, name: '步皇后', female: true, camp: 3, star: 5, cost: 25, army: 2, limit: 2, skill: 1321,
     attrs: { atk: 70, def: 78, int: 88, spd: 36, des: 20 },
     attrs_grow: { atk: 1.22, def: 1.26, int: 1.54, spd: 0.43, des: 1.43 }
 };
@@ -55,13 +55,13 @@ const luMeng = {
 };
 
 const daQiaoGuard = {
-    name: '大乔', camp: 3, star: 4, cost: 20, army: 1, limit: 3, skill: 1153,
+    name: '大乔', female: true, camp: 3, star: 4, cost: 20, army: 1, limit: 3, skill: 1153,
     attrs: { atk: 57, def: 75, int: 82, spd: 54, des: 11 },
     attrs_grow: { atk: 0.64, def: 0.84, int: 1.01, spd: 0.60, des: 0.66 }
 };
 
 const xiaoQiaoGuard = {
-    name: '小乔', camp: 3, star: 4, cost: 20, army: 1, limit: 2, skill: 1187,
+    name: '小乔', female: true, camp: 3, star: 4, cost: 20, army: 1, limit: 2, skill: 1187,
     attrs: { atk: 77, def: 53, int: 81, spd: 61, des: 10 },
     attrs_grow: { atk: 0.86, def: 0.59, int: 1.00, spd: 0.68, des: 0.60 }
 };
@@ -121,7 +121,7 @@ const panZhangGuard = {
 };
 
 const huaManGuard = {
-    name: '花鬘', camp: 5, star: 4, cost: 25, army: 1, limit: 4, skill: 1243,
+    name: '花鬘', female: true, camp: 5, star: 4, cost: 25, army: 1, limit: 4, skill: 1243,
     attrs: { atk: 80, def: 71, int: 60, spd: 58, des: 6 },
     attrs_grow: { atk: 1.11, def: 0.98, int: 0.75, spd: 0.97, des: 0.45 }
 };
@@ -169,7 +169,7 @@ const quanCongGuard = {
 };
 
 const wangMeirenGuard = {
-    name: '王美人', camp: 4, star: 4, cost: 15, army: 3, limit: 2, skill: 1235,
+    name: '王美人', female: true, camp: 4, star: 4, cost: 15, army: 3, limit: 2, skill: 1235,
     attrs: { atk: 60, def: 78, int: 83, spd: 86, des: 3 },
     attrs_grow: { atk: 0.67, def: 0.70, int: 1.01, spd: 0.86, des: 0.15 }
 };
@@ -193,7 +193,7 @@ const xuShuGuard = {
 };
 
 const xiahouYuejiGuard = {
-    name: '夏侯月姬', camp: 1, star: 4, cost: 25, army: 3, limit: 2, skill: 1261, portraitId: '02',
+    name: '夏侯月姬', female: true, camp: 1, star: 4, cost: 25, army: 3, limit: 2, skill: 1261, portraitId: '02',
     attrs: { atk: 85, def: 77, int: 70, spd: 80, des: 10 },
     attrs_grow: { atk: 1.13, def: 0.93, int: 0.76, spd: 1.15, des: 0.50 }
 };
@@ -285,13 +285,13 @@ const cavalryLuBu = {
 };
 
 const ladyDing = {
-    id: 1217, name: '丁夫人', camp: 2, star: 4, cost: 15, army: 2, limit: 2, skill: 1300, portraitId: '02',
+    id: 1217, name: '丁夫人', female: true, camp: 2, star: 4, cost: 15, army: 2, limit: 2, skill: 1300, portraitId: '02',
     attrs: { atk: 50, def: 72, int: 66, spd: 24, des: 19 },
     attrs_grow: { atk: 0.53, def: 0.76, int: 0.48, spd: 0.23, des: 1.07 }
 };
 
 const zhangJiArcher = {
-    id: 1221, name: '张姬', camp: 1, star: 5, cost: 25, army: 1, limit: 3, skill: 1301,
+    id: 1221, name: '张姬', female: true, camp: 1, star: 5, cost: 25, army: 1, limit: 3, skill: 1301,
     attrs: { atk: 94, def: 81, int: 42, spd: 53, des: 7 },
     attrs_grow: { atk: 1.77, def: 1.42, int: 0.39, spd: 0.86, des: 0.45 }
 };
@@ -321,7 +321,7 @@ const haoZhao = {
 };
 
 const ladyMi = {
-    id: 1230, name: '麋夫人', camp: 1, star: 4, cost: 15, army: 1, limit: 4, skill: 1305, portraitId: '02',
+    id: 1230, name: '麋夫人', female: true, camp: 1, star: 4, cost: 15, army: 1, limit: 4, skill: 1305, portraitId: '02',
     attrs: { atk: 65, def: 48, int: 80, spd: 41, des: 11 },
     attrs_grow: { atk: 0.68, def: 0.51, int: 0.84, spd: 0.43, des: 0.62 }
 };
@@ -333,7 +333,7 @@ const infantryJiangWei = {
 };
 
 const guanYinping = {
-    id: 1048, name: '关银屏', camp: 1, star: 5, cost: 30, army: 2, limit: 2, skill: 1114,
+    id: 1048, name: '关银屏', female: true, camp: 1, star: 5, cost: 30, army: 2, limit: 2, skill: 1114,
     attrs: { atk: 80, def: 84, int: 63, spd: 33, des: 15 },
     attrs_grow: { atk: 1.52, def: 1.85, int: 0.63, spd: 0.43, des: 1.17 }
 };
@@ -364,7 +364,7 @@ const ganNingGuard = {
 };
 
 const zhangNing = {
-    id: 1239, name: '张宁', camp: 5, star: 5, cost: 30, army: 2, limit: 2, skill: 1311, bowConversion: 'crossbow',
+    id: 1239, name: '张宁', female: true, camp: 5, star: 5, cost: 30, army: 2, limit: 2, skill: 1311, bowConversion: 'crossbow',
     attrs: { atk: 37, def: 72, int: 88, spd: 47, des: 14 },
     attrs_grow: { atk: 0.88, def: 1.70, int: 2.38, spd: 0.71, des: 1.26 }
 };
@@ -382,7 +382,7 @@ const dengAi = {
 };
 
 const qiaoSisters = {
-    id: 1245, name: '小乔&大乔', camp: 3, star: 5, cost: 35, army: 2, limit: 2, skill: 1312,
+    id: 1245, name: '小乔&大乔', female: true, camp: 3, star: 5, cost: 35, army: 2, limit: 2, skill: 1312,
     attrs: { atk: 80, def: 50, int: 88, spd: 31, des: 30 },
     attrs_grow: { atk: 1.14, def: 0.88, int: 1.55, spd: 0.50, des: 2.88 }
 };
@@ -424,7 +424,7 @@ const muLuDaWang = {
 };
 
 const empressGuo = {
-    id: 1257, name: '郭皇后', camp: 2, star: 4, cost: 20, army: 1, limit: 4, skill: 1314,
+    id: 1257, name: '郭皇后', female: true, camp: 2, star: 4, cost: 20, army: 1, limit: 4, skill: 1314,
     attrs: { atk: 50, def: 42, int: 85, spd: 36, des: 17 },
     attrs_grow: { atk: 0.39, def: 0.52, int: 1.13, spd: 0.40, des: 0.90 }
 };
@@ -496,7 +496,7 @@ const jinhuanSanjieGuard = {
 };
 
 const ladyZhuRong = {
-    id: 1285, name: '祝融夫人', camp: 5, star: 5, cost: 25, army: 3, limit: 3, skill: 1332,
+    id: 1285, name: '祝融夫人', female: true, camp: 5, star: 5, cost: 25, army: 3, limit: 3, skill: 1332,
     infantryConversion: 'tribal',
     attrs: { atk: 88, def: 81, int: 30, spd: 73, des: 3 },
     attrs_grow: { atk: 1.91, def: 1.24, int: 0.32, spd: 1.01, des: 0.25 }
@@ -580,7 +580,7 @@ export const __HEROS__ = [
         attrs_grow: { atk: 1.01, def: 1.60, int: 2.33, spd: 0.44, des: 1.39 }
     },
     {
-        id: 1334, name: '何太后', camp: 4, star: 5, cost: 25, army: 1, limit: 3, skill: 1377,
+        id: 1334, name: '何太后', female: true, camp: 4, star: 5, cost: 25, army: 1, limit: 3, skill: 1377,
         infantryConversion: 'guard',
         attrs: { atk: 68, def: 77, int: 81, spd: 53, des: 10 },
         attrs_grow: { atk: 0.82, def: 1.40, int: 1.37, spd: 0.64, des: 0.72 }
@@ -623,12 +623,12 @@ export const __HEROS__ = [
         attrs_grow: { atk: 0.82, def: 1.53, int: 2.08, spd: 0.95, des: 1.52 }
     },
     {
-        id: 1289, name: '甄洛', camp: 5, star: 5, cost: 20, army: 1, limit: 3, skill: 1337,
+        id: 1289, name: '甄洛', female: true, camp: 5, star: 5, cost: 20, army: 1, limit: 3, skill: 1337,
         attrs: { atk: 65, def: 75, int: 90, spd: 42, des: 10 },
         attrs_grow: { atk: 1.31, def: 1.29, int: 0.88, spd: 0.85, des: 0.94 }
     },
     {
-        id: 1288, name: '蔡文姬', camp: 4, star: 5, cost: 20, army: 3, limit: 2, skill: 1336,
+        id: 1288, name: '蔡文姬', female: true, camp: 4, star: 5, cost: 20, army: 3, limit: 2, skill: 1336,
         attrs: { atk: 61, def: 72, int: 90, spd: 85, des: 2 },
         attrs_grow: { atk: 0.82, def: 0.80, int: 1.31, spd: 0.95, des: 0.14 }
     },
@@ -1322,7 +1322,7 @@ export const __HEROS__ = [
         attrs_grow: { atk: 1.01, def: 1.94, int: 2.87, spd: 0.54, des: 1.42 }
     },
     {
-        id: 1023, name: "冯嫽", camp: 4, star: 5, cost: 30, army: 3, limit: 2, skill: 1050,
+        id: 1023, name: "冯嫽", female: true, camp: 4, star: 5, cost: 30, army: 3, limit: 2, skill: 1050,
         infantryConversion: 'guard',
         attrs: { atk: 50, def: 86, int: 82, spd: 86, des: 12 },
         attrs_grow: { atk: 0.73, def: 1.46, int: 1.72, spd: 1.52, des: 0.79 }
@@ -1360,7 +1360,7 @@ export const __HEROS__ = [
     },
     guoJia,
     {
-        id: 1032, name: "张春华", camp: 2, star: 5, cost: 25, army: 1, limit: 3, skill: 1087,
+        id: 1032, name: "张春华", female: true, camp: 2, star: 5, cost: 25, army: 1, limit: 3, skill: 1087,
         attrs: { atk: 77, def: 56, int: 82, spd: 55, des: 9 },
         attrs_grow: { atk: 1.24, def: 0.75, int: 1.55, spd: 1.04, des: 1.02 }
     },
@@ -1415,17 +1415,17 @@ export const __HEROS__ = [
         attrs_grow: { atk: 2.50, def: 2.00, int: 0.33, spd: 0.51, des: 1.73 }
     },
     {
-        id: 1045, name: '王异', camp: 2, star: 5, cost: 25, army: 1, limit: 4, skill: 1105,
+        id: 1045, name: '王异', female: true, camp: 2, star: 5, cost: 25, army: 1, limit: 4, skill: 1105,
         attrs: { atk: 88, def: 52, int: 90, spd: 53, des: 9 },
         attrs_grow: { atk: 1.42, def: 0.84, int: 1.70, spd: 0.86, des: 0.72 }
     },
     {
-        id: 1046, name: 'XP大乔', camp: 3, star: 5, cost: 25, army: 2, limit: 3, skill: 1112,
+        id: 1046, name: 'XP大乔', female: true, camp: 3, star: 5, cost: 25, army: 2, limit: 3, skill: 1112,
         attrs: { atk: 44, def: 68, int: 69, spd: 46, des: 17 },
         attrs_grow: { atk: 0.59, def: 1.86, int: 2.00, spd: 0.68, des: 1.64 }
     },
     {
-        id: 1047, name: '貂蝉', camp: 5, star: 5, cost: 25, army: 2, limit: 2, skill: 1113,
+        id: 1047, name: '貂蝉', female: true, camp: 5, star: 5, cost: 25, army: 2, limit: 2, skill: 1113,
         attrs: { atk: 75, def: 72, int: 88, spd: 58, des: 17 },
         attrs_grow: { atk: 1.27, def: 1.33, int: 1.63, spd: 0.71, des: 1.73 }
     },
@@ -1466,7 +1466,7 @@ export const __HEROS__ = [
         attrs_grow: { atk: 0.68, def: 1.55, int: 2.23, spd: 1.52, des: 0.31 }
     },
     {
-        id: 1058, name: '黄月英', camp: 1, star: 5, cost: 25, army: 2, limit: 2, skill: 1140,
+        id: 1058, name: '黄月英', female: true, camp: 1, star: 5, cost: 25, army: 2, limit: 2, skill: 1140,
         attrs: { atk: 33, def: 70, int: 94, spd: 29, des: 16 },
         attrs_grow: { atk: 0.53, def: 1.13, int: 1.90, spd: 0.47, des: 1.81 }
     },
@@ -1491,7 +1491,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1149, 0] }
     },
     {
-        id: 1063, name: '辛宪英', camp: 2, star: 4, cost: 20, army: 2, limit: 2, skill: 1150,
+        id: 1063, name: '辛宪英', female: true, camp: 2, star: 4, cost: 20, army: 2, limit: 2, skill: 1150,
         attrs: { atk: 57, def: 68, int: 83, spd: 32, des: 22 },
         attrs_grow: { atk: 0.57, def: 0.68, int: 1.21, spd: 0.32, des: 1.47 },
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1045, 0] }
@@ -1599,7 +1599,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1055, 0] }
     },
     {
-        id: 1085, name: '吕姬', camp: 5, star: 4, cost: 20, army: 3, limit: 2, skill: 1182,
+        id: 1085, name: '吕姬', female: true, camp: 5, star: 4, cost: 20, army: 3, limit: 2, skill: 1182,
         attrs: { atk: 86, def: 68, int: 45, spd: 86, des: 2 },
         attrs_grow: { atk: 1.33, def: 0.78, int: 0.40, spd: 1.33, des: 0.13 },
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1180, 0] }
@@ -1651,7 +1651,7 @@ export const __HEROS__ = [
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1189, 0] }
     },
     {
-        id: 1096, name: '袁姬', camp: 4, star: 4, cost: 20, army: 1, limit: 3, skill: 1198,
+        id: 1096, name: '袁姬', female: true, camp: 4, star: 4, cost: 20, army: 1, limit: 3, skill: 1198,
         attrs: { atk: 65, def: 50, int: 82, spd: 57, des: 10 },
         attrs_grow: { atk: 0.59, def: 0.45, int: 1.08, spd: 0.57, des: 0.54 },
         landGuard: { landLevel: 5, heroLevel: 20, arms: 3600, attributeBonus: 5, skillLevel: 5, equipskill: [1196, 0] }
@@ -2365,7 +2365,7 @@ export const __HEROS__ = [
         }
     },
     {
-        id: 1202, name: '马云禄', camp: 1, star: 5, cost: 25, army: 3, limit: 3, skill: 1288, portraitId: '02',
+        id: 1202, name: '马云禄', female: true, camp: 1, star: 5, cost: 25, army: 3, limit: 3, skill: 1288, portraitId: '02',
         attrs: { atk: 89, def: 78, int: 55, spd: 88, des: 3 },
         attrs_grow: { atk: 1.56, def: 1.14, int: 0.57, spd: 1.42, des: 0.24 },
         landGuard: {
@@ -2508,7 +2508,7 @@ export const __HEROS__ = [
         landGuard: { ...levelEightGuard, troops: { bowType: 'crossbow' }, equipskill: [1167, 1175] }
     },
     {
-        id: 1309, name: 'SP伏寿', camp: 4, star: 5, cost: 25, army: 1, limit: 2, skill: 1353, portraitId: '02',
+        id: 1309, name: 'SP伏寿', female: true, camp: 4, star: 5, cost: 25, army: 1, limit: 2, skill: 1353, portraitId: '02',
         attrs: { atk: 76, def: 65, int: 88, spd: 42, des: 6 },
         attrs_grow: { atk: 1.10, def: 0.94, int: 1.49, spd: 0.56, des: 0.39 },
         landGuard: { ...levelEightGuard, troops: { bowType: 'crossbow' }, equipskill: [1273, 1014] }
@@ -2518,7 +2518,7 @@ export const __HEROS__ = [
         landGuard: { ...levelEightGuard, troops: { infantryType: 'guard' }, equipskill: [1313, 1156] }
     },
     {
-        id: 1305, name: '孙尚香', camp: 3, star: 5, cost: 25, army: 1, limit: 4, skill: 1350, portraitId: '02',
+        id: 1305, name: '孙尚香', female: true, camp: 3, star: 5, cost: 25, army: 1, limit: 4, skill: 1350, portraitId: '02',
         attrs: { atk: 90, def: 77, int: 62, spd: 59, des: 9 },
         attrs_grow: { atk: 1.70, def: 1.35, int: 0.57, spd: 0.79, des: 0.72 },
         landGuard: { ...levelEightGuard, troops: { bowType: 'longbow' }, equipskill: [1260, 1012] }
@@ -2558,7 +2558,7 @@ export const __HEROS__ = [
         landGuard: { ...levelEightGuard, troops: { cavalryType: 'iron' }, equipskill: [1207, 1116] }
     },
     {
-        id: 1301, name: '严氏', camp: 5, star: 4, cost: 20, army: 3, limit: 2, skill: 1346, portraitId: '02',
+        id: 1301, name: '严氏', female: true, camp: 5, star: 4, cost: 20, army: 3, limit: 2, skill: 1346, portraitId: '02',
         attrs: { atk: 90, def: 63, int: 67, spd: 75, des: 1 },
         attrs_grow: { atk: 1.14, def: 0.81, int: 0.86, spd: 1.06, des: 0.06 },
         landGuard: { ...levelEightGuard, troops: { cavalryType: 'archer' }, equipskill: [1149, 1335] }

@@ -181,8 +181,14 @@ export const treasureSpecs = {
     qulu: { name: '屈卢', first: 'xiaorui', second: 'wuwei', firstName: '骁锐', secondName: '无畏', fixedName: '破敌',
         fixedDesc: '造成的攻击伤害无视目标10%防御', forgeOptions: shaofuForgeOptions },
     zhengjiaoqiang: { name: '狰角枪', first: 'wuwei', second: 'xiaorui', firstName: '无畏', secondName: '骁锐', fixedName: '陷阵',
-        fixedDesc: '普通攻击伤害提高12%', forgeOptions: shaofuForgeOptions }
+        fixedDesc: '普通攻击伤害提高12%', forgeOptions: shaofuForgeOptions },
+    zhangri: { name: '障日', first: 'jianren', second: 'buyi', firstName: '坚忍', secondName: '不移', fixedName: '阵舞',
+        fixedDesc: '女性武将携带时，主战法施加控制的目标，受该控制期间受到的所有伤害提高24%', forgeOptions: daluForgeOptions }
 };
+
+export function hasTreasureForge(treasure, forge) {
+    return treasure?.forge === forge && treasureSpecs[treasure.id]?.forgeOptions.some(option => option.id === forge);
+}
 
 export const TREASURE_BASE_POINTS = 1;
 export const TREASURE_UPGRADE_POINTS = 10;

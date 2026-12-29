@@ -4,6 +4,7 @@
 
 import { keepTwoDecimal, roundEightNine } from "../uilts";
 import { XILIANG_CAVALRY } from './cavalryTypes';
+import { treasureSpecs } from './treasures';
 
 export const LARGE_DAMAGE_REDUCTION = 9999;
 
@@ -358,6 +359,10 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         if (target.Treasure.forge === 'jianren') special('镂影·锻造坚忍', -target.Treasure.forgeValue, target);
     }
     if (skill?.type === 2 && target.Treasure?.id === 'xiuni') special('貅猊·坚忍', -target.Treasure.jianren, target);
+    if (target.Treasure?.id === 'zhangri') {
+        if (skill?.type === 2) special('障日·坚忍', -target.Treasure.jianren, target);
+        if (type === 1 || type === 3) special('障日·不移', -2 * target.Treasure.buyi, target);
+    }
     if (target.Treasure?.id === 'dalu') {
         if (type === 1 && damageInfo.isBasicAttack) special('大橹·强韧', -target.Treasure.qiangren, target);
         if (skill?.type === 2) special('大橹·坚忍', -target.Treasure.jianren, target);
@@ -410,8 +415,8 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     if (target.Treasure?.id === 'qianjun' && ['confusion', 'rage', 'activeLimit', 'attackLimit']
         .some(name => target.State[name]?.rounds > 0)) special('千钧·安贞', -target.Treasure.anzhen, target);
     for (const reduction of damageInfo.treasureJishiReductions || []) special(reduction.name, -reduction.value, target);
-    if (damageInfo.xinghanBuquReduction) special(`${{ canghai: '沧海', qianjun: '千钧', dalu: '大橹' }[target.Treasure?.id] || '星汉'}·不屈`, -damageInfo.xinghanBuquReduction, target);
-    if (damageInfo.xinghanWeishiReduction) special(`${{ canghai: '沧海', qianjun: '千钧', dalu: '大橹' }[target.Treasure?.id] || '星汉'}·威势`, -damageInfo.xinghanWeishiReduction, target);
+    if (damageInfo.xinghanBuquReduction) special(`${treasureSpecs[target.Treasure?.id]?.name || '星汉'}·不屈`, -damageInfo.xinghanBuquReduction, target);
+    if (damageInfo.xinghanWeishiReduction) special(`${treasureSpecs[target.Treasure?.id]?.name || '星汉'}·威势`, -damageInfo.xinghanWeishiReduction, target);
     if (attacker.Treasure?.id === 'yuanrong') {
         // 分兵的 damageInfo.isBasicAttack 为 true，因此也享受陷阵的普通攻击增伤。
         if (type === 1 && damageInfo.isBasicAttack) special('元戎·陷阵', attacker.Treasure.xianzhen);

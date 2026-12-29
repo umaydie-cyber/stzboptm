@@ -4,6 +4,7 @@
 
 import { __HEROS__ } from "./heros";
 import { peachGardenTitle } from './teamTitles';
+import { treasureSpecs, hasTreasureForge } from './treasures';
 import { effectiveArmy } from './armys';
 import { __SKILLS__ } from "./skills"
 import { infantryTypesForHero, RATTAN_INFANTRY, WHITE_CLOAK_INFANTRY, ZHONGYUAN_INFANTRY } from './infantryTypes';
@@ -280,7 +281,7 @@ export class BattleHero {
         this.Manger = Manger;
         this.BattleCamp = battlecamp;
         this.Morale = morale;
-        this.Treasure = ['tongsu', 'yuanrong', 'fenran', 'youpiao', 'wuhao', 'xushibishou', 'louying', 'tianwen', 'shanjun', 'jinjiu', 'weizhisan_gong', 'xinghan', 'canghai', 'shenfeng', 'xiuni', 'longlin', 'tengshe', 'jushu', 'qianjun', 'dalu', 'taie', 'dajiang', 'yanri', 'shaofu', 'renfeng', 'bolang', 'chengying', 'jingyangwanren', 'xuanyi', 'kunwu', 'minghong', 'bieming', 'qi', 'zhengang', 'jingni', 'mingshangouyue', 'qulu', 'zhengjiaoqiang'].includes(config.treasure?.id) ? config.treasure : null;
+        this.Treasure = Object.hasOwn(treasureSpecs, config.treasure?.id) ? config.treasure : null;
         // 统一拦截直接赋值的混乱、暴走、怯战与犹豫状态。
         this.State = new Proxy(this.State, {
             set: (states, name, value) => {
@@ -354,12 +355,12 @@ export class BattleHero {
                         value.rounds += 1;
                         source.Manger.Record.pushRecord(source, `的【龙鳞·慎心】使主战法施加的控制效果额外持续1回合（共${value.rounds}回合）`, 1);
                     }
-                    if (['qianjun', 'dalu', 'renfeng', 'bolang', 'bieming'].includes(source?.Treasure?.id) && source.Treasure.forge === 'huoyan' &&
+                    if (hasTreasureForge(source?.Treasure, 'huoyan') &&
                         source.Manger.Round >= 1 && sourceSkillId === source.Skill &&
                         (source.Storage.qianjunHuoyanCount || 0) < source.Treasure.forgeValue) {
                         source.Storage.qianjunHuoyanCount = (source.Storage.qianjunHuoyanCount || 0) + 1;
                         value.rounds += 1;
-                        source.Manger.Record.pushRecord(source, `的【${{ dalu: '大橹', renfeng: '仁风', bolang: '博浪', bieming: '别鸣' }[source.Treasure.id] || '千钧'}·惑言】第${source.Storage.qianjunHuoyanCount}个主战法控制效果额外持续1回合（共${value.rounds}回合）`, 1);
+                        source.Manger.Record.pushRecord(source, `的【${treasureSpecs[source.Treasure.id].name}·惑言】第${source.Storage.qianjunHuoyanCount}个主战法控制效果额外持续1回合（共${value.rounds}回合）`, 1);
                     }
                 }
                 if (name === 'activeLimit' && value?.rounds > 0) {
@@ -415,6 +416,7 @@ export class BattleHero {
 
         this.Id = id;
         this.Name = hero.name;
+        this.IsFemale = hero.female === true;
         this.LandGuard = hero.landGuard;
         this.Cost = hero.cost;
         this.Up = config.up;
@@ -495,10 +497,10 @@ export class BattleHero {
             this.Attrs.spd = keepTwoDecimal(this.Attrs.spd * 1.05);
         }
         if (this.Treasure?.id === 'dajiang') this.Attrs.def = keepTwoDecimal(this.Attrs.def * (1 + this.Treasure.wengu / 100));
-        if (['qianjun', 'dalu', 'taie', 'dajiang'].includes(this.Treasure?.id) && this.Treasure.forge === 'wengu') {
+        if (hasTreasureForge(this.Treasure, 'wengu')) {
             this.Attrs.def = keepTwoDecimal(this.Attrs.def * (1 + this.Treasure.forgeValue / 100));
         }
-        if (['dalu', 'renfeng', 'bolang', 'bieming'].includes(this.Treasure?.id) && this.Treasure.forge === 'genzhi') {
+        if (hasTreasureForge(this.Treasure, 'genzhi')) {
             this.Attrs.int = keepTwoDecimal(this.Attrs.int + this.Treasure.forgeValue);
         }
         if (this.Treasure?.id === 'shanjun') this.Attrs.atk = keepTwoDecimal(this.Attrs.atk * (1 + this.Treasure.xiaorui / 100));
@@ -692,7 +694,7 @@ export class BattleHero {
     }
     getTreasureMainRateBonus(skill) {
         if (skill.id !== this.Skill) return 0;
-        if (['tianwen', 'qianjun', 'dalu', 'taie', 'dajiang', 'renfeng', 'bolang', 'bieming'].includes(this.Treasure?.id) && this.Treasure.forge === 'jimin' && [2, 3].includes(skill.type)) return this.Treasure.forgeValue;
+        if (hasTreasureForge(this.Treasure, 'jimin') && [2, 3].includes(skill.type)) return this.Treasure.forgeValue;
         if (this.Treasure?.id === 'tianwen' && this.Treasure.forge === 'shulv' && skill.type === 2 && skill.ready) return this.Treasure.forgeValue;
         if (['wuhao', 'jinjiu', 'weizhisan_gong', 'tengshe', 'jushu', 'yanri'].includes(this.Treasure?.id) && this.Treasure.forge === 'shulv' &&
             skill.type === 2 && skill.ready) return this.Treasure.forgeValue;
@@ -823,8 +825,7 @@ export class BattleHero {
                         const moraleBonus = this.getRealSkillRate(skill.rate) - skill.rate;
                         const rateTreasureName = ['chengying', 'jingyangwanren', 'xuanyi', 'kunwu', 'minghong'].includes(this.Treasure?.id) && this.Treasure.forge === 'chousuan'
                             ? `${{ chengying: '承影', jingyangwanren: '旌阳万仞', xuanyi: '悬翳', kunwu: '锟铻', minghong: '铭鸿' }[this.Treasure.id]}·筹算`
-                            : this.Treasure?.id === 'bolang' && this.Treasure.forge === 'jimin' ? '博浪·机敏'
-                            : this.Treasure?.id === 'bieming' && this.Treasure.forge === 'jimin' ? '别鸣·机敏'
+                            : hasTreasureForge(this.Treasure, 'jimin') ? treasureSpecs[this.Treasure.id].name + '·机敏'
                             : this.Treasure?.id === 'youpiao' && this.Treasure.forge === 'chousuan' ? '游飘·筹算'
                             : this.Treasure?.id === 'xushibishou' && this.Treasure.forge === 'chousuan' ? '徐氏匕首·筹算'
                             : this.Treasure?.id === 'wuhao' && this.Treasure.forge === 'shulv' ? '乌号·熟虑'
@@ -833,12 +834,6 @@ export class BattleHero {
                             : this.Treasure?.id === 'tengshe' && this.Treasure.forge === 'shulv' ? '螣蛇·熟虑'
                             : this.Treasure?.id === 'jushu' && this.Treasure.forge === 'shulv' ? '钜黍·熟虑'
                             : this.Treasure?.id === 'yanri' && this.Treasure.forge === 'shulv' ? '掩日·熟虑'
-                            : this.Treasure?.id === 'tianwen' && this.Treasure.forge === 'jimin' ? '天问·机敏'
-                            : this.Treasure?.id === 'qianjun' && this.Treasure.forge === 'jimin' ? '千钧·机敏'
-                            : this.Treasure?.id === 'dalu' && this.Treasure.forge === 'jimin' ? '大橹·机敏'
-                            : this.Treasure?.id === 'taie' && this.Treasure.forge === 'jimin' ? '泰阿·机敏'
-                            : this.Treasure?.id === 'dajiang' && this.Treasure.forge === 'jimin' ? '大将·机敏'
-                            : this.Treasure?.id === 'renfeng' && this.Treasure.forge === 'jimin' ? '仁风·机敏'
                             : this.Treasure?.id === 'tianwen' && this.Treasure.forge === 'shulv' ? '天问·熟虑' : '';
                         const rateDetail = rateTreasureName && treasureBonus
                             ? `（基础${skill.rate}%，士气修正${moraleBonus >= 0 ? '+' : ''}${moraleBonus}%，${rateTreasureName}+${treasureBonus}%）` : '';
@@ -901,9 +896,9 @@ export class BattleHero {
                     this.Manger.Record.pushRecord(this, `的【${skill.name}】发动率为${moraleRate + mainBonus + treasureRate}%（基础${skill.rate}%，山君·虎啸+${huxiaoBase}%受士气修正后增加${moraleRate - normalRate}%，士气总修正${moraleRate - skill.rate - huxiaoBase >= 0 ? '+' : ''}${moraleRate - skill.rate - huxiaoBase}%${treasureRate ? `，山君·奔袭+${treasureRate}%` : ''}）`, 1);
                 }
                 if ((['youpiao', 'xushibishou', 'chengying', 'jingyangwanren', 'xuanyi', 'kunwu', 'minghong'].includes(this.Treasure?.id) && this.Treasure.forge === 'chousuan' ||
-                    ['tianwen', 'qianjun', 'dalu', 'taie', 'dajiang', 'renfeng', 'bolang', 'bieming'].includes(this.Treasure?.id) && this.Treasure.forge === 'jimin') && mainBonus) {
+                    hasTreasureForge(this.Treasure, 'jimin')) && mainBonus) {
                     const moraleBonus = this.getRealSkillRate(skill.rate) - skill.rate;
-                    const name = { youpiao: '游飘·筹算', xushibishou: '徐氏匕首·筹算', chengying: '承影·筹算', jingyangwanren: '旌阳万仞·筹算', xuanyi: '悬翳·筹算', kunwu: '锟铻·筹算', minghong: '铭鸿·筹算', tianwen: '天问·机敏', qianjun: '千钧·机敏', dalu: '大橹·机敏', taie: '泰阿·机敏', dajiang: '大将·机敏', renfeng: '仁风·机敏', bolang: '博浪·机敏', bieming: '别鸣·机敏' }[this.Treasure.id];
+                    const name = treasureSpecs[this.Treasure.id].name + (this.Treasure.forge === 'jimin' ? '·机敏' : '·筹算');
                     this.Manger.Record.pushRecord(this, `的【${skill.name}】发动率为${this.getRealSkillRate(skill.rate) + mainBonus}%（基础${skill.rate}%，士气修正${moraleBonus >= 0 ? '+' : ''}${moraleBonus}%，${name}+${mainBonus}%）`, 1);
                 }
                 if (dingjunshanBonus && (target.Arms != 0 || skill.randomTargets)) this.consumeDingjunshanRate(skill, skill.rate + huxiaoBase);
@@ -1091,7 +1086,7 @@ export class BattleHero {
 
     callAttack() {
         if (this.getBasicAttackBlockingSkill()) return;
-        if (['dalu', 'renfeng', 'bolang', 'bieming'].includes(this.Treasure?.id) && this.Treasure.forge === 'genzhi') return;
+        if (hasTreasureForge(this.Treasure, 'genzhi')) return;
         if (this.Storage.cijianDisabled) return;
         if (this.Treasure?.id === 'shenfeng' && this.Manger.Round === 1) return;
         const taunter = this.StateFlag.taunt && this.State.taunt.rounds > 0 ? this.State.taunt.from.hero : null;
@@ -1698,15 +1693,15 @@ export class BattleHero {
         const jishiCharges = commandSnapshot ? [] : this.Storage.xinghanJishiCharges || [];
         const jishiReduction = jishiCharges.reduce((sum, charge) => sum + charge.value, 0);
         const jishiReductions = Object.entries(jishiCharges.reduce((groups, charge) => {
-            const name = { canghai: '沧海', qianjun: '千钧', dalu: '大橹' }[charge.source?.Treasure?.id] || '星汉';
+            const name = treasureSpecs[charge.source?.Treasure?.id]?.name || '星汉';
             groups[`${name}·济世`] = (groups[`${name}·济世`] || 0) + charge.value;
             return groups;
         }, {})).map(([name, value]) => ({ name, value }));
         const buquStacks = this.Storage.xinghanBuquRound === this.Manger.Round
             ? this.Storage.xinghanBuquStacks || 0 : 0;
-        const buquReduction = ['xinghan', 'canghai', 'qianjun', 'dalu'].includes(this.Treasure?.id) && this.Treasure.forge === 'buqu'
+        const buquReduction = hasTreasureForge(this.Treasure, 'buqu')
             ? buquStacks * this.Treasure.forgeValue : 0;
-        const weishiReduction = ['xinghan', 'canghai', 'qianjun', 'dalu'].includes(this.Treasure?.id) && this.Treasure.forge === 'weishi' &&
+        const weishiReduction = hasTreasureForge(this.Treasure, 'weishi') &&
             attacker.Cost < this.Cost ? this.Treasure.forgeValue : 0;
         const xinghanDynamicReduction = jishiReduction + buquReduction + weishiReduction;
         const taieFirstReduction = !commandSnapshot && this.Treasure?.id === 'taie' && this.Manger.Round >= 1 &&
@@ -1734,6 +1729,9 @@ export class BattleHero {
         if (protection) hitModifiers.push({ name: protection.skill.name, value: -protection.value, hero: protection.source });
         if (jihuo) hitModifiers.push({ name: jihuo.skill.name, value: jihuo.value, hero: jihuo.source });
         const passiveHitModifiers = commandSnapshot ? [] : hitModifiers;
+        // 阵舞随实际控制生效和消失。命中时再判断，避免预存的持续伤害锁定增伤。
+        const dancer = this.getZhangriSource();
+        if (dancer) passiveHitModifiers.push({ name: '障日·阵舞', value: 24, hero: dancer });
         // 只在命中时结算次数增伤，避免持续伤害在施加时锁定全部跳数的增伤。
         const jiezhong = [2, 4].includes(damageInfo.type) && bonuses.jiezhongBonus;
         if (jiezhong) passiveHitModifiers.push({ name: jiezhong.skill.name, value: jiezhong.value, hero: jiezhong.source });
@@ -2077,7 +2075,7 @@ export class BattleHero {
             if (jishiCharges.length) {
                 this.Storage.xinghanJishiCharges = [];
             }
-            if (['xinghan', 'canghai', 'qianjun', 'dalu'].includes(this.Treasure?.id) && this.Treasure.forge === 'buqu' && this.Manger.Round >= 1) {
+            if (hasTreasureForge(this.Treasure, 'buqu') && this.Manger.Round >= 1) {
                 this.Storage.xinghanBuquRound = this.Manger.Round;
                 buquNewStacks = this.Storage.xinghanBuquStacks = buquStacks + 1;
             }
@@ -2114,7 +2112,7 @@ export class BattleHero {
             `的【${jishiReductions.map(entry => entry.name).join('、')}】${jishiUsed}层减伤已用于本次伤害`, 1);
         if (daluNewEvasion) this.Manger.Record.pushRecord(this, '的【大橹·避险】首次受伤后获得1次规避', 1);
         if (buquNewStacks) this.Manger.Record.pushRecord(this,
-            `的【${{ canghai: '沧海', qianjun: '千钧', dalu: '大橹' }[this.Treasure.id] || '星汉'}·不屈】本回合叠加至${buquNewStacks}层，后续受到的所有伤害降低${buquNewStacks * this.Treasure.forgeValue}%`, 1);
+            `的【${treasureSpecs[this.Treasure.id]?.name || '星汉'}·不屈】本回合叠加至${buquNewStacks}层，后续受到的所有伤害降低${buquNewStacks * this.Treasure.forgeValue}%`, 1);
         if (canghaiNewStacks) this.Manger.Record.pushRecord(this,
             `的【沧海·破浪】本回合叠加至${canghaiNewStacks}/10层，造成的所有伤害提高${canghaiNewStacks * 10}%`, 1);
         if (this.Posname == '大营' && this.Arms <= 0) this.Manger.Over = true;
@@ -2207,12 +2205,12 @@ export class BattleHero {
             this.HurtArms -= recoverNum;
         }
         this.Arms += recoverNum;
-        if (recoverNum > 0 && ['xinghan', 'canghai', 'qianjun', 'dalu'].includes(source?.Treasure?.id) && source.Treasure.forge === 'jishi' &&
+        if (recoverNum > 0 && hasTreasureForge(source?.Treasure, 'jishi') &&
             source.Skills?.[source.Skill]?.name === name) {
             this.Storage.xinghanJishiCharges ||= [];
             this.Storage.xinghanJishiCharges.push({ source, value: source.Treasure.forgeValue });
             const total = this.Storage.xinghanJishiCharges.reduce((sum, charge) => sum + charge.value, 0);
-            this.Manger.Record.pushRecord(this, `的【${{ canghai: '沧海', qianjun: '千钧', dalu: '大橹' }[source.Treasure.id] || '星汉'}·济世】因【${name}】恢复获得${this.Storage.xinghanJishiCharges.length}层，下次受到伤害降低${total}%`, 1);
+            this.Manger.Record.pushRecord(this, `的【${treasureSpecs[source.Treasure.id]?.name || '星汉'}·济世】因【${name}】恢复获得${this.Storage.xinghanJishiCharges.length}层，下次受到伤害降低${total}%`, 1);
         }
         // 受其他武将的战法驱动时，执行者的战法列表里可能没有该战法。
         const skill = sourceSkill ?? Object.values(source?.Skills || {}).find(e => e?.name === name);
@@ -2461,6 +2459,19 @@ export class BattleHero {
         if (!effect || (effect.round != null && effect.round !== this.Manger.Round)) return false;
         this.recordEffectConflict(label, { skill, hero }, { skill: effect.skill, hero: effect.source });
         return true;
+    }
+
+    getZhangriSource() {
+        // 同时受到多个控制时只计一次，净化其中一个不影响其余控制。
+        for (const key of INSIGHT_CONTROL_STATES) {
+            const control = this.State[key];
+            if (!(control?.rounds > 0)) continue;
+            const source = control.from?.hero;
+            const skill = control.from?.skill;
+            if (source?.IsFemale && source.Treasure?.id === 'zhangri' &&
+                (skill?.id ?? skill) === source.Skill) return source;
+        }
+        return null;
     }
 
     applyControl(name, rounds, skill, hero) {
