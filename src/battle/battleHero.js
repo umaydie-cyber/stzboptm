@@ -75,6 +75,7 @@ export class BattleHero {
             START_READY_SKILL: {},//开始准备战法时
             BEFORE_SKILL_ATTEMPT: {}, //尝试发动主动或追击战法前
             AFTER_SKILL_ACTIVATED: {}, //主动或追击战法成功发动后
+            AFTER_ACTIVE_REPEAT: {}, //主动战法再次发动后，不递归触发再次发动
             AFTER_MAIN_ACTIVE_ACTIVATED: {},
             ADD_CONTINUOUS_DAMAGE:{} //被施加持续伤害时
         }
@@ -707,6 +708,12 @@ export class BattleHero {
         }
     }
 
+    repeatActiveSkill(skill) {
+        if (skill.callskill(this, 100) !== true) return;
+        this.notifyMainActiveSkillActivated(skill);
+        this.callHook('主动战法再次发动后', skill);
+    }
+
     getTianfengBonus(skill) {
         return this.Storage.tianfengActive?.find(bonus =>
             bonus.round === this.Manger.Round && bonus.skillId === skill?.id);
@@ -770,6 +777,10 @@ export class BattleHero {
         this.Manger.Record.pushRecord(this,
             `的【金鸠·鸠佑】主战法发动${this.Storage.jinjiuYouyouStacks}次，之后造成的攻击伤害提高${this.Storage.jinjiuYouyouStacks * 6}%`, 1);
     }
+    getNanzhiRuyin(skill) {
+        const effect = this.Storage.nanzhiRuyin;
+        if (effect?.round === this.Manger.Round && skill.id === this.Skill && skill.type === 2) return effect;
+    }
     //执行主动技能
     callActiveSkill() {
         if (this.Storage.cijianDisabled || this.Skills[this.Skill]?.preventsActiveSkills) return;
@@ -802,6 +813,7 @@ export class BattleHero {
                     let currentRate = this.getRealSkillRate(baseRate + dingjunshanBonus) + (this.RATE_VAL[skill.id] ? this.RATE_VAL[skill.id].value : 0);
                     currentRate += this.getTreasureMainRateBonus(skill);
                     if (skill.id === this.Skill) currentRate += this.Storage.xingbingZhiji?.rateBonus ?? 0;
+                    currentRate += this.getNanzhiRuyin(skill)?.bonus ?? 0;
                     console.log(this.canAddReadySkill(skill));
                     if (this.canAddReadySkill(skill)) {
                         this.callHook("尝试发动战法前", skill);
@@ -2287,6 +2299,9 @@ export class BattleHero {
         const entries = frozenEntries.filter(entry => entry.name !== '增减伤下限');
         const passiveEntries = passiveHitModifiers.map(({ name, value, hero }) =>
             ({ name, value, hero: hero?.Name ?? this.Name }));
+        if (attacker.Storage.jiufaZhongyuanBonus) {
+            passiveEntries.push({ name: '九伐中原', value: attacker.Storage.jiufaZhongyuanBonus, hero: attacker.Name });
+        }
         const damageState = info.type === 3 ? 'attackDamage' : 'inteDamage';
         const receivedState = info.type === 3 ? 'beAttackDamage' : 'beInteDamage';
         for (const [hero, key, sign] of [
@@ -2883,6 +2898,9 @@ export class BattleHero {
             case "战法成功发动后":
                 obj = this.HOOKS.AFTER_SKILL_ACTIVATED;
                 break;
+            case '主动战法再次发动后':
+                obj = this.HOOKS.AFTER_ACTIVE_REPEAT;
+                break;
             case '主动主战法发动后':
                 obj = this.HOOKS.AFTER_MAIN_ACTIVE_ACTIVATED;
                 break;
@@ -3131,7 +3149,16 @@ export class BattleHero {
                     this.Manger.Record.pushRecord(this, '的【掩日·谋断】第二次发动准备型主战法，跳过1个准备回合', 1);
                 }
             }
-            if (this.Storage.zhengshiRepeat || this.Storage.cijianRepeat || this.Storage.weiyuRepeat || round <= 0) {
+            const repeat = this.Storage.zhengshiRepeat || this.Storage.cijianRepeat || this.Storage.weiyuRepeat;
+            // 已经免准备的再次发动、胜兵求战或掩日不重复判定。正在准备的战法不会进入这里。
+            const effect = this.getNanzhiRuyin(from);
+            if (effect && round > 0 && !repeat) {
+                const skip = getRandomBool(effect.skipRate);
+                if (skip) round--;
+                this.Manger.Record.pushRecord(this,
+                    `的【难知如阴】判定（${effect.skipRate}%），【${from.name}】${skip ? '跳过1回合准备' : '未跳过准备'}`, 1);
+            }
+            if (repeat || round <= 0) {
                 this.Manger.Record.pushRecord(this, `发动【${from.name}】`);
                 func();
             }else{

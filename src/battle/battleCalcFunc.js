@@ -206,6 +206,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         (type === 2 && (damageInfo.kind === '火攻' || /火攻|火辎|火势风威/.test(skill?.name || '')))))
         special('火烧连营', target.Storage.huoshaoLianyingBonus, target);
     if (!damageInfo.commandSnapshot && [1, 2, 3, 4].includes(type)) {
+        if (attacker.Storage.jiufaZhongyuanBonus) special('九伐中原', attacker.Storage.jiufaZhongyuanBonus);
         for (const effect of attacker.Storage.rusuTongchou || [])
             special('同仇敌忾', effect.stacks * effect.perStack, effect.source);
         for (const effect of target.Storage.rusuTongchou || [])

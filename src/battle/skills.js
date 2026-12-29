@@ -21,6 +21,12 @@ const WEIZHEN_DAMAGE_DOUBLING_SPEED = 400;
 const commandRecipients = (heroes, skill, source) => heroes.filter(hero => !hero.blocksCommandEffect(skill, source));
 const effectTargets = (hero, range, count, type, skill) => commandRecipients(hero.getTarget(range, count, type), skill, hero);
 
+function lowestEnemy(self, range, value) {
+    const enemies = self.getTarget(range, Infinity);
+    const min = Math.min(...enemies.map(value));
+    return pickRandomTargets(enemies.filter(enemy => value(enemy) === min), 1)[0];
+}
+
 function applyCommandRest(source, target, skill, timing, recover) {
     const existing = target.Storage.commandRest;
     if (existing) {
@@ -582,6 +588,99 @@ function createFengyitingSkill(id, awakened = false) {
 }
 
 export const __SKILLS__ = [
+    {
+        id: 1385, name: '九伐中原', level: 'A', type: 4, target: 2, target_type: 'enemy',
+        limit: 5, rate: '--', study: false, armies: [1, 2, 3], causesAttackDamage: true, causesStrategyDamage: true,
+        desc: '自身成功发动主动战法后，对敌军群体发动一次攻击（伤害率45.0%→90.0%）和一次策略攻击（伤害率45.0%→90.0%，受谋略属性影响），本场战斗最多触发9次。每回合开始时，自身造成的所有伤害提高2.5%→5.0%（受谋略属性影响），可叠加，持续至战斗结束。',
+        callskill(self) {
+            const manager = self.Manger;
+            const scale = ((this.battleLevel ?? 10) + 8) / 18;
+            const attackRate = keepTwoDecimal(90 * scale);
+            let lastRound = 0;
+            let casts = 0;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            self.addHook('回合开始时', this.name, () => {
+                if (manager.Round <= lastRound || self.Arms <= 0 || manager.Over) return;
+                lastRound = manager.Round;
+                // 每层锁定施加时的谋略。所有伤害加成与单独的攻击、策略增伤分别累加。
+                const layer = keepTwoDecimal((5 + (self.Attrs.int - 80) * 0.025) * scale);
+                const total = keepTwoDecimal((self.Storage.jiufaZhongyuanBonus ?? 0) + layer);
+                self.Storage.jiufaZhongyuanBonus = total;
+                manager.Record.pushRecord(self, `的【${this.name}】本回合新增${layer}%增伤，累计所有伤害提高${total}%`, 1);
+            }, this, self, 'buff', false);
+
+            const followUp = skill => {
+                if (skill?.type !== 2 || casts >= 9 || manager.Round < 1 || self.Arms <= 0 || manager.Over) return;
+                const enemies = self.getTarget(this.limit, this.target);
+                if (!enemies.length) return;
+                const strategyRate = keepTwoDecimal((90 + (self.Attrs.int - 80) * 0.95) * scale);
+                casts++;
+                manager.Record.pushRecord(self, `发动【${skill.name}】后触发【${this.name}】（${casts}/9次），攻击伤害率${attackRate}%，策略伤害率${strategyRate}%`, 1);
+                // 两段沿用同一批目标，各段独立消耗按次结算的群攻效果。
+                for (const [type, rate] of [[1, attackRate], [2, strategyRate]]) {
+                    const attackGroup = {};
+                    for (const enemy of enemies) {
+                        if (manager.Over || self.Arms <= 0) return;
+                        if (enemy.Arms > 0) enemy.beHurt(self, { type, rate, attackGroup }, this);
+                    }
+                }
+            };
+            self.addHook('战法成功发动后', this.name, followUp, this, self, 'buff', false);
+            self.addHook('主动战法再次发动后', this.name, followUp, this, self, 'buff', false);
+        }
+    },
+    {
+        id: 1384, name: '兼弱攻昧', level: 'A', type: 2, target: 1, target_type: 'enemy',
+        limit: 4, rate: 35, study: true, armies: [1, 2, 3], causesAttackDamage: true, causesStrategyDamage: true,
+        desc: '对有效距离内防御最低的敌军单体发动一次攻击（伤害率100.0%→200.0%），再对谋略最低的敌军单体发动策略攻击（伤害率79.5%→159.0%，受谋略属性影响）。',
+        callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!forced && !getRandomBool(currentRate)) return false;
+            const first = lowestEnemy(self, range, enemy => enemy.Attrs.def);
+            if (!first) return false;
+            const manager = self.Manger;
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            first.beHurt(self, { type: 1, rate: levelValue(this.battleLevel, 100) }, this);
+            if (manager.Over || self.Arms <= 0) return true;
+            const second = lowestEnemy(self, range, enemy => enemy.Attrs.int);
+            if (second) {
+                const base = levelValue(this.battleLevel, 79.5);
+                const rate = clacSkillAdditionRate(base, base / 150, self.Attrs.int, keepTwoDecimal);
+                second.beHurt(self, { type: 2, rate }, this);
+            }
+            return true;
+        }
+    },
+    {
+        id: 1383, name: '难知如阴', level: 'S', type: 1, target: 1, target_type: 'friend',
+        limit: 2, rate: '--', study: false, armies: [3],
+        desc: '战斗中，每2回合使友军单体在1回合内主动主战法发动率提高60.0%→120.0%，第3回合发动时目标调整为友军全体。如该主战法需要准备，则有30.0%→60.0%的几率（受速度属性影响）跳过1回合准备时间。',
+        callskill(self) {
+            if (self.blocksCommandEffect(this)) return;
+            const manager = self.Manger;
+            const bonus = levelValue(this.battleLevel, 60);
+            const base = levelValue(this.battleLevel, 30);
+            manager.Record.pushRecord(self, `发动【${this.name}】`);
+            self.addHook('行动前', this.name, () => {
+                const round = manager.Round;
+                if (self.Arms <= 0 || round < 1 || round % 2 === 0) return;
+                const allies = effectTargets(self, this.limit, round === 3 ? Infinity : this.target, 3, this);
+                // 以法正施加时的速度和士气计算。满级、100士气下，200/300速度分别为78%/93%。
+                const speedRate = clacSkillAdditionRate(base, base / 400, self.Attrs.spd, keepTwoDecimal);
+                const skipRate = Math.min(100, self.getRealSkillRate(speedRate));
+                for (const ally of allies) {
+                    const main = ally.Skills[ally.Skill];
+                    const record = msg => manager.Record.pushActionRecord(self, ally, `的【${this.name}】选中`, msg, 1);
+                    // 先选友军。没有主动主战法或已经行动时，不补选，也不延至偶数回合。
+                    if (main?.type !== 2 || ally.LastActionRound === round) {
+                        record(main?.type !== 2 ? '，主战法非主动战法' : '，本回合已行动');
+                        continue;
+                    }
+                    ally.Storage.nanzhiRuyin = { round, bonus, skipRate };
+                    record(`，本回合【${main.name}】发动率提高${bonus}%${main.ready ? `，有${skipRate}%几率跳过1回合准备` : ''}`);
+                }
+            }, this, self, 'buff', false);
+        }
+    },
     createFengyitingSkill(1381),
     createFengyitingSkill(1382, true),
     {
@@ -657,12 +756,7 @@ export const __SKILLS__ = [
         desc: '对敌军防御最低和兵力最低的单体分别发动一次攻击（伤害率105.0%→210.0%），同时使敌军群体陷入怯战，无法进行普通攻击，持续2回合。',
         callskill(self, currentRate, forced = false, range = this.limit) {
             if (!forced && !getRandomBool(currentRate)) return false;
-            const lowest = value => {
-                const enemies = self.getTarget(range, Infinity);
-                const min = Math.min(...enemies.map(value));
-                return pickRandomTargets(enemies.filter(enemy => value(enemy) === min), 1)[0];
-            };
-            const first = lowest(enemy => enemy.Attrs.def);
+            const first = lowestEnemy(self, range, enemy => enemy.Attrs.def);
             if (!first) return false;
             const rate = levelValue(this.battleLevel, 105);
             const manager = self.Manger;
@@ -670,7 +764,7 @@ export const __SKILLS__ = [
             first.beHurt(self, { type: 1, rate }, this);
             if (manager.Over || self.Arms <= 0) return true;
             // 第一击结算后按当前兵力重新选敌，允许两击命中同一人。
-            const second = lowest(enemy => enemy.Arms);
+            const second = lowestEnemy(self, range, enemy => enemy.Arms);
             if (!second) return true;
             second.beHurt(self, { type: 1, rate }, this);
             if (manager.Over || self.Arms <= 0) return true;
@@ -7283,7 +7377,7 @@ export const __SKILLS__ = [
                 self.Storage.weiyuRepeat = { skill, ignoreIntelRate };
                 try {
                     self.Manger.Record.pushRecord(self, `的【${skill.name}】受【${this.name}】影响再次发动（跳过准备，伤害和恢复效果为50%，无视目标${Number(ignoreIntelRate.toFixed(2))}%谋略）`, 1);
-                    if (skill.callskill(self, 100) === true) self.notifyMainActiveSkillActivated(skill);
+                    self.repeatActiveSkill(skill);
                 } finally {
                     self.Storage.weiyuRepeat = null;
                 }
@@ -7322,7 +7416,7 @@ export const __SKILLS__ = [
                     ally.Storage.cijianRepeat = { skill, multiplier: 0.5 };
                     try {
                         self.Manger.Record.pushRecord(ally, `的【${skill.name}】再次发动（跳过准备，伤害和恢复效果为50%）`, 1);
-                        if (skill.callskill(ally, 100) === true) ally.notifyMainActiveSkillActivated(skill);
+                        ally.repeatActiveSkill(skill);
                     } finally {
                         ally.Storage.cijianRepeat = null;
                     }
@@ -8405,7 +8499,7 @@ export const __SKILLS__ = [
                     try {
                         self.Manger.Record.pushRecord(ally, `的【${skill.name}】受【${this.name}】影响再次发动`, 1);
                         if (skill.type === 3) skill.callskill(ally, target);
-                        else if (skill.callskill(ally, 100) === true) ally.notifyMainActiveSkillActivated(skill);
+                        else ally.repeatActiveSkill(skill);
                     } finally {
                         ally.Storage.zhengshiRepeat = false;
                     }
@@ -8471,9 +8565,8 @@ export const __SKILLS__ = [
         limit: 5,
         rate: 80,
         study: false,
-        callskill: function (self) {
+        callskill: function (self, currentRate = this.rate + (self.RATE_VAL[this.id]?.value ?? 0)) {
             let tag = makeSkillTag(self, this, "发动次数");
-            let currentRate = this.rate + (self.RATE_VAL[this.id] ? self.RATE_VAL[this.id].value : 0);
             if (getRandomBool(currentRate)) {
                 self.Manger.Record.pushRecord(self, '发动【威震河朔】')
                 self.countAdd(tag, 1);
