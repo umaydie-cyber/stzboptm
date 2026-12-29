@@ -61,6 +61,28 @@ try {
     assert.equal(enemy.Skills[1035].limit, 5);
     assert.equal(enemy.isRage(), false);
     assert.ok(ally.Arms >= healed);
+    // 军机营洞察免疫暴走，但减距仍使大营陈到无法选中敌军。
+    manager.Round = 1;
+    const chen = make(1007, 'red');
+    chen.Storage.strategyCampInsight = true;
+    manager.RedTeam.hero = [chen, make(1026, 'red'), make(1022, 'red')];
+    draws = 0;
+    Math.random = () => (++draws === 101 ? 0.99 : draws === 201 ? 0.5 : 0);
+    feng.callHook('回合开始时');
+    assert.equal(chen.isRage(), false);
+    assert.equal(chen.Skills[1011].limit, 2);
+    const before = logs.length;
+    assert.equal(chen.Skills[1011].callskill(chen, 100), false);
+    assert.equal(logs.length, before);
+    chen.callHook('回合结束时');
+    assert.equal(chen.Skills[1011].limit, 4);
+    const hits = [];
+    feng.beHurt = (_, info) => hits.push(info.rate);
+    assert.equal(chen.Skills[1011].callskill(chen, 100), true);
+    assert.deepEqual(hits, [280]);
+    assert.equal(feng.State.activeLimit.rounds, 1);
+    feng.callHook("受伤时", enemy, { type: 1 }, null, 100);
+    assert.deepEqual(hits, [280, 80]);
     console.log('Verified Feng Liao round-start effects, expiry and round-end recovery');
 } finally {
     Math.random = random;

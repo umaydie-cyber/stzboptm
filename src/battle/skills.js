@@ -7880,16 +7880,16 @@ export const __SKILLS__ = [
         study: false,
         callskill: function (self, currentRate) {
             if (getRandomBool(currentRate)) {
+                const [target] = self.getTarget(this.limit, 1);
+                if (!target) return false;
                 self.Manger.Record.pushRecord(self, '发动【忠克猛烈】')
-                // 战法攻击效果
-                let target = self.getTarget(this.limit, 1);
-                target[0].beHurt(self, {
+                target.beHurt(self, {
                     type: 1,
                     rate: 280,
                 }, this)
                 // 使其陷入犹豫1回合
-                if (target[0].applyControl('activeLimit', 1, this, self)) {
-                    self.Manger.Record.pushActionRecord(self, target[0], '的【忠克猛烈】使', `陷入犹豫${target[0].State.activeLimit.rounds}回合`);
+                if (target.applyControl('activeLimit', 1, this, self)) {
+                    self.Manger.Record.pushActionRecord(self, target, '的【忠克猛烈】使', `陷入犹豫${target.State.activeLimit.rounds}回合`);
                 }
 
                 // 施加受到伤害时陈到对其发动攻击
@@ -7900,14 +7900,14 @@ export const __SKILLS__ = [
                     if (self.countGet(makeSkillTag(self, this, "受伤效果计次")) >= 3) return;
                     self.countAdd(makeSkillTag(self, this, "受伤效果计次"));
                     self.Manger.Record.pushActionRecord(self, self, '执行来自', '的【忠克猛烈】效果');
-                    target[0].beHurt(self, {
+                    target.beHurt(self, {
                         type: 1,
                         rate: 80,
                     }, this);
 
                 }
 
-                target[0].addHook("受伤时", "目标受伤时效果", subskill, this, self, 'debuff', false)
+                target.addHook("受伤时", "目标受伤时效果", subskill, this, self, 'debuff', false)
                 // 陈到行动前 清除所有人的 【忠克猛烈】施加的 "受到伤害时陈到对其发动攻击" 的效果
                 let clear = () => {
                     self.Manger.SortSpdHeros.forEach(e => {
