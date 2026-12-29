@@ -1305,6 +1305,7 @@ export const __HEROS__ = [
     },
     {
         id: 1023, name: "冯嫽", camp: 4, star: 5, cost: 30, army: 3, limit: 2, skill: 1050,
+        infantryConversion: 'guard',
         attrs: { atk: 50, def: 86, int: 82, spd: 86, des: 12 },
         attrs_grow: { atk: 0.73, def: 1.46, int: 1.72, spd: 1.52, des: 0.79 }
     },

@@ -8,6 +8,7 @@ try {
     const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
     const { clacInte2Damage, getDamageAddition } = await vite.ssrLoadModule('/src/battle/battleCalcFunc.js');
     const { armyTypesForHero, withArmyChoice } = await vite.ssrLoadModule('/src/battle/armys.js');
+    const { armyEvaluationVariants } = await vite.ssrLoadModule('/src/battle/armyEvaluation.js');
     const { validateBuild } = await vite.ssrLoadModule('/src/buildPresets.js');
     const heroes = __HEROS__.filter(hero => !hero.landGuard);
     const horse = heroes.find(hero => hero.army === 3);
@@ -103,6 +104,21 @@ try {
     build.heros[1].cavalryType = 'iron';
     assert.throws(() => validateBuild(build), /骑兵兵种/);
     build.heros[1].cavalryType = 'basic';
+    const feng = heroes.find(hero => hero.id === 1023);
+    assert.equal(feng.army, 3);
+    assert.deepEqual(armyTypesForHero(feng).filter(type => type.army === 2).map(type => type.id), ['guard']);
+    const mounted = { ...config(feng.id, 'fulong'), cavalryTraits: ['swift', 'surprise'] };
+    const guard = armyEvaluationVariants(3, { id: 'fulong', traits: mounted.cavalryTraits }, feng.id, mounted.level)
+        .find(type => type.id === 'guard' && type.traits.includes('defense') && type.traits.includes('brave'));
+    assert.ok(guard);
+    build.heros[0] = withArmyChoice(mounted, guard);
+    const converted = new BattleHero(validateBuild(build).heros[0], 'blue', manager, 100);
+    assert.equal(converted.BisicArm, 2);
+    assert.equal(converted.InfantryType, 'guard');
+    assert.deepEqual(converted.InfantryTraits, guard.traits);
+    assert.deepEqual(converted.CavalryTraits, []);
+    assert(contains(entries(basic, converted), '禁卫', -6));
+
     for (const hero of heroes) {
         const choice = armyTypesForHero(hero).find(type => type.id === 'fulong');
         assert.equal(Boolean(choice), hero.army === 3 || hero.name === '特性诸葛亮', hero.name);
