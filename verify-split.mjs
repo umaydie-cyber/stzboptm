@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
 const originalRandom = Math.random;
+const originalLog = console.log;
 try {
   const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
   const { __SKILLS__ } = await vite.ssrLoadModule('/src/battle/skills.js');
@@ -34,10 +35,53 @@ try {
   Math.random = () => 0;
   const lei = __SKILLS__.find(s => s.id === 1015);
   lei.callskill(middle);
-  let heals = 0;
-  middle.revocer = () => heals++;
-  self.performSplitAttack([middle]);
-  assert.equal(heals, 1, '分兵必须触发垒实的普通攻击受伤判定');
+  // 只结算普攻和分兵，避免太史慈的追击额外消耗规避。
+  const skills = self.SkillsOrder;
+  self.SkillsOrder = [];
+  console.log = () => {};
+  let checks = 0;
+  const getRate = middle.getRealSkillRate;
+  middle.getRealSkillRate = rate => {
+    checks++;
+    return getRate.call(middle, rate);
+  };
+  const confuse = () => middle.applyControl('confusion', 1, self.Skills[self.Skill], self);
+  const frontArms = front.Arms;
+  const middleArms = middle.Arms;
+  front.Storage.evadeNextDamage = true;
+  confuse();
+  self.basicAttack(front);
+  assert.equal(front.Arms, frontArms, '普攻主目标规避');
+  assert.ok(middle.Arms < middleArms, '主目标规避不影响相邻目标受到分兵伤害');
+  assert.equal(checks, 3, '分兵命中只判定一轮垒实的恢复、镇静、规避');
+  assert.equal(middle.HurtArms, 0, '垒实恢复伤兵');
+  assert.equal(middle.State.confusion.rounds, 0, '垒实移除混乱');
+  assert.ok(middle.Storage.evadeNextDamage, '垒实产生一次规避');
+
+  const afterSplit = middle.Arms;
+  confuse();
+  self.basicAttack(front);
+  assert.ok(front.Arms < frontArms, '本次普攻主目标受伤');
+  assert.equal(middle.Arms, afterSplit, '相邻目标用垒实规避分兵');
+  assert.equal(middle.Storage.evadeNextDamage, false, '消耗后没有再次获得规避');
+  assert.equal(middle.State.confusion.rounds, 1, '规避分兵不触发镇静');
+  assert.equal(checks, 3, '规避分兵不触发任何垒实判定');
+
+  middle.Storage.jiuxiHuanglongEvades = 2;
+  self.basicAttack(middle);
+  assert.equal(middle.Storage.jiuxiHuanglongEvades, 1);
+  assert.equal(checks, 3, '九锡黄龙规避普攻不触发垒实');
+  self.basicAttack(front);
+  assert.equal(middle.Storage.jiuxiHuanglongEvades, 0);
+  assert.equal(middle.Arms, afterSplit);
+  assert.equal(checks, 3, '九锡黄龙规避分兵不触发垒实');
+  self.basicAttack(middle);
+  assert.equal(checks, 6, '规避用尽后普攻命中，重新判定一轮垒实');
+  middle.getRealSkillRate = getRate;
+  self.SkillsOrder = skills;
+  console.log = originalLog;
+  console.log('垒实迎击验证通过：分兵命中触发，规避普攻或分兵均不触发');
+
   const hits = [];
   let rolls = 0;
   Math.random = () => rolls++ === 0 ? 0 : 0.999;
@@ -66,6 +110,7 @@ try {
   assert.ok(messages.some(r => r.some(v => String(v).includes('分兵效果冲突'))));
   console.log('Verified split conflict, round-end expiration, adjacency, rage self-hit, 垒实 and independent pursuit targets');
 } finally {
+  console.log = originalLog;
   Math.random = originalRandom;
   await vite.close();
 }

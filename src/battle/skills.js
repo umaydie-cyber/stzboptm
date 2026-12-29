@@ -6870,6 +6870,12 @@ export const __SKILLS__ = [
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
             for (const ally of self.getTarget(this.limit, 3, 2)) {
                 ally.clearAllHarmfulEffects(this);
+                // 垒实迎击与九锡黄龙的规避互斥，按目标保留先获得的效果。
+                const evasion = ally.Storage.evadeNextDamage;
+                if (evasion?.skill?.id === 1015) {
+                    ally.recordEffectConflict('规避', { skill: this, hero: self }, evasion);
+                    continue;
+                }
                 ally.Storage.jiuxiHuanglongEvades = 2;
                 self.Manger.Record.pushRecord(ally, `的【${this.name}】获得2次规避`, 1);
             }
@@ -7960,8 +7966,12 @@ export const __SKILLS__ = [
                     }
 
                     if (getRandomBool(self.getRealSkillRate(50))) {
-                        self.Storage.evadeNextDamage = true;
-                        self.Manger.Record.pushRecord(self, '进入规避状态，可免疫下一次伤害', 1);
+                        if (self.Storage.jiuxiHuanglongEvades > 0) {
+                            self.recordEffectConflict('规避', { skill: this, hero: self }, { skill: 1091 });
+                            return;
+                        }
+                        self.Storage.evadeNextDamage = { skill: this, hero: self };
+                        self.Manger.Record.pushRecord(self, `的【${this.name}】进入规避状态，可免疫下一次伤害`, 1);
                     }
 
                 }
