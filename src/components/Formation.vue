@@ -1,7 +1,8 @@
 <script setup>
 import { computed } from 'vue';
-import { __HEROS__, getHeroPortraitId, isPortraitCard } from '../battle/heros';
+import { __HEROS__, getHeroPortraitId, isFramedCard, isPortraitCard } from '../battle/heros';
 import { __SKILLS__ } from '../battle/skills';
+import { formatSkillLevel, getEquippedSkillLevel } from '../battle/equippedSkillLevels';
 import { DEFAULT_HERO_ARMS, earlyGameHeroArms } from '../heroPool';
 import { treasureSpecs } from '../battle/treasures';
 import Icon from './Icon.vue';
@@ -12,6 +13,12 @@ defineEmits(['edit', 'configure']);
 const heroes = Object.fromEntries(__HEROS__.map(hero => [hero.id, hero]));
 const skills = Object.fromEntries(__SKILLS__.map(skill => [skill.id, skill]));
 const positions = ['大营', '中军', '前锋'];
+function levelText(skill, slot, hero, config) {
+    if (!skill) return '';
+    const level = hero.landGuard?.skillLevel ?? skill.battleLevel ??
+        (slot && skill.levelLabel ? getEquippedSkillLevel(config, skill.id) : null);
+    return level ? formatSkillLevel(skill, level) : '';
+}
 const attack = computed(() => props.camp === 'blue');
 const units = computed(() => props.build.heros.map((config, index) => {
     const hero = heroes[config.id];
@@ -20,7 +27,7 @@ const units = computed(() => props.build.heros.map((config, index) => {
     const portrait = isPortraitCard(config.id);
     const image = `/stzboptm/assets/card/${getHeroPortraitId(config.id)}.${portrait ? 'png' : config.animation ? 'webp' : 'jpg'}`;
     return {
-        index, config, hero, live, base, portrait, image, arms: live?.Arms ?? config.arms ?? base,
+        index, config, hero, live, base, portrait: isFramedCard(config.id), image, arms: live?.Arms ?? config.arms ?? base,
         skills: live ? live.SkillsOrder.map(id => live.Skills[id]) : [hero.skill, ...config.equipskill].map(id => skills[id])
     };
 }));
@@ -54,10 +61,11 @@ const number = value => Number(value).toLocaleString('zh-CN');
                     </div>
                 </div>
                 <TroopBadge :hero="hero" :config="config" />
-                <div class="skill-row" v-for="(skill, i) in abilities" :key="i">
+                <div class="skill-row" v-for="(skill, i) in abilities" :key="i"
+                    :title="!hero.landGuard ? skill?.desc : undefined">
                     <span class="grade" :class="skill?.level">{{ skill?.level || '·' }}</span>
-                    {{ skill?.name || '未携带' }}
-                    <small v-if="skill && (hero.landGuard || skill.battleLevel)">Lv.{{ hero.landGuard?.skillLevel || skill.battleLevel }}</small>
+                    <span class="skill-name">{{ skill?.name || '未携带' }}</span>
+                    <small>{{ levelText(skill, i, hero, config) }}</small>
                 </div>
                 <div class="unit-foot">
                     <span>进阶 +{{ config.up }}</span>
@@ -109,6 +117,9 @@ header button .icon:last-child { width: 16px; opacity: .75; }
 .grade { text-align: center; flex: none; width: 1.25em; line-height: 1.25; color: #8faccd; border: 1px solid currentColor; border-radius: 3px; font: italic bold .91em Georgia, serif; }
 .grade.S { color: #eac184; }
 .grade.A { color: #c1a7e9; }
+.grade.B { color: #91c89d; }
+.skill-row .skill-name { flex: none; }
+.skill-row small:empty { display: none; }
 .unit-foot { display: flex; justify-content: space-between; gap: 3px; flex-wrap: wrap; border-top: 1px solid var(--rule); margin: 8px 7% 0; padding: 9px 0; font-size: clamp(10px,.8vw,13px); color: #a7b2be; }
 @media (max-width: 1100px) {
     .unit .troop-badge { flex-direction: column; gap: 0; }

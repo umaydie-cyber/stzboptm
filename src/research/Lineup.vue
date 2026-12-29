@@ -1,5 +1,5 @@
 <script setup>
-import { __HEROS__, getHeroPortraitId, isPortraitCard } from '../battle/heros';
+import { __HEROS__, getHeroPortraitId, isFramedCard, isPortraitCard } from '../battle/heros';
 import { ARMY_OPTIONS, effectiveArmy } from '../battle/armys';
 import { treasureSpecs } from '../battle/treasures';
 import { heroName, skillName } from './recommendations';
@@ -19,7 +19,7 @@ function troop(hero) {
 <template>
     <div :class="compact ? 'portraits' : 'lineup'">
         <div v-for="(hero, i) in build.heros" :key="i">
-            <div class="lineup-art" :class="{ framed: isPortraitCard(hero.id) }">
+            <div class="lineup-art" :class="{ framed: isFramedCard(hero.id) }">
                 <img loading="lazy" :src="image(hero.id)" :alt="heroName(hero.id)" @error.once="$event.target.src = '/stzboptm/assets/card/02.jpg'">
             </div>
             <div v-if="!compact">

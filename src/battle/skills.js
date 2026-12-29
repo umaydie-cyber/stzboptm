@@ -589,6 +589,54 @@ function createFengyitingSkill(id, awakened = false) {
 
 export const __SKILLS__ = [
     {
+        id: 1386, name: '西陵克晋', level: 'S', type: 1, target: 1, target_type: 'self',
+        limit: 4, rate: '--', study: false, armies: [2], causesAttackDamage: true, causesStrategyDamage: true,
+        roundRate: 50,
+        recoveryRate: 100, // 暂用值，待实战验证。
+        get desc() {
+            return `每回合有${this.roundRate}%几率使我军当前攻击最高的武将发动一次攻击（伤害率90%→180%），谋略最高的武将发动一次策略攻击（伤害率90%→180%，受执行者谋略影响）。陆抗也可执行。每段从执行者距离4内随机选择敌军单体，随后每名执行者按自身当前兵力恢复一次（恢复率暂定${this.recoveryRate}%，待验证，不受谋略影响）。`;
+        },
+        callskill(self) {
+            const manager = self.Manger;
+            const scale = ((this.battleLevel ?? 10) + 8) / 18;
+            let lastRound = 0;
+            manager.Record.pushRecord(self, `发动【${this.name}】（恢复率暂定${this.recoveryRate}%，待验证）`);
+            self.addHook('回合开始时', this.name, () => {
+                if (manager.Round <= lastRound || self.Arms <= 0 || manager.Over) return;
+                lastRound = manager.Round;
+                const triggered = getRandomBool(this.roundRate);
+                manager.Record.pushRecord(self, `的【${this.name}】判定（${this.roundRate}%）${triggered ? '成功' : '未触发'}`, 1);
+                if (!triggered) return;
+
+                const allies = effectTargets(self, Infinity, Infinity, 2, this);
+                const executors = new Set();
+                for (const attribute of ['atk', 'int']) {
+                    if (manager.Over || self.Arms <= 0) return;
+                    const alive = allies.filter(ally => ally.Arms > 0);
+                    const highest = Math.max(...alive.map(ally => ally.Attrs[attribute]));
+                    const [actor] = pickRandomTargets(alive.filter(ally => ally.Attrs[attribute] === highest), 1);
+                    if (!actor) continue;
+                    const enemies = actor.getTarget(this.limit, Infinity).filter(enemy => enemy.BattleCamp !== actor.BattleCamp);
+                    const [enemy] = pickRandomTargets(enemies, 1);
+                    if (!enemy) continue;
+
+                    // 伤害引擎用百分数表示倍率，策略段每点谋略增加 1.25 个百分点。
+                    const physical = attribute === 'atk';
+                    const rate = keepTwoDecimal((physical ? 180 : 180 + (actor.Attrs.int - 80) * 1.25) * scale);
+                    manager.Record.pushActionRecord(actor, enemy, `受【${this.name}】影响，对`,
+                        `发动${physical ? '攻击' : '策略攻击'}（${physical ? '攻击' : '谋略'}最高，伤害率${rate}%）`, 1);
+                    enemy.beHurt(actor, { type: physical ? 1 : 2, rate }, this);
+                    executors.add(actor);
+                }
+                // 两段都结束后再按各自的当前兵力恢复。同一武将兼任时只恢复一次。
+                for (const actor of executors) {
+                    if (manager.Over) return;
+                    if (actor.Arms > 0) actor.revocer(calcRecoverAtRate(actor.Arms, this.recoveryRate), actor, this.name, this);
+                }
+            }, this, self, 'buff', false);
+        }
+    },
+    {
         id: 1385, name: '九伐中原', level: 'A', type: 4, target: 2, target_type: 'enemy',
         limit: 5, rate: '--', study: false, armies: [1, 2, 3], causesAttackDamage: true, causesStrategyDamage: true,
         desc: '自身成功发动主动战法后，对敌军群体发动一次攻击（伤害率45.0%→90.0%）和一次策略攻击（伤害率45.0%→90.0%，受谋略属性影响），本场战斗最多触发9次。每回合开始时，自身造成的所有伤害提高2.5%→5.0%（受谋略属性影响），可叠加，持续至战斗结束。',
@@ -1568,7 +1616,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1347, name: '算无遗策',
-        desc: '降低距离5内2名敌军攻击和谋略各11至22点，持续2回合。期间每次尝试发动主动战法时受到妖术诅咒，伤害率70%至140%。两项效果均受谋略影响。',
+        desc: '使距离5内2名敌军的攻击、谋略各降低11→22点，持续2回合。期间目标每次试图发动主动战法时，均受到一次妖术诅咒伤害（伤害率70%→140%），发动失败也会触发。两项效果均受谋略影响。',
         level: 'A', type: 2, target: 2, target_type: 'enemy', limit: 5, rate: 35,
         study: false, armies: [2], causesStrategyDamage: true,
         callskill(self, currentRate, forced = false, range = this.limit) {
@@ -1576,38 +1624,37 @@ export const __SKILLS__ = [
             const targets = self.getTarget(range, this.target);
             if (!targets.length) return false;
             const manager = self.Manger;
-            const scaled = first => {
-                const base = levelValue(this.battleLevel, first);
-                return clacSkillAdditionRate(base, base / 150, self.Attrs.int, keepTwoDecimal);
-            };
-            const loss = scaled(11);
-            const rate = scaled(70);
+            const loss = liveIntelligenceRate(this, self, 22, 0.15);
+            // 伤害引擎使用百分数，倍率成长 0.01375 对应 1.375 个百分点。
+            const rate = liveIntelligenceRate(this, self, 140, 1.375);
             manager.Record.pushRecord(self, '发动【算无遗策】');
             for (const target of targets) {
-                target.Storage.suanwuYice?.();
-                target.tryChengyuDebuff('special', self);
-                target.applyAttributeDelta('atk', -loss, { exact: true });
-                target.applyAttributeDelta('int', -loss, { exact: true });
-                manager.Record.pushActionRecord(self, target, '的【算无遗策】使', `攻击、谋略各降低${loss}点，持续2回合`, 1);
-                // 目标本回合已行动时，从下一次行动开始计算两回合。
-                const lastRound = manager.Round + 1 + Number(target.LastActionRound === manager.Round);
-                const restore = () => {
-                    if (target.Storage.suanwuYice !== restore) return;
-                    target.Attrs.atk += loss;
-                    target.Attrs.int += loss;
-                    target.clearHook('尝试发动战法前', attempt);
-                    target.clearHook('回合结算前', expiry);
-                    delete target.Storage.suanwuYice;
-                };
-                const attempt = target.addHook('尝试发动战法前', this.name, skill => {
-                    if (skill?.type !== 2 || target.Arms <= 0) return;
-                    manager.Record.pushRecord(target, `尝试发动【${skill.name}】，触发【算无遗策】妖术诅咒`, 1);
-                    target.beHurt(self, { type: 4, rate, kind: '妖术诅咒' }, this);
-                }, this, self, 'debuff', true, restore);
-                const expiry = target.addHook('回合结算前', this.name, () => {
-                    if (manager.Round >= lastRound) restore();
-                }, this, self, 'debuff', true, restore);
-                target.Storage.suanwuYice = restore;
+                if (manager.Over || self.Arms <= 0) break;
+                if (target.Arms <= 0) continue;
+                const current = target.Storage.suanwuYice;
+                if (current && current.loss >= loss) {
+                    target.recordEffectConflict('攻击、谋略降低', { skill: this, hero: self }, current, current.loss > loss);
+                } else {
+                    current?.restore();
+                    // 两次写入分别触发举贤决机和袭屯夺气，撤销不触发属性事件。
+                    target.applyAttributeDelta('atk', -loss, { exact: true });
+                    target.applyAttributeDelta('int', -loss, { exact: true });
+                    const expiresRound = manager.Round + 2 + Number(target.LastActionRound === manager.Round);
+                    const restore = () => {
+                        target.Attrs.atk += loss;
+                        target.Attrs.int += loss;
+                        target.clearHook('行动状态清理', expiry);
+                        delete target.Storage.suanwuYice;
+                    };
+                    const expiry = target.addHook('行动状态清理', this.name, () => {
+                        if (manager.Round >= expiresRound) restore();
+                    }, this, self, 'debuff', true, restore);
+                    target.Storage.suanwuYice = { skill: this, source: self, loss, restore };
+                    manager.Record.pushActionRecord(self, target, '的【算无遗策】使', `攻击、谋略各降低${loss}点，持续2回合`, 1);
+                }
+                if (!manager.Over && target.Arms > 0 && self.Arms > 0) {
+                    target.applyContinuousDamage('妖术', self, this, rate, 2, false, null, { onActiveAttempt: true });
+                }
             }
             return true;
         }
@@ -3217,27 +3264,27 @@ export const __SKILLS__ = [
     },
     {
         id: 1275, name: '闪击',
-        desc: '攻击距离4内最多2名敌军，伤害率为25.0%（1级）、41.7%（7级）或50.0%（10级），并使其中1名存活目标下一次攻击的伤害大幅降低。',
+        desc: '步兵主动战法，基础发动率50%。对距离4内最多2名敌军各发动一次攻击（伤害率25.0%→50.0%），并使其中随机1名存活目标下一次攻击的伤害大幅降低。',
         level: 'B', type: 2, target: 2, target_type: 'enemy', limit: 4, rate: 50, study: true, armies: [2],
         causesAttackDamage: true,
+        ...scaledEffect(25, 50, rate => `攻击伤害率${rate.toFixed(1)}%，使其中1名敌军下一次攻击伤害大幅降低`),
+        levelLabel(level) { return `${this.effectValue(level).toFixed(1)}%`; },
         callskill(self, currentRate, forced = false, range = this.limit) {
+            if (!skillSupportsArmy(this, self.BisicArm) || self.Arms <= 0 || self.Manger.Over) return false;
             if (!forced && !getRandomBool(currentRate)) return false;
             const targets = self.getTarget(range, this.target);
             if (!targets.length) return false;
-            const level = this.battleLevel ?? 10;
-            const rate = Math.round(25 * (1 + (level - 1) / 9) * 10) / 10;
+            const rate = this.effectValue();
             const record = self.Manger.Record;
-            record.pushRecord(self, `发动【${this.name}】`);
+            record.pushRecord(self, `发动【${this.name}】（${this.battleLevel ?? 10}级，伤害率${rate.toFixed(1)}%）`);
             const attackGroup = {};
             for (const target of targets) {
-                if (self.Manger.Over || self.Arms <= 0) break;
-                target.beHurt(self, { attackGroup, type: 1, rate }, this);
+                if (self.Manger.Over || self.Arms <= 0) return true;
+                if (target.Arms > 0) target.beHurt(self, { attackGroup, type: 1, rate }, this);
             }
-            if (self.Manger.Over) return true;
-            const survivors = targets.filter(target => target.Arms > 0);
-            if (!survivors.length) return true;
-            const target = survivors[getRandomInt(0, survivors.length - 1)];
-            if (target.hasDamageConflict('attackDamageSub', this, self)) return true;
+            if (self.Manger.Over || self.Arms <= 0) return true;
+            const [target] = pickRandomTargets(targets.filter(enemy => enemy.Arms > 0), 1);
+            if (!target || target.hasDamageConflict('attackDamageSub', this, self)) return true;
             target.tryChengyuDebuff('special', self);
             target.Storage.shanjiNextAttack = { skill: this, source: self };
             record.pushActionRecord(self, target, `的【${this.name}】使`, '下一次攻击伤害大幅降低', 1);

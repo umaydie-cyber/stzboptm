@@ -1,7 +1,8 @@
 <script setup>
 import { computed, onUnmounted, onDeactivated, ref, shallowRef, toRefs } from 'vue';
 import { BattleManger } from '../battle/battleManger';
-import { __HEROS__, getHeroPortraitId, isPortraitCard } from '../battle/heros';
+import { LARGE_DAMAGE_REDUCTION } from '../battle/battleCalcFunc';
+import { __HEROS__, getHeroPortraitId, isPlainPortrait, isPortraitCard } from '../battle/heros';
 import { combineBattleSummaries, combineOpeningScores, formatOutcomeRates } from '../battle/statistics';
 import { format, formatBattleMetrics, formatProbability, cityEffectiveKillsDescription } from './reportFormat';
 import { runEvaluation } from '../battle/runEvaluation';
@@ -56,6 +57,11 @@ onUnmounted(() => simulationController?.abort('discard'));
 const simulating = ref(false);
 const simulationError = ref('');
 const formatModifier = value => `${value >= 0 ? '+' : ''}${Number(value.toFixed(2))}%`;
+function formatModifierEntry(item, entries) {
+    if (item.value === -LARGE_DAMAGE_REDUCTION) return '大幅降低';
+    if (item.name === '增减伤下限' && entries.some(entry => entry.value === -LARGE_DAMAGE_REDUCTION)) return '已触发';
+    return formatModifier(item.value);
+}
 const rowsFor = (stats, camp) => Object.values(stats?.[camp] || {});
 const heroRows = (stats, camp) => {
     const rows = {};
@@ -210,7 +216,7 @@ const outcome = computed(() => {
 				:class="{ 'round-title': e.roundTitle == 1, 'hero-round-start': e.heroRoundStart == 1,
 					'effect-conflict': typeof e.msg === 'string' && e.msg.includes('效果冲突') }">
 				<div v-if="e.heroRoundStart == 1 && e.hero1" class="record-hero-art"
-					:class="{ 'portrait-card-art': isPortraitCard(e.hero1.Id) }"
+					:class="{ 'portrait-card-art': isPortraitCard(e.hero1.Id), 'plain-portrait': isPlainPortrait(e.hero1.Id) }"
 					:style="{ backgroundImage: `url(${recordCardImage(e.hero1)})` }"></div>
 
 				<div class="sub" v-if="e.level == 1"></div>
@@ -226,7 +232,7 @@ const outcome = computed(() => {
 					<summary>增减伤 {{ formatModifier(e.damageModifiers.total) }}</summary>
 					<div v-if="!e.damageModifiers.entries.length">无额外增减伤</div>
 					<div v-for="(item, index) in e.damageModifiers.entries" :key="index">
-						{{ item.hero ? `${item.hero} · ` : '' }}{{ item.name }}：{{ formatModifier(item.value) }}
+						{{ item.hero ? `${item.hero} · ` : '' }}{{ item.name }}：{{ formatModifierEntry(item, e.damageModifiers.entries) }}
 					</div>
 				</details>
 				<span v-if="e.heroRoundStart == 1" style="flex-grow: 2;text-align: right;">兵力 {{ e.arms }}</span>
@@ -298,6 +304,11 @@ const outcome = computed(() => {
 				&.portrait-card-art {
 					background-size: 125% auto;
 					background-position: right 18%;
+				}
+
+				&.plain-portrait {
+					background-size: cover;
+					background-position: center 21%;
 				}
 			}
 

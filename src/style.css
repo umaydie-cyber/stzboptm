@@ -41,6 +41,17 @@
 	object-position: center;
 }
 
+#app .card.plain-portrait {
+	background: #17131d;
+	box-shadow: 0 0 0 1px #927b65;
+}
+#app .plain-portrait > :is(.card-border, .camp, .stars, .juexing) { display: none; }
+#app .plain-portrait > img.card-img { height: 84%; object-fit: cover; object-position: center 22%; }
+#app .plain-portrait > .hero-name { top: auto; bottom: 4%; left: 4%; width: auto; }
+#app .plain-portrait > .level { bottom: 4%; left: 25%; letter-spacing: 0; }
+#app .plain-portrait > .cost { bottom: 3.5%; left: 51%; }
+#app .plain-portrait > .range { bottom: 1%; right: 1%; transform: scale(.82); transform-origin: bottom right; }
+
 :root {
     color-scheme: dark;
     --gold: #e5c18a;
@@ -206,11 +217,17 @@ main { padding-bottom: 40px; }
     #app .team-config-warp .cards .skill-name { justify-content: flex-start; width: auto; font-size: 12px; text-align: left; }
     #app .team-config-warp .cards .treasure-slot { width: 100%; grid-column: 2; grid-row: 1 / -1; }
     #app .team-config-warp .cards .equipped-skill-level { font-size: 10px; padding: 0; width: 40px; }
+    #app .team-config-warp .cards .has-level-detail .equipped-skill-level { width: auto; }
     #app .team-config-warp .cards .image { width: 30%; }
     #app .team-config-warp .cards .treasure-slot .treasure-label { font-size: 10px; }
     #app .team-config-warp .team-settings input[type=number] { width: 52px; }
     .battle-mode .record-item { flex-wrap: wrap; }
     .battle-mode .statistics { padding-inline: 12px; }
+}
+@media (max-width: 380px) {
+    #app .team-config-warp .cards .skills .has-level-detail { display: grid; grid-template-columns: auto 1fr; gap: 0 4px; }
+    #app .team-config-warp .has-level-detail .skill-icon { grid-row: span 2; }
+    #app .team-config-warp .has-level-detail .skill-name { min-height: 0; }
 }
 @media (max-width: 355px) {
     #app .team-config-warp .cards .skill-icon { width: 24px; height: 24px; }

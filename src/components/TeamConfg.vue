@@ -1,8 +1,8 @@
 <script setup>
 import { ref, toRefs, computed, shallowRef, watch } from 'vue'
-import { __HEROS__, getHeroPortraitId, isPortraitCard, regularHeroes } from '../battle/heros';
+import { __HEROS__, getHeroPortraitId, isPlainPortrait, isPortraitCard, regularHeroes } from '../battle/heros';
 import { __SKILLS__, conflictsWithAwakening, skillSupportsArmy, canEquipZhenjiCuifengSkill, hasZhenjiCuifengConflict } from '../battle/skills';
-import { MAX_EQUIPPED_SKILL_LEVEL, getEquippedSkillLevel, isEquippedSkillLevel, keepEquippedSkillLevels, supportsEquippedSkillLevel } from '../battle/equippedSkillLevels';
+import { MAX_EQUIPPED_SKILL_LEVEL, formatSkillLevel, getEquippedSkillLevel, isEquippedSkillLevel, keepEquippedSkillLevels, supportsEquippedSkillLevel } from '../battle/equippedSkillLevels';
 import { filterSkillGroups } from '../skillSearch';
 import { ARMY_OPTIONS, armyTypesForHero, effectiveArmy, withArmyChoice } from '../battle/armys';
 import { BOW_TRAITS } from '../battle/bowTraits';
@@ -239,7 +239,7 @@ const visibleHeroes = computed(() => {
         ? __HEROS__.filter(hero => hero.landGuard)
         : regularHeroes;
     const heroes = pool.filter(hero =>
-        (!query || hero.name.includes(query)) &&
+        (!query || ((heroCampOptions[hero.camp - 1]?.name ?? '') + hero.name).includes(query)) &&
         (!selectedHeroArmies.value.length || selectedHeroArmies.value.includes(hero.army)) &&
         (!selectedHeroCamps.value.length || selectedHeroCamps.value.includes(hero.camp)));
     if (heroSort.value !== 'default') {
@@ -829,7 +829,7 @@ const resetHeroPoints = () => {
                         @pointerdown="startHeroDrag($event, index)" @pointermove="moveHeroDrag"
                         @pointerup="finishHeroDrag" @pointercancel="clearHeroDrag" @lostpointercapture="clearHeroDrag">
                         <img :src="heroCardImage(hero.id)"
-                            :class="{ 'liu-xiu-art': hero.id === 1021 }"
+                            :class="{ 'centered-art': hero.id === 1021 || isPlainPortrait(hero.id) }"
                             @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                         <TroopBadge class="card-troop" :hero="HEROS[hero.id]" :config="hero" />
                         <button class="replace-hero" type="button" :aria-label="`更换${HEROS[hero.id].name}`"
@@ -837,6 +837,8 @@ const resetHeroPoints = () => {
                     </div>
                     <div class="skills">
                         <div class="skill" v-for="(skill, skillIndex) in [HEROS[hero.id].skill, ...hero.equipskill]"
+                            :class="{ 'has-level-detail': skillIndex > 0 && !HEROS[hero.id].landGuard && SKILLS[skill]?.levelLabel }"
+                            :title="!HEROS[hero.id].landGuard ? SKILLS[skill]?.desc : undefined"
                             @click="selectSkill(camp, index, skillIndex)">
                             <div class="skill-icon" :class="SKILLS[skill]?.level"
                                 :role="skillIndex > 0 && !HEROS[hero.id].landGuard ? 'button' : undefined"
@@ -856,7 +858,7 @@ const resetHeroPoints = () => {
                                 :aria-label="`${HEROS[hero.id].name} · ${SKILLS[skill].name}等级`"
                                 :value="getEquippedSkillLevel(hero, skill)"
                                 @click.stop @change="setSkillLevel(hero, skill, $event.target.value)">
-                                <option v-for="level in MAX_EQUIPPED_SKILL_LEVEL" :key="level" :value="level">Lv.{{ level }}</option>
+                                <option v-for="level in MAX_EQUIPPED_SKILL_LEVEL" :key="level" :value="level">{{ formatSkillLevel(SKILLS[skill], level) }}</option>
                             </select>
                         </div>
                         <div class="treasure-slot" role="button" tabindex="0" :aria-label="hero.treasure ? `编辑${treasureSpecs[hero.treasure.id]?.name || '宝物'}` : '选择宝物'"
@@ -950,7 +952,7 @@ const resetHeroPoints = () => {
             </div>
         </div>
         <div class="herolist-box">
-            <div class="card" v-for="hero in visibleHeroes" :key="hero.id" @click="ConfigHeroInfo(hero.id)">
+            <div class="card" :class="{ 'plain-portrait': isPlainPortrait(hero.id) }" v-for="hero in visibleHeroes" :key="hero.id" @click="ConfigHeroInfo(hero.id)">
                 <img :src="heroCardImage(hero.id)" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                 <img src="/assets/ui/card.png" class="card-border">
                 <div class="camp">
@@ -985,7 +987,7 @@ const resetHeroPoints = () => {
             <div class="close" @click="showHeroInfo = false"></div>
         </div>
         <div class="heroinfo-box">
-            <div class="card" v-for="hero in [HEROS[HeroConfig.id]]">
+            <div class="card" :class="{ 'plain-portrait': isPlainPortrait(hero.id) }" v-for="hero in [HEROS[HeroConfig.id]]">
                 <img :src="heroCardImage(hero.id)" class="card-img" @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                 <img src="/assets/ui/card.png" class="card-border">
                 <div class="camp">
@@ -1174,7 +1176,7 @@ const resetHeroPoints = () => {
                 <div class="title">{{ ["","指挥","主动","追击","被动"][group.type] }}</div>
                 <div class="content">
                     <div class="skill" v-for="s in group.skills" :key="s.id" @click="saveSkill(s.id)">
-                        <div class="skill-container" :title="s.fixedLevel ? s.desc : s.awakened ? s.name : undefined">
+                        <div class="skill-container" :title="s.awakened && !s.fixedLevel ? s.name : s.desc">
                             <img :src="`/stzboptm/assets/ui/skill_${s.level === 'C' ? 'b' : s.level.toLowerCase()}.png`" alt="" class="skill-border">
                             <img :src="`/stzboptm/assets/ui/skill_${skilltypeclass[s.type - 1]}.png`" alt="" class="skill-type">
                             <div :class="`skill-name ${s.level.toLowerCase()}`">
@@ -1449,7 +1451,7 @@ const resetHeroPoints = () => {
                         left: -25%;
                     }
 
-                    &>img.liu-xiu-art {
+                    &>img.centered-art {
                         width: 100%;
                         left: 0;
                         object-position: center 28%;

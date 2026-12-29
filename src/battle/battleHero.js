@@ -63,6 +63,7 @@ export class BattleHero {
             BEFORE_BASEATK: {}, //普通攻击前执行堆
             AFTER_BASEATK: {}, //普通攻击后执行堆
             ON_ACTION: {}, //行动时
+            ACTION_CLEANUP: {}, // 先清理持续到本次行动的效果，再执行行动前战法
             BEFORE_ACTION: {}, //行动前
             BEFORE_ROUND_RESOLUTION: {},
             ROUND_START: {}, //回合开始时
@@ -1812,7 +1813,8 @@ export class BattleHero {
         if (qinlue && getRandomBool(attacker.getRealSkillRate(30))) {
             hitModifiers.push({ name: qinlue.skill.name, value: qinlue.damageBonus, hero: attacker });
         }
-        const shanji = !commandSnapshot && physicalDamage && attacker.Storage.shanjiNextAttack;
+        // 闪击只影响下一次直接攻击。同一段群攻共享降幅，动摇等持续伤害不消耗次数。
+        const shanji = !commandSnapshot && damageInfo.type === 1 && bonuses.shanjiNextAttack;
         if (shanji) hitModifiers.push({ name: shanji.skill.name, value: -LARGE_DAMAGE_REDUCTION, hero: shanji.source });
         const zhanshang = this.Storage.zhanshangWuwei;
         if (zhanshang && physicalDamage) {
@@ -1994,6 +1996,7 @@ export class BattleHero {
                 lingwukongxuanStacks, jingbianAttackBonus, quanjunAttackBonus } = attacker.Storage;
             group.spent = { lightCavalryHits, chengyingStrategyHits, wentaoUsedRound, shengbingStacks,
                 lingwukongxuanStacks, firstDamageBonus: !!firstDamageBonus, quanjunAttackBonus,
+                shanjiNextAttack: shanji,
                 jiezhongBonus: attacker.Storage.jiezhongBonus,
                 jingbianAttackBonus: jingbianAttackBonus && { ...jingbianAttackBonus } };
         }
@@ -2002,7 +2005,10 @@ export class BattleHero {
         if (realDamage > 0 && protection && --protection.remaining === 0) delete this.Storage.fuwangProtection;
         if (realDamage > 0 && wenfaSource) this.State.wenfaSource = null;
         if (realDamage > 0 && qizheng && this.Storage.fulongQizheng === qizheng) delete this.Storage.fulongQizheng;
-        if (shanji && attacker.Storage.shanjiNextAttack === shanji) delete attacker.Storage.shanjiNextAttack;
+        if (consumeBonus && shanji && attacker.Storage.shanjiNextAttack === shanji) {
+            delete attacker.Storage.shanjiNextAttack;
+            this.Manger.Record.pushRecord(attacker, `受【${shanji.skill.name}】影响，本次攻击伤害大幅降低，效果已消耗`, 1);
+        }
         if (realDamage > 0 && duanshou && attacker.Storage.duanshouNextAttack === duanshou) {
             delete attacker.Storage.duanshouNextAttack;
         }
@@ -2166,7 +2172,7 @@ export class BattleHero {
     }
 
     //受到恢复
-    revocer(recoverNum, source, name) {
+    revocer(recoverNum, source, name, sourceSkill = null) {
         if (this.CommandImmune && this.blocksCommandEffect(__SKILLS__.find(skill => skill.name === name && skill.type === 1))) return 0;
         if (source?.Storage.cijianRepeat?.skill?.name === name || source?.Storage.weiyuRepeat?.skill?.name === name) recoverNum = Math.floor(recoverNum * 0.5);
         if (this.Arms == 0) return 0;
@@ -2208,7 +2214,8 @@ export class BattleHero {
             const total = this.Storage.xinghanJishiCharges.reduce((sum, charge) => sum + charge.value, 0);
             this.Manger.Record.pushRecord(this, `的【${{ canghai: '沧海', qianjun: '千钧', dalu: '大橹' }[source.Treasure.id] || '星汉'}·济世】因【${name}】恢复获得${this.Storage.xinghanJishiCharges.length}层，下次受到伤害降低${total}%`, 1);
         }
-        const skill = Object.values(source?.Skills || {}).find(e => e?.name === name);
+        // 受其他武将的战法驱动时，执行者的战法列表里可能没有该战法。
+        const skill = sourceSkill ?? Object.values(source?.Skills || {}).find(e => e?.name === name);
         this.Manger.addStat(source, skill || { id: name, name }, 0, recoverNum);
         this.Manger.Record.pushActionRecord(source, this, `【${name}】的效果使`, `恢复了${recoverNum}兵力(${this.Arms})`, 1);
         const shoujing = this.Storage.shoujingQuedi;
@@ -2238,7 +2245,8 @@ export class BattleHero {
 
     // 同类持续伤害保留较强的一份；动摇按来源战法类型分别比较。
     applyContinuousDamage(kind, source, skill, rate, rounds, onPursuit = false, shouldTick = null,
-        { atAction = false, commandSnapshot = false, onTick = null, onFinalTick = null, hitModifiers, attributeLimit } = {}) {
+        { atAction = false, commandSnapshot = false, onTick = null, onFinalTick = null, hitModifiers, attributeLimit,
+            onActiveAttempt = false } = {}) {
         if (attributeLimit != null && (!Number.isSafeInteger(attributeLimit) || attributeLimit < 1)) return false;
         if (this.blocksCommandEffect(skill, source)) return false;
         this.tryChengyuDebuff('special', source);
@@ -2258,12 +2266,14 @@ export class BattleHero {
         const round = this.Manger.Round;
         const hasPendingAction = round > 0 && this.LastActionRound !== round;
         const stillActive = current && (current.expiresRound > round ||
-            (current.atAction && current.expiresRound === round && hasPendingAction));
-        if (stillActive && (damage < current.damage || (current.attributeRemaining && damage === current.damage))) {
+            ((current.atAction || current.attemptTag) && current.expiresRound === round && hasPendingAction));
+        const sameStrength = (current?.attributeRemaining || current?.attemptTag) && damage === current.damage;
+        if (stillActive && (damage < current.damage || sameStrength)) {
             this.recordEffectConflict(kind, { skill, hero: source }, current, damage < current.damage);
             return false;
         }
         const appliedRound = atAction && hasPendingAction ? round - 1 : round;
+        if (current?.attemptTag) this.clearHook('尝试发动战法前', current.attemptTag);
         this.State.continuousDamage[key] = {
             damage, source, skill, rate, kind, type, onPursuit, shouldTick, onTick, onFinalTick, atAction,
             snapshot: commandSnapshot ? damageInfo : undefined,
@@ -2273,7 +2283,19 @@ export class BattleHero {
             appliedRound,
             expiresRound: appliedRound + rounds
         };
-        if (attributeLimit != null) {
+        if (onActiveAttempt) {
+            const effect = this.State.continuousDamage[key];
+            // 记录解除回合，按目标行动计时，没有固定的回合伤害。
+            effect.expiresRound = round + rounds + Number(!hasPendingAction);
+            effect.snapshot = { ...damageInfo, activeTargetRedirected: true };
+            effect.attemptTag = this.addHook('尝试发动战法前', skill.name, attempted => {
+                if (attempted?.type !== 2 || this.Arms <= 0) return;
+                this.Manger.Record.pushRecord(this, `尝试发动【${attempted.name}】，触发【${skill.name}】妖术诅咒`, 1);
+                this.dealContinuousDamage(key, effect);
+            }, skill, source, 'debuff', true, () => { delete this.State.continuousDamage[key]; });
+            this.Manger.Record.pushRecord(this,
+                `受到【${skill.name}】的妖术诅咒，每次尝试发动主动战法时受到伤害（伤害率${rate}%），持续${rounds}回合`, 1);
+        } else if (attributeLimit != null) {
             const effect = this.State.continuousDamage[key];
             effect.attributeRemaining = { atk: attributeLimit, def: attributeLimit, int: attributeLimit, spd: attributeLimit };
             // 只标记由降属性触发的伤害。首段主动攻击仍可触发沮授。
@@ -2355,6 +2377,8 @@ export class BattleHero {
             this.activateScheduledCommandDamage();
         }
         for (const [kind, effect] of Object.entries(this.State.continuousDamage)) {
+            // 尝试主动战法时才结算，最后一次行动后仍保留至下次行动前。
+            if (effect.attemptTag) continue;
             if (effect.expiresRound < this.Manger.Round) {
                 delete this.State.continuousDamage[kind];
                 continue;
@@ -2454,6 +2478,12 @@ export class BattleHero {
 
     // 在受影响武将的下一次行动前清理已完成的持续回合。
     clearStateRounds() {
+        const curse = this.State.continuousDamage['妖术'];
+        if (curse?.attemptTag && curse.expiresRound <= this.Manger.Round) {
+            this.clearHook('尝试发动战法前', curse.attemptTag);
+            delete this.State.continuousDamage['妖术'];
+        }
+        this.callHook('行动状态清理');
         if (this.Manger.Round > 3 && this.Storage.manwangReduction?.source !== this) delete this.Storage.manwangReduction;
         // 这些指挥效果仍使用受击时的动态数值，和普通减伤在同一时点到期。
         if (this.Manger.Round > 2) {
@@ -2630,8 +2660,6 @@ export class BattleHero {
             clear = true;
         }
 
-        if (!clear) this.Manger.Record.pushRecord(this, "没有效果可消除", 1);
-
         let skillTypeName2Id = {
             "主动": 2,
             "指挥": 1,
@@ -2643,6 +2671,13 @@ export class BattleHero {
             claerType.push(skillTypeName2Id[e])
         });
 
+        const shanji = this.Storage.shanjiNextAttack;
+        if (shanji && claerType.includes(shanji.skill.type)) {
+            delete this.Storage.shanjiNextAttack;
+            this.Manger.Record.pushActionRecord(this, shanji.source, '消除了来自', `【${shanji.skill.name}】的攻击降伤效果`, 1);
+            clear = true;
+        }
+
         // 清除执行堆里的负面效果
         for (const key in this.HOOKS) {
             const element = this.HOOKS[key];
@@ -2652,12 +2687,15 @@ export class BattleHero {
                 console.log(hook);
                 //如果类型是需要清除的类型且是负面效果
                 if (claerType.includes(hook.skill.type) && hook.type == "debuff" && hook.canClear == true) {
+                    clear = true;
                     hook.cleanup?.();
                     delete this.HOOKS[key][key2];
                     this.Manger.Record.pushActionRecord(this, hook.hero, "消除了来自", `【${hook.skill.name}】的负面效果`, 1);
                 }
             }
         }
+
+        if (!clear) this.Manger.Record.pushRecord(this, "没有效果可消除", 1);
 
         // 战法类型优先级
         // let skillTypeLevel = {
@@ -2700,6 +2738,7 @@ export class BattleHero {
         }
         for (const [name, effect] of Object.entries(this.State.continuousDamage)) {
             if (!canRemove(effect.skill?.type)) continue;
+            if (effect.attemptTag) this.clearHook('尝试发动战法前', effect.attemptTag);
             delete this.State.continuousDamage[name];
             removed++;
         }
@@ -2856,6 +2895,9 @@ export class BattleHero {
                 break;
             case "普攻前":
                 obj = this.HOOKS.BEFORE_BASEATK;
+                break;
+            case '行动状态清理':
+                obj = this.HOOKS.ACTION_CLEANUP;
                 break;
             case "行动前":
                 obj = this.HOOKS.BEFORE_ACTION;

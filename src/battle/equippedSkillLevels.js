@@ -23,6 +23,11 @@ export function getEquippedSkillLevel(hero, id) {
     return supportsEquippedSkillLevel(id) && isEquippedSkillLevel(level) ? level : MAX_EQUIPPED_SKILL_LEVEL;
 }
 
+export function formatSkillLevel(skill, level) {
+    const detail = skill.levelLabel?.(level);
+    return detail ? `Lv.${level} · ${detail}` : `Lv.${level}`;
+}
+
 export function keepEquippedSkillLevels(hero, equipskill = hero.equipskill) {
     return Object.fromEntries(Object.entries(hero.skillLevels ?? {})
         .filter(([id]) => supportsEquippedSkillLevel(id) && equipskill.some(skill => String(skill) === id)));

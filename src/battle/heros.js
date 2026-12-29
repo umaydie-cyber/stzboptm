@@ -405,8 +405,14 @@ const zhangXiuGuard = {
     attrs_grow: { atk: 1.30, def: 0.97, int: 0.59, spd: 1.24, des: 0.20 }
 };
 
-const jiaXuGuard = {
-    name: '贾诩', camp: 5, star: 5, cost: 30, army: 2, limit: 3, skill: 1347, portraitId: '02',
+const luKang = {
+    id: 1341, name: '陆抗', camp: 3, star: 5, cost: 30, army: 2, limit: 2, skill: 1386,
+    attrs: { atk: 82, def: 93, int: 93, spd: 43, des: 16 },
+    attrs_grow: { atk: 1.07, def: 1.77, int: 2.05, spd: 0.56, des: 1.40 }
+};
+
+const jiaXu = {
+    id: 1340, name: '贾诩', camp: 5, star: 5, cost: 30, army: 2, limit: 3, skill: 1347,
     attrs: { atk: 52, def: 81, int: 98, spd: 34, des: 13 },
     attrs_grow: { atk: 0.96, def: 1.64, int: 2.48, spd: 0.45, des: 1.44 }
 };
@@ -546,6 +552,8 @@ const levelEightGuard = { landLevel: 8, heroLevel: 42, arms: 10000, attributeBon
 const levelSevenCityGuard = { city: true, landLevel: 7, heroLevel: 40, arms: 15000, attributeBonus: 0, skillLevel: 9 };
 
 export const __HEROS__ = [
+    luKang,
+    jiaXu,
     {
         id: 1339, name: 'XP姜维', camp: 1, star: 5, cost: 30, army: 3, limit: 2, skill: 1385,
         attrs: { atk: 82, def: 84, int: 89, spd: 84, des: 4 },
@@ -2436,7 +2444,7 @@ export const __HEROS__ = [
         landGuard: { ...levelSevenCityGuard, troops: { cavalryType: 'elephant' }, equipskill: [1026, 1027] }
     },
     {
-        ...jiaXuGuard, id: 1325, bowConversion: 'deadly',
+        ...jiaXu, id: 1325, portraitId: jiaXu.id, bowConversion: 'deadly',
         landGuard: { ...levelSevenCityGuard, troops: { bowType: 'deadly' }, equipskill: [1149, 1358] }
     },
     {
@@ -2526,7 +2534,7 @@ export const __HEROS__ = [
         landGuard: { ...levelEightGuard, troops: { infantryType: 'guard' }, equipskill: [1023, 1044] }
     },
     {
-        ...jiaXuGuard, id: 1302,
+        ...jiaXu, id: 1302, portraitId: jiaXu.id,
         landGuard: { ...levelEightGuard, troops: { infantryType: 'heavy' }, equipskill: [1349, 1032] }
     },
     {
@@ -2607,13 +2615,18 @@ export const regularHeroes = __HEROS__.filter(hero =>
 const portraitAliases = new Map(__HEROS__.filter(hero => hero.portraitId).map(hero => [hero.id, hero.portraitId]));
 
 export const getHeroPortraitId = id => portraitAliases.get(Number(id)) ?? id;
+const plainPortraitIds = new Set([jiaXu.id, luKang.id]);
 const additionalPortraitIds = new Set([
     zhangJiArcher.id, huangZhong.id, hanLuBu.id, zhangNing.id, qiaoSisters.id, empressGuo.id, sunCe.id, weiGuanYu.id,
     1270, wuTuGu.id, ladyZhuRong.id, 1288, 1289, 1326, 1327, 1328, 1329, 1330, 1331, 1332, ganNing.id,
-    1334, 1335, 1336, 1337, 1338, 1339
+    1334, 1335, 1336, 1337, 1338, 1339, ...plainPortraitIds
 ]);
 
 export const isPortraitCard = id => {
     const portraitId = Number(getHeroPortraitId(id));
     return (portraitId >= 1015 && portraitId <= 1139) || additionalPortraitIds.has(portraitId);
 };
+
+// 带侧栏的旧卡图需要偏移裁切，纯画像沿用吕蒙的居中布局。
+export const isPlainPortrait = id => plainPortraitIds.has(Number(getHeroPortraitId(id)));
+export const isFramedCard = id => isPortraitCard(id) && !isPlainPortrait(id);
