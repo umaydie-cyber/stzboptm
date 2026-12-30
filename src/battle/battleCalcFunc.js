@@ -1,4 +1,5 @@
 import { random, debug } from './runtime';
+import { reductionApplies } from './damageReduction';
 /**
  * 战斗相关计算方法
  */
@@ -200,7 +201,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         if (dingjunshan.selectedSkill === skill) special('定军山', -9999, dingjunshan.source);
     }
     const simayan = target.Storage.simayanReduction;
-    if (simayan && target.Manger.Round >= 1 && target.Manger.Round <= 8 && [1, 2, 3, 4].includes(type))
+    if (reductionApplies(simayan, type) && target.Manger.Round >= 1 && target.Manger.Round <= 8)
         special('谋议宏图', -simayan.value * (9 - target.Manger.Round) / 8, simayan.source);
     if (target.Storage.chengyuDamageTaken?.round === target.Manger.Round)
         special('审时定计', target.Storage.chengyuDamageTaken.value, target.Storage.chengyuDamageTaken.source);
@@ -214,7 +215,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         for (const effect of target.Storage.rusuTongchou || [])
             special('同仇敌忾', -effect.stacks * effect.perStack, effect.source);
     }
-    if (target.Storage.maliangReduction)
+    if (reductionApplies(target.Storage.maliangReduction, type))
         special('雅虑适时', -target.Storage.maliangReduction.value, target.Storage.maliangReduction.source);
     // 基础兵种相克：骑克步、步克弓、弓克骑。被克制方造成的所有伤害降低30%。
     const counteredBy = { 1: 2, 2: 3, 3: 1 };

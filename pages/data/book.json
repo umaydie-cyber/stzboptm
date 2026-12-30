@@ -2,7 +2,7 @@
   "schema": "five-book-v1",
   "origin": "synthetic",
   "mode": "regular",
-  "engine": "stzb-v1-598ac393d2b2bea66641613648c1741beb43c40aaf872b797fc04fee41a220ff",
+  "engine": "stzb-v1-7762bf07b841d22046c6d8be7393502539604f598b0b01a97b678728aaa47784",
   "pool": "opponents-v1-ae6716ce19df62b6a7f928d9cc25c06b5fead9ea1eabf009a87404b1001516ee",
   "conditions": {
     "season": "synthetic",
@@ -1883,146 +1883,6 @@
       "battles": 24
     },
     {
-      "id": "c8c504aa5e18e51de834923869472c735d494c2a312310d3e8737da8de0e161e",
-      "build": {
-        "fourCampLevels": {
-          "iron": 10,
-          "martial": 10,
-          "strategy": 10,
-          "swift": 10
-        },
-        "generalPlatformLevel": 10,
-        "heros": [
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1045,
-              1127
-            ],
-            "extraAttrsAlloc": {
-              "atk": 18,
-              "def": 25,
-              "int": 17,
-              "spd": 30
-            },
-            "id": 1041,
-            "infantryTraits": [
-              "defense",
-              "sharp"
-            ],
-            "infantryType": "guard",
-            "level": 40,
-            "skillLevels": {
-              "1045": 8
-            },
-            "up": 5
-          },
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1136,
-              1020
-            ],
-            "extraAttrsAlloc": {
-              "atk": 33,
-              "def": 18,
-              "int": 21,
-              "spd": 18
-            },
-            "id": 1327,
-            "infantryTraits": [],
-            "infantryType": "basic",
-            "level": 40,
-            "up": 5
-          },
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1273,
-              1274
-            ],
-            "extraAttrsAlloc": {
-              "atk": 20,
-              "def": 28,
-              "int": 23,
-              "spd": 19
-            },
-            "id": 1058,
-            "infantryTraits": [
-              "formation",
-              "brave"
-            ],
-            "infantryType": "guard",
-            "level": 40,
-            "skillLevels": {
-              "1273": 9
-            },
-            "up": 5
-          }
-        ],
-        "morale": 120,
-        "zongheng": false
-      },
-      "resources": {
-        "heroes": [
-          1041,
-          1327,
-          1058
-        ],
-        "skills": [
-          1045,
-          1127,
-          1136,
-          1020,
-          1273,
-          1274
-        ],
-        "shared": 0,
-        "awakened": 0
-      },
-      "efficiency": 0.6263591897433184,
-      "counts": {
-        "merit": 1965279,
-        "ownActualLoss": 3137623,
-        "enemyActualLoss": 838951,
-        "ownWounded": 3048433,
-        "enemyWounded": 1126328,
-        "winRate": 0,
-        "drawRate": 86,
-        "lossRate": 130
-      },
-      "matchups": [
-        {
-          "weight": 6,
-          "efficiency": 0.19482413497283385,
-          "win": 0
-        },
-        {
-          "weight": 7,
-          "efficiency": 0.6379311734040238,
-          "win": 0
-        },
-        {
-          "weight": 14,
-          "efficiency": 0.7859180187873612,
-          "win": 0
-        }
-      ],
-      "battles": 24
-    },
-    {
       "id": "7e4b92fc2fab1f92d6079b0be9a6c2fab7f3fef878ac66209243db1413d11dc4",
       "build": {
         "fourCampLevels": {
@@ -2593,149 +2453,6 @@
       }
     },
     {
-      "id": "06c5474f55840570568db7f63909258cc4e9e0ea6edd91b4633b1fd07e2999d4",
-      "build": {
-        "fourCampLevels": {
-          "iron": 10,
-          "martial": 10,
-          "strategy": 10,
-          "swift": 10
-        },
-        "generalPlatformLevel": 10,
-        "heros": [
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1343,
-              1127
-            ],
-            "extraAttrsAlloc": {
-              "atk": 18,
-              "def": 25,
-              "int": 17,
-              "spd": 30
-            },
-            "id": 1041,
-            "infantryTraits": [
-              "defense",
-              "sharp"
-            ],
-            "infantryType": "guard",
-            "level": 40,
-            "up": 5
-          },
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1136,
-              1020
-            ],
-            "extraAttrsAlloc": {
-              "atk": 33,
-              "def": 18,
-              "int": 21,
-              "spd": 18
-            },
-            "id": 1327,
-            "infantryTraits": [],
-            "infantryType": "basic",
-            "level": 40,
-            "up": 5
-          },
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1273,
-              1274
-            ],
-            "extraAttrsAlloc": {
-              "atk": 20,
-              "def": 28,
-              "int": 23,
-              "spd": 19
-            },
-            "id": 1058,
-            "infantryTraits": [
-              "formation",
-              "brave"
-            ],
-            "infantryType": "guard",
-            "level": 40,
-            "skillLevels": {
-              "1273": 9
-            },
-            "up": 5
-          }
-        ],
-        "morale": 120,
-        "zongheng": false
-      },
-      "resources": {
-        "heroes": [
-          1041,
-          1327,
-          1058
-        ],
-        "skills": [
-          1343,
-          1127,
-          1136,
-          1020,
-          1273,
-          1274
-        ],
-        "shared": 0,
-        "awakened": 0
-      },
-      "efficiency": 0.5830285656182658,
-      "counts": {
-        "merit": 1777520,
-        "ownActualLoss": 3048770,
-        "enemyActualLoss": 764071,
-        "ownWounded": 3089930,
-        "enemyWounded": 1013449,
-        "winRate": 0,
-        "drawRate": 84,
-        "lossRate": 132
-      },
-      "matchups": [
-        {
-          "weight": 6,
-          "efficiency": 0.14817720592081177,
-          "win": 0
-        },
-        {
-          "weight": 7,
-          "efficiency": 0.561242379887729,
-          "win": 0
-        },
-        {
-          "weight": 14,
-          "efficiency": 0.7502638948259166,
-          "win": 0
-        }
-      ],
-      "battles": 24,
-      "alternative": {
-        "base": "c8c504aa5e18e51de834923869472c735d494c2a312310d3e8737da8de0e161e",
-        "old": 1045,
-        "id": 1343,
-        "cost": 0.04333062412505262
-      }
-    },
-    {
       "id": "79eb45913ee254b57d005e2836f56e8f1d2b12202a108198e904a8a685d60dfa",
       "build": {
         "fourCampLevels": {
@@ -2880,146 +2597,6 @@
         "id": 1057,
         "cost": 0.05491235427982366
       }
-    },
-    {
-      "id": "b4dcc822c715e61c15ab91ebabbe39134d17f4399b808ae6fe88285e1749d47d",
-      "build": {
-        "fourCampLevels": {
-          "iron": 10,
-          "martial": 10,
-          "strategy": 10,
-          "swift": 10
-        },
-        "generalPlatformLevel": 10,
-        "heros": [
-          {
-            "arms": 10000,
-            "bowTraits": [
-              "scatter",
-              "volley"
-            ],
-            "bowType": "longbow",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1058,
-              1175
-            ],
-            "extraAttrsAlloc": {
-              "atk": 15,
-              "def": 33,
-              "int": 20,
-              "spd": 22
-            },
-            "id": 1009,
-            "infantryTraits": [],
-            "infantryType": "basic",
-            "level": 40,
-            "skillLevels": {
-              "1175": 2
-            },
-            "up": 5
-          },
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1015,
-              1132
-            ],
-            "extraAttrsAlloc": {
-              "atk": 17,
-              "def": 23,
-              "int": 32,
-              "spd": 18
-            },
-            "id": 1058,
-            "infantryTraits": [
-              "defense",
-              "sharp"
-            ],
-            "infantryType": "zhongyuan",
-            "level": 40,
-            "up": 5
-          },
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1020,
-              1045
-            ],
-            "extraAttrsAlloc": {
-              "atk": 16,
-              "def": 25,
-              "int": 25,
-              "spd": 24
-            },
-            "id": 1211,
-            "infantryTraits": [
-              "sharp",
-              "strategy"
-            ],
-            "infantryType": "tribal",
-            "level": 40,
-            "up": 5
-          }
-        ],
-        "morale": 120,
-        "zongheng": false
-      },
-      "resources": {
-        "heroes": [
-          1009,
-          1058,
-          1211
-        ],
-        "skills": [
-          1058,
-          1175,
-          1015,
-          1132,
-          1020,
-          1045
-        ],
-        "shared": 0,
-        "awakened": 0
-      },
-      "efficiency": 0.574337735740453,
-      "counts": {
-        "merit": 1855923,
-        "ownActualLoss": 3231414,
-        "enemyActualLoss": 790315,
-        "ownWounded": 2974202,
-        "enemyWounded": 1065608,
-        "winRate": 0,
-        "drawRate": 26,
-        "lossRate": 190
-      },
-      "matchups": [
-        {
-          "weight": 6,
-          "efficiency": 0.1395021683810616,
-          "win": 0
-        },
-        {
-          "weight": 7,
-          "efficiency": 0.6733516098381594,
-          "win": 0
-        },
-        {
-          "weight": 14,
-          "efficiency": 0.6959153435590053,
-          "win": 0
-        }
-      ],
-      "battles": 24
     },
     {
       "id": "6f73a681d5829081c6d118262f103ca30055a119093abbd39db65daceb48be37",
@@ -3300,149 +2877,6 @@
         "old": 1127,
         "id": 1373,
         "cost": -0.22903712979836588
-      }
-    },
-    {
-      "id": "53679a1f16ccf7636f82ed078370695751a614aae9e03c46e736e598886b45b4",
-      "build": {
-        "fourCampLevels": {
-          "iron": 10,
-          "martial": 10,
-          "strategy": 10,
-          "swift": 10
-        },
-        "generalPlatformLevel": 10,
-        "heros": [
-          {
-            "arms": 10000,
-            "bowTraits": [
-              "scatter",
-              "volley"
-            ],
-            "bowType": "longbow",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1319,
-              1175
-            ],
-            "extraAttrsAlloc": {
-              "atk": 15,
-              "def": 33,
-              "int": 20,
-              "spd": 22
-            },
-            "id": 1009,
-            "infantryTraits": [],
-            "infantryType": "basic",
-            "level": 40,
-            "up": 5
-          },
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1015,
-              1132
-            ],
-            "extraAttrsAlloc": {
-              "atk": 17,
-              "def": 23,
-              "int": 32,
-              "spd": 18
-            },
-            "id": 1058,
-            "infantryTraits": [
-              "defense",
-              "sharp"
-            ],
-            "infantryType": "zhongyuan",
-            "level": 40,
-            "up": 5
-          },
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1020,
-              1045
-            ],
-            "extraAttrsAlloc": {
-              "atk": 16,
-              "def": 25,
-              "int": 25,
-              "spd": 24
-            },
-            "id": 1211,
-            "infantryTraits": [
-              "sharp",
-              "strategy"
-            ],
-            "infantryType": "tribal",
-            "level": 40,
-            "up": 5
-          }
-        ],
-        "morale": 120,
-        "zongheng": false
-      },
-      "resources": {
-        "heroes": [
-          1009,
-          1058,
-          1211
-        ],
-        "skills": [
-          1319,
-          1175,
-          1015,
-          1132,
-          1020,
-          1045
-        ],
-        "shared": 0,
-        "awakened": 0
-      },
-      "efficiency": 0.5659604365572691,
-      "counts": {
-        "merit": 1607039,
-        "ownActualLoss": 2839490,
-        "enemyActualLoss": 670740,
-        "ownWounded": 2919276,
-        "enemyWounded": 936299,
-        "winRate": 0,
-        "drawRate": 57,
-        "lossRate": 159
-      },
-      "matchups": [
-        {
-          "weight": 6,
-          "efficiency": 0.15358750783609734,
-          "win": 0
-        },
-        {
-          "weight": 7,
-          "efficiency": 0.7286555282390915,
-          "win": 0
-        },
-        {
-          "weight": 14,
-          "efficiency": 0.6207612850598044,
-          "win": 0
-        }
-      ],
-      "battles": 24,
-      "alternative": {
-        "base": "b4dcc822c715e61c15ab91ebabbe39134d17f4399b808ae6fe88285e1749d47d",
-        "old": 1058,
-        "id": 1319,
-        "cost": 0.008377299183183862
       }
     },
     {
@@ -3734,6 +3168,289 @@
       "battles": 24
     },
     {
+      "id": "b4dcc822c715e61c15ab91ebabbe39134d17f4399b808ae6fe88285e1749d47d",
+      "build": {
+        "fourCampLevels": {
+          "iron": 10,
+          "martial": 10,
+          "strategy": 10,
+          "swift": 10
+        },
+        "generalPlatformLevel": 10,
+        "heros": [
+          {
+            "arms": 10000,
+            "bowTraits": [
+              "scatter",
+              "volley"
+            ],
+            "bowType": "longbow",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1058,
+              1175
+            ],
+            "extraAttrsAlloc": {
+              "atk": 15,
+              "def": 33,
+              "int": 20,
+              "spd": 22
+            },
+            "id": 1009,
+            "infantryTraits": [],
+            "infantryType": "basic",
+            "level": 40,
+            "skillLevels": {
+              "1175": 2
+            },
+            "up": 5
+          },
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1015,
+              1132
+            ],
+            "extraAttrsAlloc": {
+              "atk": 17,
+              "def": 23,
+              "int": 32,
+              "spd": 18
+            },
+            "id": 1058,
+            "infantryTraits": [
+              "defense",
+              "sharp"
+            ],
+            "infantryType": "zhongyuan",
+            "level": 40,
+            "up": 5
+          },
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1020,
+              1045
+            ],
+            "extraAttrsAlloc": {
+              "atk": 16,
+              "def": 25,
+              "int": 25,
+              "spd": 24
+            },
+            "id": 1211,
+            "infantryTraits": [
+              "sharp",
+              "strategy"
+            ],
+            "infantryType": "tribal",
+            "level": 40,
+            "up": 5
+          }
+        ],
+        "morale": 120,
+        "zongheng": false
+      },
+      "resources": {
+        "heroes": [
+          1009,
+          1058,
+          1211
+        ],
+        "skills": [
+          1058,
+          1175,
+          1015,
+          1132,
+          1020,
+          1045
+        ],
+        "shared": 0,
+        "awakened": 0
+      },
+      "efficiency": 0.5203393761390127,
+      "counts": {
+        "merit": 1689428,
+        "ownActualLoss": 3246781,
+        "enemyActualLoss": 715566,
+        "ownWounded": 3067329,
+        "enemyWounded": 973862,
+        "winRate": 0,
+        "drawRate": 18,
+        "lossRate": 198
+      },
+      "matchups": [
+        {
+          "weight": 6,
+          "efficiency": 0.11196806774413161,
+          "win": 0
+        },
+        {
+          "weight": 7,
+          "efficiency": 0.6147993541527192,
+          "win": 0
+        },
+        {
+          "weight": 14,
+          "efficiency": 0.624604004049773,
+          "win": 0
+        }
+      ],
+      "battles": 24
+    },
+    {
+      "id": "53679a1f16ccf7636f82ed078370695751a614aae9e03c46e736e598886b45b4",
+      "build": {
+        "fourCampLevels": {
+          "iron": 10,
+          "martial": 10,
+          "strategy": 10,
+          "swift": 10
+        },
+        "generalPlatformLevel": 10,
+        "heros": [
+          {
+            "arms": 10000,
+            "bowTraits": [
+              "scatter",
+              "volley"
+            ],
+            "bowType": "longbow",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1319,
+              1175
+            ],
+            "extraAttrsAlloc": {
+              "atk": 15,
+              "def": 33,
+              "int": 20,
+              "spd": 22
+            },
+            "id": 1009,
+            "infantryTraits": [],
+            "infantryType": "basic",
+            "level": 40,
+            "up": 5
+          },
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1015,
+              1132
+            ],
+            "extraAttrsAlloc": {
+              "atk": 17,
+              "def": 23,
+              "int": 32,
+              "spd": 18
+            },
+            "id": 1058,
+            "infantryTraits": [
+              "defense",
+              "sharp"
+            ],
+            "infantryType": "zhongyuan",
+            "level": 40,
+            "up": 5
+          },
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1020,
+              1045
+            ],
+            "extraAttrsAlloc": {
+              "atk": 16,
+              "def": 25,
+              "int": 25,
+              "spd": 24
+            },
+            "id": 1211,
+            "infantryTraits": [
+              "sharp",
+              "strategy"
+            ],
+            "infantryType": "tribal",
+            "level": 40,
+            "up": 5
+          }
+        ],
+        "morale": 120,
+        "zongheng": false
+      },
+      "resources": {
+        "heroes": [
+          1009,
+          1058,
+          1211
+        ],
+        "skills": [
+          1319,
+          1175,
+          1015,
+          1132,
+          1020,
+          1045
+        ],
+        "shared": 0,
+        "awakened": 0
+      },
+      "efficiency": 0.515269830622741,
+      "counts": {
+        "merit": 1513314,
+        "ownActualLoss": 2936935,
+        "enemyActualLoss": 627097,
+        "ownWounded": 2962344,
+        "enemyWounded": 886217,
+        "winRate": 0,
+        "drawRate": 37,
+        "lossRate": 179
+      },
+      "matchups": [
+        {
+          "weight": 6,
+          "efficiency": 0.13444671269272987,
+          "win": 0
+        },
+        {
+          "weight": 7,
+          "efficiency": 0.6844197205112477,
+          "win": 0
+        },
+        {
+          "weight": 14,
+          "efficiency": 0.5691415826436379,
+          "win": 0
+        }
+      ],
+      "battles": 24,
+      "alternative": {
+        "base": "b4dcc822c715e61c15ab91ebabbe39134d17f4399b808ae6fe88285e1749d47d",
+        "old": 1058,
+        "id": 1319,
+        "cost": 0.005069545516271701
+      }
+    },
+    {
       "id": "e64988bc50efb0179f4a81d49be2892100dd3467957cd4d5356a2be368f4ec48",
       "build": {
         "fourCampLevels": {
@@ -3878,6 +3595,146 @@
         "id": 1167,
         "cost": -0.018724285839955723
       }
+    },
+    {
+      "id": "c8c504aa5e18e51de834923869472c735d494c2a312310d3e8737da8de0e161e",
+      "build": {
+        "fourCampLevels": {
+          "iron": 10,
+          "martial": 10,
+          "strategy": 10,
+          "swift": 10
+        },
+        "generalPlatformLevel": 10,
+        "heros": [
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1045,
+              1127
+            ],
+            "extraAttrsAlloc": {
+              "atk": 18,
+              "def": 25,
+              "int": 17,
+              "spd": 30
+            },
+            "id": 1041,
+            "infantryTraits": [
+              "defense",
+              "sharp"
+            ],
+            "infantryType": "guard",
+            "level": 40,
+            "skillLevels": {
+              "1045": 8
+            },
+            "up": 5
+          },
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1136,
+              1020
+            ],
+            "extraAttrsAlloc": {
+              "atk": 33,
+              "def": 18,
+              "int": 21,
+              "spd": 18
+            },
+            "id": 1327,
+            "infantryTraits": [],
+            "infantryType": "basic",
+            "level": 40,
+            "up": 5
+          },
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1273,
+              1274
+            ],
+            "extraAttrsAlloc": {
+              "atk": 20,
+              "def": 28,
+              "int": 23,
+              "spd": 19
+            },
+            "id": 1058,
+            "infantryTraits": [
+              "formation",
+              "brave"
+            ],
+            "infantryType": "guard",
+            "level": 40,
+            "skillLevels": {
+              "1273": 9
+            },
+            "up": 5
+          }
+        ],
+        "morale": 120,
+        "zongheng": false
+      },
+      "resources": {
+        "heroes": [
+          1041,
+          1327,
+          1058
+        ],
+        "skills": [
+          1045,
+          1127,
+          1136,
+          1020,
+          1273,
+          1274
+        ],
+        "shared": 0,
+        "awakened": 0
+      },
+      "efficiency": 0.506109174913121,
+      "counts": {
+        "merit": 1620348,
+        "ownActualLoss": 3201578,
+        "enemyActualLoss": 674967,
+        "ownWounded": 3096298,
+        "enemyWounded": 945381,
+        "winRate": 0,
+        "drawRate": 64,
+        "lossRate": 152
+      },
+      "matchups": [
+        {
+          "weight": 6,
+          "efficiency": 0.17544241243104977,
+          "win": 0
+        },
+        {
+          "weight": 7,
+          "efficiency": 0.564304033193394,
+          "win": 0
+        },
+        {
+          "weight": 14,
+          "efficiency": 0.6137655657823498,
+          "win": 0
+        }
+      ],
+      "battles": 24
     },
     {
       "id": "a7f3a1b6064cfdd67c51a7f328485911ef2c6490148399a99665881631659ea2",
@@ -6158,6 +6015,149 @@
         "old": 1081,
         "id": 1343,
         "cost": -0.1398209031177759
+      }
+    },
+    {
+      "id": "06c5474f55840570568db7f63909258cc4e9e0ea6edd91b4633b1fd07e2999d4",
+      "build": {
+        "fourCampLevels": {
+          "iron": 10,
+          "martial": 10,
+          "strategy": 10,
+          "swift": 10
+        },
+        "generalPlatformLevel": 10,
+        "heros": [
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1343,
+              1127
+            ],
+            "extraAttrsAlloc": {
+              "atk": 18,
+              "def": 25,
+              "int": 17,
+              "spd": 30
+            },
+            "id": 1041,
+            "infantryTraits": [
+              "defense",
+              "sharp"
+            ],
+            "infantryType": "guard",
+            "level": 40,
+            "up": 5
+          },
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1136,
+              1020
+            ],
+            "extraAttrsAlloc": {
+              "atk": 33,
+              "def": 18,
+              "int": 21,
+              "spd": 18
+            },
+            "id": 1327,
+            "infantryTraits": [],
+            "infantryType": "basic",
+            "level": 40,
+            "up": 5
+          },
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1273,
+              1274
+            ],
+            "extraAttrsAlloc": {
+              "atk": 20,
+              "def": 28,
+              "int": 23,
+              "spd": 19
+            },
+            "id": 1058,
+            "infantryTraits": [
+              "formation",
+              "brave"
+            ],
+            "infantryType": "guard",
+            "level": 40,
+            "skillLevels": {
+              "1273": 9
+            },
+            "up": 5
+          }
+        ],
+        "morale": 120,
+        "zongheng": false
+      },
+      "resources": {
+        "heroes": [
+          1041,
+          1327,
+          1058
+        ],
+        "skills": [
+          1343,
+          1127,
+          1136,
+          1020,
+          1273,
+          1274
+        ],
+        "shared": 0,
+        "awakened": 0
+      },
+      "efficiency": 0.4222489925554233,
+      "counts": {
+        "merit": 1335449,
+        "ownActualLoss": 3162705,
+        "enemyActualLoss": 537174,
+        "ownWounded": 3125017,
+        "enemyWounded": 798275,
+        "winRate": 0,
+        "drawRate": 38,
+        "lossRate": 178
+      },
+      "matchups": [
+        {
+          "weight": 6,
+          "efficiency": 0.13783825407897957,
+          "win": 0
+        },
+        {
+          "weight": 7,
+          "efficiency": 0.5130829194540858,
+          "win": 0
+        },
+        {
+          "weight": 14,
+          "efficiency": 0.4894396570130414,
+          "win": 0
+        }
+      ],
+      "battles": 24,
+      "alternative": {
+        "base": "c8c504aa5e18e51de834923869472c735d494c2a312310d3e8737da8de0e161e",
+        "old": 1045,
+        "id": 1343,
+        "cost": 0.08386018235769771
       }
     },
     {
@@ -15561,153 +15561,6 @@
       }
     },
     {
-      "id": "6fe274495163629809a14c9dbb761ea8c07ef4d09d5bb7f639284b2e018e6fd1",
-      "build": {
-        "fourCampLevels": {
-          "iron": 10,
-          "martial": 10,
-          "strategy": 10,
-          "swift": 10
-        },
-        "generalPlatformLevel": 10,
-        "heros": [
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1371,
-              1289
-            ],
-            "extraAttrsAlloc": {
-              "atk": 26,
-              "def": 28,
-              "int": 24,
-              "spd": 12
-            },
-            "id": 1049,
-            "infantryTraits": [
-              "strategy",
-              "defense"
-            ],
-            "infantryType": "heavy",
-            "level": 40,
-            "skillLevels": {
-              "1289": 9,
-              "1371": 7
-            },
-            "up": 5
-          },
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [
-              "guarded",
-              "rear"
-            ],
-            "cavalryType": "iron",
-            "equipskill": [
-              1056,
-              1349
-            ],
-            "extraAttrsAlloc": {
-              "atk": 25,
-              "def": 21,
-              "int": 22,
-              "spd": 22
-            },
-            "id": 1004,
-            "infantryTraits": [],
-            "infantryType": "basic",
-            "level": 40,
-            "skillLevels": {
-              "1349": 6
-            },
-            "up": 5
-          },
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1361,
-              1306
-            ],
-            "extraAttrsAlloc": {
-              "atk": 27,
-              "def": 20,
-              "int": 27,
-              "spd": 16
-            },
-            "id": 1041,
-            "infantryTraits": [
-              "defense",
-              "strategy"
-            ],
-            "infantryType": "zhongyuan",
-            "level": 40,
-            "skillLevels": {
-              "1361": 3
-            },
-            "up": 5
-          }
-        ],
-        "morale": 120,
-        "zongheng": false
-      },
-      "resources": {
-        "heroes": [
-          1049,
-          1004,
-          1041
-        ],
-        "skills": [
-          1371,
-          1289,
-          1056,
-          1349,
-          1361,
-          1306
-        ],
-        "shared": 0,
-        "awakened": 0
-      },
-      "efficiency": 0.2923936660188466,
-      "counts": {
-        "merit": 867194,
-        "ownActualLoss": 2965844,
-        "enemyActualLoss": 417656,
-        "ownWounded": 2984057,
-        "enemyWounded": 449538,
-        "winRate": 0,
-        "drawRate": 105,
-        "lossRate": 111
-      },
-      "matchups": [
-        {
-          "weight": 6,
-          "efficiency": 0.0630114947888736,
-          "win": 0
-        },
-        {
-          "weight": 7,
-          "efficiency": 0.17624974997307402,
-          "win": 0
-        },
-        {
-          "weight": 14,
-          "efficiency": 0.43755620350437363,
-          "win": 0
-        }
-      ],
-      "battles": 24
-    },
-    {
       "id": "e1ed282412273b126ca47a3846e193c2cab2bf6c3c6d7d10764a0c13d4740d3c",
       "build": {
         "fourCampLevels": {
@@ -16266,155 +16119,6 @@
         }
       ],
       "battles": 24
-    },
-    {
-      "id": "c4326769fe9a69355f178a279c17141e6ba623fa41bf5ff7cd6b081dd6e473a0",
-      "build": {
-        "fourCampLevels": {
-          "iron": 10,
-          "martial": 10,
-          "strategy": 10,
-          "swift": 10
-        },
-        "generalPlatformLevel": 10,
-        "heros": [
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1057,
-              1015
-            ],
-            "extraAttrsAlloc": {
-              "atk": 26,
-              "def": 15,
-              "int": 25,
-              "spd": 24
-            },
-            "id": 1038,
-            "infantryTraits": [
-              "defense",
-              "sharp"
-            ],
-            "infantryType": "tribal",
-            "level": 40,
-            "up": 5
-          },
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1260,
-              1058
-            ],
-            "extraAttrsAlloc": {
-              "atk": 22,
-              "def": 17,
-              "int": 22,
-              "spd": 29
-            },
-            "id": 1239,
-            "infantryTraits": [
-              "strategy",
-              "defense"
-            ],
-            "infantryType": "heavy",
-            "level": 40,
-            "skillLevels": {
-              "1260": 8
-            },
-            "up": 5
-          },
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1059,
-              1361
-            ],
-            "extraAttrsAlloc": {
-              "atk": 27,
-              "def": 26,
-              "int": 18,
-              "spd": 19
-            },
-            "id": 1041,
-            "infantryTraits": [
-              "sharp",
-              "strategy"
-            ],
-            "infantryType": "pike",
-            "level": 40,
-            "skillLevels": {
-              "1361": 1
-            },
-            "up": 5
-          }
-        ],
-        "morale": 120,
-        "zongheng": false
-      },
-      "resources": {
-        "heroes": [
-          1038,
-          1239,
-          1041
-        ],
-        "skills": [
-          1057,
-          1015,
-          1260,
-          1058,
-          1059,
-          1361
-        ],
-        "shared": 0,
-        "awakened": 0
-      },
-      "efficiency": 0.28168943853402484,
-      "counts": {
-        "merit": 779582,
-        "ownActualLoss": 2767523,
-        "enemyActualLoss": 350333,
-        "ownWounded": 2652130,
-        "enemyWounded": 429249,
-        "winRate": 0,
-        "drawRate": 70,
-        "lossRate": 146
-      },
-      "matchups": [
-        {
-          "weight": 6,
-          "efficiency": 0.09190087796768663,
-          "win": 0
-        },
-        {
-          "weight": 7,
-          "efficiency": 0.2310722837187598,
-          "win": 0
-        },
-        {
-          "weight": 14,
-          "efficiency": 0.3561089884820258,
-          "win": 0
-        }
-      ],
-      "battles": 24,
-      "alternative": {
-        "base": "72172130b2197d21391c638e672d449a6e6549519b9b70c27a4ed57cc50e2a55",
-        "old": 1089,
-        "id": 1057,
-        "cost": -0.026870123853886485
-      }
     },
     {
       "id": "906ef4d78cccc7d0dfbdd11e848a3a598d96afeed2d4f22bbfa0a5e1ac47623a",
@@ -18540,7 +18244,7 @@
       "battles": 24
     },
     {
-      "id": "72172130b2197d21391c638e672d449a6e6549519b9b70c27a4ed57cc50e2a55",
+      "id": "6fe274495163629809a14c9dbb761ea8c07ef4d09d5bb7f639284b2e018e6fd1",
       "build": {
         "fourCampLevels": {
           "iron": 10,
@@ -18557,41 +18261,16 @@
             "cavalryTraits": [],
             "cavalryType": "basic",
             "equipskill": [
-              1089,
-              1015
+              1371,
+              1289
             ],
             "extraAttrsAlloc": {
               "atk": 26,
-              "def": 15,
-              "int": 25,
-              "spd": 24
+              "def": 28,
+              "int": 24,
+              "spd": 12
             },
-            "id": 1038,
-            "infantryTraits": [
-              "defense",
-              "sharp"
-            ],
-            "infantryType": "tribal",
-            "level": 40,
-            "up": 5
-          },
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1260,
-              1058
-            ],
-            "extraAttrsAlloc": {
-              "atk": 22,
-              "def": 17,
-              "int": 22,
-              "spd": 29
-            },
-            "id": 1239,
+            "id": 1049,
             "infantryTraits": [
               "strategy",
               "defense"
@@ -18599,7 +18278,36 @@
             "infantryType": "heavy",
             "level": 40,
             "skillLevels": {
-              "1260": 8
+              "1289": 9,
+              "1371": 7
+            },
+            "up": 5
+          },
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [
+              "guarded",
+              "rear"
+            ],
+            "cavalryType": "iron",
+            "equipskill": [
+              1056,
+              1349
+            ],
+            "extraAttrsAlloc": {
+              "atk": 25,
+              "def": 21,
+              "int": 22,
+              "spd": 22
+            },
+            "id": 1004,
+            "infantryTraits": [],
+            "infantryType": "basic",
+            "level": 40,
+            "skillLevels": {
+              "1349": 6
             },
             "up": 5
           },
@@ -18610,24 +18318,24 @@
             "cavalryTraits": [],
             "cavalryType": "basic",
             "equipskill": [
-              1059,
-              1361
+              1361,
+              1306
             ],
             "extraAttrsAlloc": {
               "atk": 27,
-              "def": 26,
-              "int": 18,
-              "spd": 19
+              "def": 20,
+              "int": 27,
+              "spd": 16
             },
             "id": 1041,
             "infantryTraits": [
-              "sharp",
+              "defense",
               "strategy"
             ],
-            "infantryType": "pike",
+            "infantryType": "zhongyuan",
             "level": 40,
             "skillLevels": {
-              "1361": 1
+              "1361": 3
             },
             "up": 5
           }
@@ -18637,46 +18345,46 @@
       },
       "resources": {
         "heroes": [
-          1038,
-          1239,
+          1049,
+          1004,
           1041
         ],
         "skills": [
-          1089,
-          1015,
-          1260,
-          1058,
-          1059,
-          1361
+          1371,
+          1289,
+          1056,
+          1349,
+          1361,
+          1306
         ],
         "shared": 0,
         "awakened": 0
       },
-      "efficiency": 0.25481931468013835,
+      "efficiency": 0.256404866589203,
       "counts": {
-        "merit": 682307,
-        "ownActualLoss": 2677611,
-        "enemyActualLoss": 288940,
-        "ownWounded": 2599086,
-        "enemyWounded": 393367,
+        "merit": 790428,
+        "ownActualLoss": 3082734,
+        "enemyActualLoss": 377724,
+        "ownWounded": 3107788,
+        "enemyWounded": 412704,
         "winRate": 0,
-        "drawRate": 84,
-        "lossRate": 132
+        "drawRate": 72,
+        "lossRate": 144
       },
       "matchups": [
         {
           "weight": 6,
-          "efficiency": 0.08264068815421287,
+          "efficiency": 0.05015036086607859,
           "win": 0
         },
         {
           "weight": 7,
-          "efficiency": 0.1784979385377461,
+          "efficiency": 0.16619250465191382,
           "win": 0
         },
         {
           "weight": 14,
-          "efficiency": 0.3382806476484194,
+          "efficiency": 0.38703364349636166,
           "win": 0
         }
       ],
@@ -20533,155 +20241,6 @@
       }
     },
     {
-      "id": "6558281348637a6433212b5d3f8f75876022812ee0cb4b38ae0510c75cc08332",
-      "build": {
-        "fourCampLevels": {
-          "iron": 10,
-          "martial": 10,
-          "strategy": 10,
-          "swift": 10
-        },
-        "generalPlatformLevel": 10,
-        "heros": [
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1343,
-              1289
-            ],
-            "extraAttrsAlloc": {
-              "atk": 26,
-              "def": 28,
-              "int": 24,
-              "spd": 12
-            },
-            "id": 1049,
-            "infantryTraits": [
-              "strategy",
-              "defense"
-            ],
-            "infantryType": "heavy",
-            "level": 40,
-            "up": 5
-          },
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [
-              "guarded",
-              "rear"
-            ],
-            "cavalryType": "iron",
-            "equipskill": [
-              1056,
-              1349
-            ],
-            "extraAttrsAlloc": {
-              "atk": 25,
-              "def": 21,
-              "int": 22,
-              "spd": 22
-            },
-            "id": 1004,
-            "infantryTraits": [],
-            "infantryType": "basic",
-            "level": 40,
-            "skillLevels": {
-              "1349": 6
-            },
-            "up": 5
-          },
-          {
-            "arms": 10000,
-            "bowTraits": [],
-            "bowType": "basic",
-            "cavalryTraits": [],
-            "cavalryType": "basic",
-            "equipskill": [
-              1361,
-              1306
-            ],
-            "extraAttrsAlloc": {
-              "atk": 27,
-              "def": 20,
-              "int": 27,
-              "spd": 16
-            },
-            "id": 1041,
-            "infantryTraits": [
-              "defense",
-              "strategy"
-            ],
-            "infantryType": "zhongyuan",
-            "level": 40,
-            "skillLevels": {
-              "1361": 3
-            },
-            "up": 5
-          }
-        ],
-        "morale": 120,
-        "zongheng": false
-      },
-      "resources": {
-        "heroes": [
-          1049,
-          1004,
-          1041
-        ],
-        "skills": [
-          1343,
-          1289,
-          1056,
-          1349,
-          1361,
-          1306
-        ],
-        "shared": 0,
-        "awakened": 0
-      },
-      "efficiency": 0.2290021871089568,
-      "counts": {
-        "merit": 628442,
-        "ownActualLoss": 2744262,
-        "enemyActualLoss": 304530,
-        "ownWounded": 2983967,
-        "enemyWounded": 323912,
-        "winRate": 0,
-        "drawRate": 146,
-        "lossRate": 70
-      },
-      "matchups": [
-        {
-          "weight": 6,
-          "efficiency": 0.053668013025674,
-          "win": 0
-        },
-        {
-          "weight": 7,
-          "efficiency": 0.1568422575511582,
-          "win": 0
-        },
-        {
-          "weight": 14,
-          "efficiency": 0.32464976489408115,
-          "win": 0
-        }
-      ],
-      "battles": 24,
-      "alternative": {
-        "base": "6fe274495163629809a14c9dbb761ea8c07ef4d09d5bb7f639284b2e018e6fd1",
-        "old": 1371,
-        "id": 1343,
-        "cost": 0.06339147890988978
-      }
-    },
-    {
       "id": "9989a38cf16e2cf9843c9137885ddaad6a031e676e537acf984b9e770ba9e39b",
       "build": {
         "fourCampLevels": {
@@ -20957,6 +20516,155 @@
         }
       ],
       "battles": 24
+    },
+    {
+      "id": "c4326769fe9a69355f178a279c17141e6ba623fa41bf5ff7cd6b081dd6e473a0",
+      "build": {
+        "fourCampLevels": {
+          "iron": 10,
+          "martial": 10,
+          "strategy": 10,
+          "swift": 10
+        },
+        "generalPlatformLevel": 10,
+        "heros": [
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1057,
+              1015
+            ],
+            "extraAttrsAlloc": {
+              "atk": 26,
+              "def": 15,
+              "int": 25,
+              "spd": 24
+            },
+            "id": 1038,
+            "infantryTraits": [
+              "defense",
+              "sharp"
+            ],
+            "infantryType": "tribal",
+            "level": 40,
+            "up": 5
+          },
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1260,
+              1058
+            ],
+            "extraAttrsAlloc": {
+              "atk": 22,
+              "def": 17,
+              "int": 22,
+              "spd": 29
+            },
+            "id": 1239,
+            "infantryTraits": [
+              "strategy",
+              "defense"
+            ],
+            "infantryType": "heavy",
+            "level": 40,
+            "skillLevels": {
+              "1260": 8
+            },
+            "up": 5
+          },
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1059,
+              1361
+            ],
+            "extraAttrsAlloc": {
+              "atk": 27,
+              "def": 26,
+              "int": 18,
+              "spd": 19
+            },
+            "id": 1041,
+            "infantryTraits": [
+              "sharp",
+              "strategy"
+            ],
+            "infantryType": "pike",
+            "level": 40,
+            "skillLevels": {
+              "1361": 1
+            },
+            "up": 5
+          }
+        ],
+        "morale": 120,
+        "zongheng": false
+      },
+      "resources": {
+        "heroes": [
+          1038,
+          1239,
+          1041
+        ],
+        "skills": [
+          1057,
+          1015,
+          1260,
+          1058,
+          1059,
+          1361
+        ],
+        "shared": 0,
+        "awakened": 0
+      },
+      "efficiency": 0.2263589391428222,
+      "counts": {
+        "merit": 655296,
+        "ownActualLoss": 2894942,
+        "enemyActualLoss": 298539,
+        "ownWounded": 2743715,
+        "enemyWounded": 356757,
+        "winRate": 0,
+        "drawRate": 38,
+        "lossRate": 178
+      },
+      "matchups": [
+        {
+          "weight": 6,
+          "efficiency": 0.07063593991255285,
+          "win": 0
+        },
+        {
+          "weight": 7,
+          "efficiency": 0.1996646576335705,
+          "win": 0
+        },
+        {
+          "weight": 14,
+          "efficiency": 0.2840071788674345,
+          "win": 0
+        }
+      ],
+      "battles": 24,
+      "alternative": {
+        "base": "72172130b2197d21391c638e672d449a6e6549519b9b70c27a4ed57cc50e2a55",
+        "old": 1089,
+        "id": 1057,
+        "cost": -0.01584420886241447
+      }
     },
     {
       "id": "30a8ff89b3494329794c073415c1238f15dfed01b96411dd82bf869ba3e69c37",
@@ -21677,6 +21385,149 @@
       }
     },
     {
+      "id": "72172130b2197d21391c638e672d449a6e6549519b9b70c27a4ed57cc50e2a55",
+      "build": {
+        "fourCampLevels": {
+          "iron": 10,
+          "martial": 10,
+          "strategy": 10,
+          "swift": 10
+        },
+        "generalPlatformLevel": 10,
+        "heros": [
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1089,
+              1015
+            ],
+            "extraAttrsAlloc": {
+              "atk": 26,
+              "def": 15,
+              "int": 25,
+              "spd": 24
+            },
+            "id": 1038,
+            "infantryTraits": [
+              "defense",
+              "sharp"
+            ],
+            "infantryType": "tribal",
+            "level": 40,
+            "up": 5
+          },
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1260,
+              1058
+            ],
+            "extraAttrsAlloc": {
+              "atk": 22,
+              "def": 17,
+              "int": 22,
+              "spd": 29
+            },
+            "id": 1239,
+            "infantryTraits": [
+              "strategy",
+              "defense"
+            ],
+            "infantryType": "heavy",
+            "level": 40,
+            "skillLevels": {
+              "1260": 8
+            },
+            "up": 5
+          },
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1059,
+              1361
+            ],
+            "extraAttrsAlloc": {
+              "atk": 27,
+              "def": 26,
+              "int": 18,
+              "spd": 19
+            },
+            "id": 1041,
+            "infantryTraits": [
+              "sharp",
+              "strategy"
+            ],
+            "infantryType": "pike",
+            "level": 40,
+            "skillLevels": {
+              "1361": 1
+            },
+            "up": 5
+          }
+        ],
+        "morale": 120,
+        "zongheng": false
+      },
+      "resources": {
+        "heroes": [
+          1038,
+          1239,
+          1041
+        ],
+        "skills": [
+          1089,
+          1015,
+          1260,
+          1058,
+          1059,
+          1361
+        ],
+        "shared": 0,
+        "awakened": 0
+      },
+      "efficiency": 0.21051473028040774,
+      "counts": {
+        "merit": 582413,
+        "ownActualLoss": 2766614,
+        "enemyActualLoss": 252360,
+        "ownWounded": 2745985,
+        "enemyWounded": 330053,
+        "winRate": 0,
+        "drawRate": 70,
+        "lossRate": 146
+      },
+      "matchups": [
+        {
+          "weight": 6,
+          "efficiency": 0.06772887230543423,
+          "win": 0
+        },
+        {
+          "weight": 7,
+          "efficiency": 0.15322222879451083,
+          "win": 0
+        },
+        {
+          "weight": 14,
+          "efficiency": 0.279870645637127,
+          "win": 0
+        }
+      ],
+      "battles": 24
+    },
+    {
       "id": "2f90d17088dc2454020c3f78d64be00b7b2bd44ba9e40feca03cc80dba89dbc6",
       "build": {
         "fourCampLevels": {
@@ -21965,6 +21816,155 @@
         "old": 1034,
         "id": 1167,
         "cost": 0.15182080191648487
+      }
+    },
+    {
+      "id": "6558281348637a6433212b5d3f8f75876022812ee0cb4b38ae0510c75cc08332",
+      "build": {
+        "fourCampLevels": {
+          "iron": 10,
+          "martial": 10,
+          "strategy": 10,
+          "swift": 10
+        },
+        "generalPlatformLevel": 10,
+        "heros": [
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1343,
+              1289
+            ],
+            "extraAttrsAlloc": {
+              "atk": 26,
+              "def": 28,
+              "int": 24,
+              "spd": 12
+            },
+            "id": 1049,
+            "infantryTraits": [
+              "strategy",
+              "defense"
+            ],
+            "infantryType": "heavy",
+            "level": 40,
+            "up": 5
+          },
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [
+              "guarded",
+              "rear"
+            ],
+            "cavalryType": "iron",
+            "equipskill": [
+              1056,
+              1349
+            ],
+            "extraAttrsAlloc": {
+              "atk": 25,
+              "def": 21,
+              "int": 22,
+              "spd": 22
+            },
+            "id": 1004,
+            "infantryTraits": [],
+            "infantryType": "basic",
+            "level": 40,
+            "skillLevels": {
+              "1349": 6
+            },
+            "up": 5
+          },
+          {
+            "arms": 10000,
+            "bowTraits": [],
+            "bowType": "basic",
+            "cavalryTraits": [],
+            "cavalryType": "basic",
+            "equipskill": [
+              1361,
+              1306
+            ],
+            "extraAttrsAlloc": {
+              "atk": 27,
+              "def": 20,
+              "int": 27,
+              "spd": 16
+            },
+            "id": 1041,
+            "infantryTraits": [
+              "defense",
+              "strategy"
+            ],
+            "infantryType": "zhongyuan",
+            "level": 40,
+            "skillLevels": {
+              "1361": 3
+            },
+            "up": 5
+          }
+        ],
+        "morale": 120,
+        "zongheng": false
+      },
+      "resources": {
+        "heroes": [
+          1049,
+          1004,
+          1041
+        ],
+        "skills": [
+          1343,
+          1289,
+          1056,
+          1349,
+          1361,
+          1306
+        ],
+        "shared": 0,
+        "awakened": 0
+      },
+      "efficiency": 0.1806492350014974,
+      "counts": {
+        "merit": 545302,
+        "ownActualLoss": 3018568,
+        "enemyActualLoss": 266277,
+        "ownWounded": 3073130,
+        "enemyWounded": 279025,
+        "winRate": 0,
+        "drawRate": 64,
+        "lossRate": 152
+      },
+      "matchups": [
+        {
+          "weight": 6,
+          "efficiency": 0.039529034950208077,
+          "win": 0
+        },
+        {
+          "weight": 7,
+          "efficiency": 0.1297335423197492,
+          "win": 0
+        },
+        {
+          "weight": 14,
+          "efficiency": 0.25631090140671814,
+          "win": 0
+        }
+      ],
+      "battles": 24,
+      "alternative": {
+        "base": "6fe274495163629809a14c9dbb761ea8c07ef4d09d5bb7f639284b2e018e6fd1",
+        "old": 1371,
+        "id": 1343,
+        "cost": 0.07575563158770557
       }
     },
     {

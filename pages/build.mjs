@@ -63,7 +63,7 @@ if(mode==='book'){
     add('app','js',ui.js);add('style','css',ui.css)
     add('worker','js',(await bundle('src/browserFive/worker.js')).js)
     for(const key of Object.keys(inputs))add(key,'json',readFileSync('pages/data/'+key+'.json'))
-    const p={...graph,news:version===editions[0]?'已修正负恢复。精选 160 支普通队伍，按账号库存配齐 1～5 队。':'上一兼容版本 · 普通模式精选库',assets}
+    const p={...graph,news:version===editions[0]?'已修正司马炎、张机与避其锋芒的减伤冲突，重新测评了 160 支普通队伍。':'上一兼容版本 · 普通模式精选库',assets}
     checkPack(p)
     const data=encode(p),id=hash(data)
     put('releases/'+id+'.json',data)

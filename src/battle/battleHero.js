@@ -1,4 +1,5 @@
 import { random, debug } from './runtime';
+import { availableReduction, damageReductionSource, reductionApplies } from './damageReduction';
 /**
  * 战斗时的武将对象
  */
@@ -1341,12 +1342,13 @@ export class BattleHero {
         for (const ally of allies) {
             if (ally.Arms <= 0 || ally.blocksCommandEffect(this.Storage.maliangCommand)) continue;
             ally.Storage.maliangSharedRound = this.Manger.Round;
-            if (ally.hasAllReductionConflict(this.Storage.maliangCommand, this)) {
+            const reductionScope = availableReduction(ally, this.Storage.maliangCommand, this);
+            if (!reductionScope) {
                 this.Manger.Record.pushRecord(ally, '的【雅虑适时】同心仍生效', 1);
                 continue;
             }
-            ally.Storage.maliangReduction = { appliedRound: this.Manger.Round, value: reduction, source: this, skill: this.Storage.maliangCommand };
-            this.Manger.Record.pushRecord(ally, `的【雅虑适时】进入同心状态，受到所有伤害降低${reduction}%，持续1回合`, 1);
+            ally.Storage.maliangReduction = { appliedRound: this.Manger.Round, value: reduction, source: this, skill: this.Storage.maliangCommand, reductionScope };
+            this.Manger.Record.pushRecord(ally, `的【雅虑适时】进入同心状态，${reductionScope.label}${reduction}%，持续1回合`, 1);
         }
     }
 
@@ -1740,13 +1742,13 @@ export class BattleHero {
         }
         if ([1, 2, 3, 4].includes(damageInfo.type)) {
             const reduction = this.Storage.dangdiZhijueReduction;
-            if (reduction) passiveHitModifiers.push(reduction);
+            if (reductionApplies(reduction, damageInfo.type)) passiveHitModifiers.push(reduction);
             const vulnerability = this.Storage.dangdiZhijueVulnerability;
             if (vulnerability) passiveHitModifiers.push(...vulnerability.values());
             const protection = this.Storage.jiuchiRoulin;
             const penalty = attacker.Storage.jiuchiRoulin;
             const round = this.Manger.Round;
-            if (protection?.protected && round >= 1) {
+            if (protection?.protected && round >= 1 && reductionApplies(protection, damageInfo.type)) {
                 passiveHitModifiers.push({ name: protection.skill.name, value: -protection.reduction, hero: protection.source });
             }
             if (penalty && round === 3) {
@@ -1754,13 +1756,13 @@ export class BattleHero {
             }
         }
         const xingbingLiezhen = this.Storage.xingbingLiezhen;
-        if (xingbingLiezhen?.reduction && [1, 2, 3, 4].includes(damageInfo.type)) {
+        if (xingbingLiezhen?.reduction && reductionApplies(xingbingLiezhen, damageInfo.type)) {
             passiveHitModifiers.push({ name: xingbingLiezhen.skill.name, value: -xingbingLiezhen.reduction, hero: xingbingLiezhen.source });
         }
         let firstDamageBonus;
         if (this.Manger.Round >= 1 && [1, 2, 3, 4].includes(damageInfo.type)) {
             const front = this.Storage.xingbingZhiji;
-            if (front?.damageReduction) {
+            if (front?.damageReduction && reductionApplies(front, damageInfo.type)) {
                 passiveHitModifiers.push({ name: front.name, value: -front.damageReduction, hero: front.hero });
             }
             const middle = attacker.Storage.xingbingZhiji;
@@ -1773,11 +1775,11 @@ export class BattleHero {
             hitModifiers.push({ name: '伏龙军·奇正', value: FULONG_CAVALRY.strategyDamageBonus, hero: qizheng.source });
         }
         if (this.CommandImmune) hitModifiers.push({ name: '象兵·野性', value: -10 });
-        if (this.Storage.duanshouReduction) {
+        if (this.Storage.duanshouReduction && reductionApplies(this.Storage.duanshouEffect, damageInfo.type)) {
             passiveHitModifiers.push({ name: '断首何怒', value: -this.Storage.duanshouReduction });
         }
-        if (this.Storage.manwangReduction) passiveHitModifiers.push(this.Storage.manwangReduction);
-        if (this.Storage.bubuWeiying) passiveHitModifiers.push(this.Storage.bubuWeiying);
+        if (reductionApplies(this.Storage.manwangReduction, damageInfo.type)) passiveHitModifiers.push(this.Storage.manwangReduction);
+        if (reductionApplies(this.Storage.bubuWeiying, damageInfo.type)) passiveHitModifiers.push(this.Storage.bubuWeiying);
         const duanshou = (damageInfo.type === 1 || damageInfo.type === 2) && attacker.Storage.duanshouNextAttack;
         if (duanshou) passiveHitModifiers.push({ name: '断首何怒', value: -duanshou.value, hero: duanshou.source });
         const rattanAssault = (damageInfo.type === 1 || damageInfo.type === 2) && attacker.Storage.rattanAssault;
@@ -1833,7 +1835,7 @@ export class BattleHero {
         // 百战的层数在受伤后才消耗，最后一层仍占用本次被动减伤。
         const reduceThisHit = jianzuTriggered && !baizhanActive;
         const bingwu = this.Storage.bingwuReduction;
-        if (bingwu && [1, 2, 3, 4].includes(damageInfo.type)) passiveHitModifiers.push(bingwu);
+        if (reductionApplies(bingwu, damageInfo.type)) passiveHitModifiers.push(bingwu);
         const resolvedInfo = { ...damageInfo, ...(reduceThisHit ? { jianzuReduction } : {}),
             treasureJishiReductions: jishiReductions, xinghanBuquReduction: buquReduction,
             xinghanWeishiReduction: weishiReduction, taieFirstReduction, panzhenReduction, jixianReduction,
@@ -2432,19 +2434,8 @@ export class BattleHero {
             `的${label}效果冲突，${existing}，${source(incoming)}本次施加无效，原效果不刷新`, 1);
     }
 
-    // 全伤害减免有按回合递减、受击衰减和快照结算等不同算法，按战法类型共享冲突判定。
     hasAllReductionConflict(skill, hero) {
-        const storage = this.Storage;
-        if (skill.type === 1) {
-            const ongoing = storage.dangdiZhijueReduction ?? storage.simayanReduction ??
-                (storage.jiuchiRoulin?.protected ? storage.jiuchiRoulin : null) ??
-                (storage.xingbingLiezhen?.reduction ? storage.xingbingLiezhen : null) ??
-                (storage.xingbingZhiji?.damageReduction ? storage.xingbingZhiji : null) ?? storage.maliangReduction;
-            return this.hasStoredConflict('受到的所有伤害降低', skill, hero, ongoing);
-        }
-        const passive = storage.manwangReduction ?? storage.bubuWeiying ?? storage.bingwuReduction ??
-            (storage.duanshouReduction > 0 ? storage.duanshouEffect : null);
-        return this.hasStoredConflict('受到的所有伤害降低', skill, hero, passive);
+        return !availableReduction(this, skill, hero);
     }
 
     hasStoredConflict(label, skill, hero, effect) {
@@ -3101,14 +3092,15 @@ export class BattleHero {
 
     // 按次数消耗的增伤仍由各自的伤害事件扣次，与同类同来源类型的限时效果互斥。
     hasDamageConflict(name, skill, hero) {
+        if (name === 'beAttackDamageSub' || name === 'beInteDamageSub') {
+            const reduction = damageReductionSource(this, name, skill.type);
+            return this.hasStoredConflict(this.getStateName(name), skill, hero, reduction);
+        }
         const existing = this.State[name][this.getSkillTypeName(skill.type)];
         let current = existing && { skill: existing.from, hero: existing.hero };
         if (!current && skill.type === 1 && name === 'inteDamageAdd' &&
             this.Storage.lianweiQiongji?.bonus && this.Manger.Round < 7) {
             return this.hasStoredConflict(this.getStateName(name), skill, hero, this.Storage.lianweiQiongji);
-        }
-        if (!current && skill.type === 1 && name === 'beAttackDamageSub' && this.Storage.yifudangguan?.damageReductionScale) {
-            return this.hasStoredConflict(this.getStateName(name), skill, hero, this.Storage.yifudangguan);
         }
         if (!current && skill.type === 1 && name === 'beActiveDamageSub') {
             return this.hasStoredConflict(this.getStateName(name), skill, hero, this.Storage.fuwangProtection);
@@ -3120,10 +3112,6 @@ export class BattleHero {
                 : name === 'attackDamageSub' ? this.Storage.shanjiNextAttack
                 : name === 'beActiveDamageAdd' ? this.Storage.jihuoVulnerability : null;
             if (counted) current = { skill: counted.skill, hero: counted.source };
-            if (name === 'beInteDamageSub' && this.State.nextInteDamageSub) {
-                const next = this.State.nextInteDamageSub;
-                current = { skill: next.from, hero: next.hero };
-            }
         }
         if (!current) return false;
         this.recordEffectConflict(this.getStateName(name), { skill, hero }, current);

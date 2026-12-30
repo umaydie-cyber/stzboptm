@@ -10,16 +10,16 @@
       "sha256": "72526912c7bcb96a4e5d0ffa23393b26609c74fa8622027a636ef675a65b2e90"
     },
     "AGENTS.md": {
-      "bytes": 3257,
-      "sha256": "e7e8aac64e9bc31361ddd872932bbffc06928bf72e0fd8d5ee7e195de9d2173a"
+      "bytes": 3740,
+      "sha256": "4f2fe1b43833b9bbe9962924d0e3e778b2597f7d68ac6236939bbc355b668a27"
     },
     "README.md": {
       "bytes": 166,
       "sha256": "88fecfc1efeaa1635a566b16707e9dc27371b9789fda5c6e3b14199f9b62ef92"
     },
     "docs/combat-mechanics.md": {
-      "bytes": 9679,
-      "sha256": "ad3c81a66a3ff60c49e4a962dd70f34a148a448523596b6a084b0f87838a060e"
+      "bytes": 10303,
+      "sha256": "42ce0deef299f57a1ce369dd55508ffb672e8a93edcaf1c0ac107589d46d8e84"
     },
     "docs/offline.md": {
       "bytes": 551,
@@ -54,8 +54,8 @@
       "sha256": "cb8b2153d02747013cc1cca4a30b7b365420c637664256143b5273227ae17857"
     },
     "pages/build.mjs": {
-      "bytes": 7175,
-      "sha256": "3d7391e05128691fcec6b709c4bf2b46dd19d7f6c0fc2caca0251449365a1755"
+      "bytes": 7189,
+      "sha256": "9b6ce9e421990e5485d480344513fbd47f480200f611269306cd880e2068f59e"
     },
     "pages/check-source.mjs": {
       "bytes": 1407,
@@ -63,15 +63,15 @@
     },
     "pages/contract.mjs": {
       "bytes": 3762,
-      "sha256": "2252b935d14ae85062cd106ebc17d00ef07e002caca5de09f60188b0b12cb67f"
+      "sha256": "52f84d8c96b295f48a753e5fe4d2ea8c26efd3315dcb9301ecc2b1bc49a70196"
     },
     "pages/data/book.json": {
-      "bytes": 529071,
-      "sha256": "020f413f0cdeeb5c4d201dfeb0a44fa09365c334e64b26dae5375d61d74a2429"
+      "bytes": 529067,
+      "sha256": "222888ce5c2743ef824e98a56e318c223add9780f2e6170c1ac8de2e86ac46b4"
     },
     "pages/data/regular.json": {
       "bytes": 221600,
-      "sha256": "a639b103957c9985afc5872119a1c8ffe6ae34cd99525c3a71c9a0441f093aff"
+      "sha256": "6335137ffa2362eaaf4f2553de976c4a9afa285d744d087d5acb64705c49067f"
     },
     "pages/entry.js": {
       "bytes": 122,
@@ -1386,12 +1386,12 @@
       "sha256": "bba963d40f7ab4445cb9583b51884f4f21f3377d0401a837494098858ca890f7"
     },
     "src/battle/battleCalcFunc.js": {
-      "bytes": 45991,
-      "sha256": "3f5541c8f0a28eeff10d624f0ec2eebacaa4a30572345dd7b4b70b2b7f4000d9"
+      "bytes": 46062,
+      "sha256": "4299b2b3102919d83831a4a30041f6469d55d62d69315d3a18d8d65e6f8c4428"
     },
     "src/battle/battleHero.js": {
-      "bytes": 182867,
-      "sha256": "90584fb45dc46ff3f680e48403bbbc0cb211cdd1237f1a21ce3a9d43b39c9ced"
+      "bytes": 182193,
+      "sha256": "514d7c478746d75a4579cc69e0dab5e03ed9c67307882e37716de2f97615f02e"
     },
     "src/battle/battleManger.js": {
       "bytes": 28059,
@@ -1420,6 +1420,10 @@
     "src/battle/cavalryTypes.js": {
       "bytes": 2048,
       "sha256": "062ea9c5f8ae83881e538a98a4db312a36d858da37090649725c0c0b922fe7d2"
+    },
+    "src/battle/damageReduction.js": {
+      "bytes": 2943,
+      "sha256": "ca3de1907e26839bd5affaaef7783a23e910de38d3d7b8d63cd7905f7b0603c8"
     },
     "src/battle/environmentScore.js": {
       "bytes": 5903,
@@ -1462,8 +1466,8 @@
       "sha256": "7da7ea1ab36f98b102dc7c776a0b61da7ccb5d29f1687a9c0e1fc8a17ee713e3"
     },
     "src/battle/skills.js": {
-      "bytes": 601374,
-      "sha256": "7afb35de7368d3e4d1218b483b9d0932dd8883d770cfab246909b2352998dfac"
+      "bytes": 602044,
+      "sha256": "5ca9888118f9cafaf941fde2183a39eb04701a04c85d9fc3d344d235bc46067a"
     },
     "src/battle/statistics.js": {
       "bytes": 6783,
@@ -2004,6 +2008,10 @@
     "verify-recovery-targets.mjs": {
       "bytes": 3561,
       "sha256": "92515deb74fdc5afd079feddc7f6cd1cc670a62eb9c649941c1b4dee6dabf98d"
+    },
+    "verify-reduction-conflicts.mjs": {
+      "bytes": 7581,
+      "sha256": "d468f0cf7654a8877733cb3e410b759e74e2ee00134f4e600d3613274d3d6fb5"
     },
     "verify-renfeng.mjs": {
       "bytes": 2651,

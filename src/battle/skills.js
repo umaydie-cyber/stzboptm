@@ -1,4 +1,5 @@
 import { random, debug } from './runtime';
+import { availableReduction, reductionApplies } from './damageReduction';
 /**
  * 技能配置
  * 
@@ -1104,10 +1105,11 @@ export const __SKILLS__ = [
                     manager.Record.pushRecord(self, `前${rounds}回合援护${ally.Name}`, 1);
                     if (!enhanced(ally)) continue;
                 }
-                if (ally.hasAllReductionConflict(this, self)) continue;
+                const reductionScope = availableReduction(ally, this, self);
+                if (!reductionScope) continue;
                 const value = ally === self ? -reduction : -keepTwoDecimal(reduction / 2);
-                ally.Storage.manwangReduction = { source: self, skill: this, name: this.name, hero: self, value };
-                manager.Record.pushRecord(ally, `受【${this.name}】影响，${ally === self ? '' : '前3回合'}受到的所有伤害降低${-value}%`, 1);
+                ally.Storage.manwangReduction = { source: self, skill: this, name: this.name, hero: self, value, reductionScope };
+                manager.Record.pushRecord(ally, `受【${this.name}】影响，${ally === self ? '' : '前3回合'}${reductionScope.label}${-value}%`, 1);
             }
             let hits = 0;
             self.addHook('实际受伤后', this.name, () => {
@@ -3111,8 +3113,8 @@ export const __SKILLS__ = [
             const manager = self.Manger;
             manager.Record.pushRecord(self, `发动【${this.name}】，前2回合减伤${reduction}%，第4回合起攻击伤害恢复率${recoveryRate}%`);
             for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
-                const conflict = ally.hasAllReductionConflict(this, self);
-                ally.Storage.jiuchiRoulin ??= { skill: this, source: self, reduction, protected: !conflict };
+                const reductionScope = availableReduction(ally, this, self);
+                ally.Storage.jiuchiRoulin ??= { skill: this, source: self, reduction, reductionScope, protected: !!reductionScope };
             }
             self.addHook('造成伤害后', this.name, (_attacker, _target, info, _skill, damage) => {
                 if (manager.Round < 4 || self.Arms <= 0 || damage <= 0 || ![1, 3].includes(info.type)) return;
@@ -3169,13 +3171,14 @@ export const __SKILLS__ = [
             const record = manager.Record;
             record.pushRecord(self, `发动【${this.name}】`);
             for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
-                if (ally.Posname === '前锋' && ally.hasAllReductionConflict(this, self)) continue;
+                const reductionScope = ally.Posname === '前锋' && availableReduction(ally, this, self);
+                if (ally.Posname === '前锋' && !reductionScope) continue;
                 if (ally.Storage.xingbingLiezhen) continue;
-                ally.Storage.xingbingLiezhen = { skill: this, source: self };
+                ally.Storage.xingbingLiezhen = { skill: this, source: self, reductionScope };
                 let message;
                 if (ally.Posname === '前锋') {
                     ally.Storage.xingbingLiezhen.reduction = reduction;
-                    message = `受到的所有伤害降低${reduction}%`;
+                    message = `${reductionScope.label}${reduction}%`;
                 } else if (ally.Posname === '中军') {
                     ally.State.firstAction = { rounds: Infinity, from: { hero: self, skill: this } };
                     message = '获得全程先手';
@@ -5030,7 +5033,6 @@ export const __SKILLS__ = [
             const record = self.Manger.Record;
             record.pushRecord(self, `发动【${this.name}】（${skillLevel}级）`);
             for (const ally of effectTargets(self, this.limit, this.target, 2, this)) {
-                if (ally.Posname === '前锋' && ally.hasAllReductionConflict(this, self)) continue;
                 if (ally.Storage.xingbingZhiji) continue;
                 const effect = { name: this.name, hero: self, source: self, skill: this };
                 if (ally.Posname === '大营' && [2, 3].includes(ally.Skills[ally.Skill]?.type)) {
@@ -5040,8 +5042,10 @@ export const __SKILLS__ = [
                     effect.firstDamageBonus = atLevel(20);
                     record.pushRecord(ally, `前4回合每回合首次伤害提高${effect.firstDamageBonus}%`, 1);
                 } else if (ally.Posname === '前锋') {
+                    effect.reductionScope = availableReduction(ally, this, self);
+                    if (!effect.reductionScope) continue;
                     effect.damageReduction = atLevel(25);
-                    record.pushRecord(ally, `前4回合受到的所有伤害降低${effect.damageReduction}%`, 1);
+                    record.pushRecord(ally, `前4回合${effect.reductionScope.label}${effect.damageReduction}%`, 1);
                 } else continue;
                 ally.Storage.xingbingZhiji = effect;
             }
@@ -5570,16 +5574,17 @@ export const __SKILLS__ = [
         callskill(self) {
             const skillLevel = this.battleLevel ?? 10;
             const reduction = Math.round((5.5 + (skillLevel - 1) * 5.5 / 9) * 10) / 10;
-            if (self.hasAllReductionConflict(this, self)) return;
-            const modifier = { name: this.name, value: -reduction, skill: this, source: self };
+            const reductionScope = availableReduction(self, this, self);
+            if (!reductionScope) return;
+            const modifier = { name: this.name, value: -reduction, skill: this, source: self, reductionScope };
             self.Storage.bubuWeiying = modifier;
             const manager = self.Manger;
-            manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），受到的所有伤害降低${reduction}%`);
+            manager.Record.pushRecord(self, `发动【${this.name}】（${skillLevel}级），${reductionScope.label}${reduction}%`);
             self.addHook('速度排序前', this.name, () => {
                 if (manager.Round < 1 || self.Arms <= 0) return;
                 const total = keepTwoDecimal(reduction * (manager.Round + 1));
                 modifier.value = -total;
-                manager.Record.pushRecord(self, `的【${this.name}】叠加减伤，受到的所有伤害降低${total}%`, 1);
+                manager.Record.pushRecord(self, `的【${this.name}】叠加减伤，${reductionScope.label}${total}%`, 1);
             }, this, self);
         }
     },
@@ -6229,9 +6234,10 @@ export const __SKILLS__ = [
             const scale = 1 + ((this.battleLevel ?? 10) - 1) / 9;
             const reduction = keepTwoDecimal(25 * scale);
             record.pushRecord(self, `发动【${this.name}】`);
-            if (!self.hasAllReductionConflict(this, self)) {
-                self.Storage.dangdiZhijueReduction = { name: this.name, value: -reduction, hero: self, skill: this, source: self };
-                record.pushRecord(self, `受到的伤害降低${reduction}%`, 1);
+            const reductionScope = availableReduction(self, this, self);
+            if (reductionScope) {
+                self.Storage.dangdiZhijueReduction = { name: this.name, value: -reduction, hero: self, skill: this, source: self, reductionScope };
+                record.pushRecord(self, `${reductionScope.label}${reduction}%`, 1);
             }
             self.addHook('实际受伤后', this.name, (_damage, _info, attacker) => {
                 if (!attacker || attacker === self || attacker.Arms <= 0 || attacker.blocksCommandEffect(this, self)) return;
@@ -6299,15 +6305,16 @@ export const __SKILLS__ = [
             const { Manger: manager } = self;
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             self.addHook('行动时', this.name, () => {
-                if (self.hasAllReductionConflict(this, self)) return;
-                self.Storage.duanshouEffect = { skill: this, source: self, round: manager.Round };
+                const reductionScope = availableReduction(self, this, self);
+                if (!reductionScope) return;
+                self.Storage.duanshouEffect = { skill: this, source: self, round: manager.Round, reductionScope };
                 self.Storage.duanshouReduction = 80;
-                manager.Record.pushRecord(self, `的【${this.name}】使受到的所有伤害降低80%`, 1);
+                manager.Record.pushRecord(self, `的【${this.name}】使${reductionScope.label}80%`, 1);
             }, this, self);
             self.addHook('实际受伤后', this.name, (_damage, info, attacker) => {
                 if (self.Arms <= 0) return;
                 const reduction = self.Storage.duanshouReduction;
-                if (reduction > 0 && (info?.type === 1 || info?.type === 2)) {
+                if (reduction > 0 && (info?.type === 1 || info?.type === 2) && reductionApplies(self.Storage.duanshouEffect, info.type)) {
                     self.Storage.duanshouReduction = reduction - 16;
                     manager.Record.pushRecord(self, `的【${this.name}】减伤降低至${reduction - 16}%`, 1);
                 }
@@ -6544,9 +6551,10 @@ export const __SKILLS__ = [
                     removeIncrease = self.applyAttributeIncrease(this, { atk: attributeIncrease, def: attributeIncrease, int: attributeIncrease });
                     manager.Record.pushRecord(self, `的【${this.name}】使攻击、防御、谋略各提高${attributeIncrease}，持续1回合`, 1);
                 }
-                if (omitted !== 2 && !self.hasAllReductionConflict(this, self)) {
-                    self.Storage.bingwuReduction = { name: this.name, value: -reduction, skill: this, source: self };
-                    manager.Record.pushRecord(self, `的【${this.name}】使受到的所有伤害降低${reduction}%，持续1回合`, 1);
+                const reductionScope = omitted !== 2 && availableReduction(self, this, self);
+                if (reductionScope) {
+                    self.Storage.bingwuReduction = { name: this.name, value: -reduction, skill: this, source: self, reductionScope };
+                    manager.Record.pushRecord(self, `的【${this.name}】使${reductionScope.label}${reduction}%，持续1回合`, 1);
                 }
             }, this, self);
         }
@@ -6849,8 +6857,9 @@ export const __SKILLS__ = [
             const allies = commandRecipients(self.BattleCamp === 'blue' ? self.Manger.BlueTeam.hero : self.Manger.RedTeam.hero, this);
             const reduction = Math.max(0, 30 + (self.Attrs.int - 80) / 6);
             for (const ally of allies) {
-                if (!ally.hasAllReductionConflict(this, self)) {
-                    ally.Storage.simayanReduction = { source: self, skill: this, value: reduction };
+                const reductionScope = availableReduction(ally, this, self);
+                if (reductionScope) {
+                    ally.Storage.simayanReduction = { source: self, skill: this, value: reduction, reductionScope };
                 }
                 ally.addHook('回合开始时', '谋议宏图士气', () => {
                     ally.Morale = Math.min(200, ally.Morale + 8);
