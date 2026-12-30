@@ -483,6 +483,12 @@ const zhugeJin = {
     attrs_grow: { atk: 0.70, def: 0.84, int: 1.09, spd: 0.60, des: 0.65 }
 };
 
+const fiveStarJiangQin = {
+    id: 1342, name: '蒋钦', camp: 3, star: 5, cost: 30, army: 1, limit: 4, skill: 1387,
+    attrs: { atk: 89, def: 82, int: 60, spd: 69, des: 9 },
+    attrs_grow: { atk: 1.83, def: 1.69, int: 0.96, spd: 1.11, des: 0.63 }
+};
+
 const jiangQin = {
     id: 1069, name: '蒋钦', camp: 3, star: 4, cost: 20, army: 1, limit: 3, skill: 1159,
     attrs: { atk: 82, def: 67, int: 74, spd: 42, des: 11 },
@@ -552,6 +558,7 @@ const levelEightGuard = { landLevel: 8, heroLevel: 42, arms: 10000, attributeBon
 const levelSevenCityGuard = { city: true, landLevel: 7, heroLevel: 40, arms: 15000, attributeBonus: 0, skillLevel: 9 };
 
 export const __HEROS__ = [
+    fiveStarJiangQin,
     luKang,
     jiaXu,
     {
@@ -2619,7 +2626,7 @@ const plainPortraitIds = new Set([jiaXu.id, luKang.id]);
 const additionalPortraitIds = new Set([
     zhangJiArcher.id, huangZhong.id, hanLuBu.id, zhangNing.id, qiaoSisters.id, empressGuo.id, sunCe.id, weiGuanYu.id,
     1270, wuTuGu.id, ladyZhuRong.id, 1288, 1289, 1326, 1327, 1328, 1329, 1330, 1331, 1332, ganNing.id,
-    1334, 1335, 1336, 1337, 1338, 1339, ...plainPortraitIds
+    1334, 1335, 1336, 1337, 1338, 1339, fiveStarJiangQin.id, ...plainPortraitIds
 ]);
 
 export const isPortraitCard = id => {

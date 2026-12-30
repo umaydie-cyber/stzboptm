@@ -63,7 +63,7 @@ if(mode==='book'){
     add('app','js',ui.js);add('style','css',ui.css)
     add('worker','js',(await bundle('src/browserFive/worker.js')).js)
     for(const key of Object.keys(inputs))add(key,'json',readFileSync('pages/data/'+key+'.json'))
-    const p={...graph,news:version===editions[0]?'修正驱虎吞狼和其徐如林的谋略成长。策略伤害命中后先结算单骑救主，再叠加久战熟谋，最后逐个结算株杀。':'上一兼容版本 · 普通模式精选库',assets}
+    const p={...graph,news:version===editions[0]?'新增五星吴弓蒋钦。自带追击「怒浪伐敌」每成功发动一次，后续发动率提高 10 个百分点。':'上一兼容版本 · 普通模式精选库',assets}
     checkPack(p)
     const data=encode(p),id=hash(data)
     put('releases/'+id+'.json',data)

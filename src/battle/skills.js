@@ -591,6 +591,22 @@ function createFengyitingSkill(id, awakened = false) {
 
 export const __SKILLS__ = [
     {
+        id: 1387, name: '怒浪伐敌', level: 'A', type: 3, target: 1, target_type: 'enemy',
+        limit: 0, rate: 40, study: false, armies: [1], causesAttackDamage: true,
+        desc: '普通攻击后，对攻击目标发动一次突击（攻击伤害率120.0%→240.0%）。初始发动率40%，每成功发动一次提高10个百分点，可叠加至战斗结束。',
+        callskill(self, target, { extraTarget = false } = {}) {
+            if (self.Manger.Over || self.Arms <= 0 || !target || target.Arms <= 0) return;
+            const rate = levelValue(this.battleLevel, 120);
+            if (!extraTarget) self.Manger.Record.pushRecord(self, `的攻击发动【${this.name}】（伤害率${rate}%）`);
+            target.beHurt(self, { type: 1, rate }, this);
+            // 元戎只增加本次追击的目标，真正再次发动时才继续叠加。
+            if (extraTarget) return;
+            const bonus = (self.RATE_VAL[this.id]?.value ?? 0) + 10;
+            self.RATE_VAL[this.id] = { value: bonus, rounds: -1 };
+            self.Manger.Record.pushRecord(self, `的【${this.name}】发动率提高10个百分点（累计+${bonus}%）`, 1);
+        }
+    },
+    {
         id: 1386, name: '西陵克晋', level: 'S', type: 1, target: 1, target_type: 'self',
         limit: 4, rate: '--', study: false, armies: [2], causesAttackDamage: true, causesStrategyDamage: true,
         roundRate: 50,

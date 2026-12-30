@@ -17,7 +17,7 @@ try {
     const config = id => ({ id, level: 40, up: 5, arms: 10000,
         extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 }, equipskill: [] });
     const source = new BattleHero(config(1003), 'blue', manager, 100);
-    const strongest = new BattleHero(config(1002), 'blue', manager, 120);
+    const strongest = new BattleHero(config(1024), 'blue', manager, 120);
     const other = new BattleHero(config(1004), 'blue', manager, 100);
     const camp = new BattleHero(config(1001), 'red', manager, 100);
     const target = new BattleHero(config(1005), 'red', manager, 100);

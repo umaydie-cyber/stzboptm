@@ -871,11 +871,9 @@ export class BattleHero {
             let skill = this.Skills[e];
             if (skill.type == 3) {
                 this.triggerPursuitCurses();
-                if (this.Arms <= 0) return;
-                if (target.Arms != 0 || skill.randomTargets) {
-                    this.callHook("尝试发动战法前", skill);
-                    if (this.Manger.Over || this.Arms <= 0) return;
-                }
+                if (this.Arms <= 0 || (!target.Arms && !skill.randomTargets)) return;
+                this.callHook("尝试发动战法前", skill);
+                if (this.Manger.Over || this.Arms <= 0 || (!target.Arms && !skill.randomTargets)) return;
                 const treasureRate = ['yuanrong', 'shanjun', 'shenfeng', 'xiuni', 'longlin', 'shaofu', 'qi', 'qulu', 'zhengjiaoqiang'].includes(this.Treasure?.id) && this.Treasure.forge === 'benxi'
                     ? this.Treasure.forgeValue : 0;
                 const mainBonus = this.getTreasureMainRateBonus(skill);
@@ -884,22 +882,28 @@ export class BattleHero {
                 const dingjunshanBonus = this.getDingjunshanRateBonus(skill);
                 const moraleRate = this.getRealSkillRate(skill.rate + huxiaoBase + dingjunshanBonus);
                 const formationBonus = skill.id === this.Skill ? this.Storage.xingbingZhiji?.rateBonus ?? 0 : 0;
-                const currentRate = moraleRate + mainBonus + treasureRate + formationBonus;
-                if (huxiaoBase) {
-                    const normalRate = this.getRealSkillRate(skill.rate);
-                    this.Manger.Record.pushRecord(this, `的【${skill.name}】发动率为${moraleRate + mainBonus + treasureRate}%（基础${skill.rate}%，山君·虎啸+${huxiaoBase}%受士气修正后增加${moraleRate - normalRate}%，士气总修正${moraleRate - skill.rate - huxiaoBase >= 0 ? '+' : ''}${moraleRate - skill.rate - huxiaoBase}%${treasureRate ? `，山君·奔袭+${treasureRate}%` : ''}）`, 1);
+                const skillBonus = this.RATE_VAL[skill.id]?.value ?? 0;
+                const currentRate = moraleRate + mainBonus + treasureRate + formationBonus + skillBonus;
+                if (dingjunshanBonus) this.consumeDingjunshanRate(skill, skill.rate + huxiaoBase);
+                if (this.Manger.CollectRecords !== false && (huxiaoBase || mainBonus || treasureRate || formationBonus || skillBonus)) {
+                    const bonuses = [`基础${skill.rate}%`];
+                    if (huxiaoBase) {
+                        const increase = moraleRate - this.getRealSkillRate(skill.rate + dingjunshanBonus);
+                        bonuses.push(`山君·虎啸+${huxiaoBase}%受士气修正后增加${increase}%`);
+                    }
+                    if (dingjunshanBonus) bonuses.push(`定军山+${dingjunshanBonus}%`);
+                    const moraleBonus = moraleRate - skill.rate - huxiaoBase - dingjunshanBonus;
+                    bonuses.push(`士气修正${moraleBonus >= 0 ? '+' : ''}${moraleBonus}%`);
+                    if (mainBonus || treasureRate) {
+                        const spec = treasureSpecs[this.Treasure.id];
+                        const forge = spec?.forgeOptions.find(option => option.id === this.Treasure.forge);
+                        if (forge) bonuses.push(`${spec.name}·${forge.name}+${mainBonus + treasureRate}%`);
+                    }
+                    if (formationBonus) bonuses.push(`形兵之极+${formationBonus}个百分点`);
+                    if (skillBonus) bonuses.push(`自身累计+${skillBonus}个百分点`);
+                    this.Manger.Record.pushRecord(this, `的【${skill.name}】发动率为${currentRate}%（${bonuses.join('，')}）`, 1);
                 }
-                if ((['youpiao', 'xushibishou', 'chengying', 'jingyangwanren', 'xuanyi', 'kunwu', 'minghong'].includes(this.Treasure?.id) && this.Treasure.forge === 'chousuan' ||
-                    hasTreasureForge(this.Treasure, 'jimin')) && mainBonus) {
-                    const moraleBonus = this.getRealSkillRate(skill.rate) - skill.rate;
-                    const name = treasureSpecs[this.Treasure.id].name + (this.Treasure.forge === 'jimin' ? '·机敏' : '·筹算');
-                    this.Manger.Record.pushRecord(this, `的【${skill.name}】发动率为${this.getRealSkillRate(skill.rate) + mainBonus}%（基础${skill.rate}%，士气修正${moraleBonus >= 0 ? '+' : ''}${moraleBonus}%，${name}+${mainBonus}%）`, 1);
-                }
-                if (dingjunshanBonus && (target.Arms != 0 || skill.randomTargets)) this.consumeDingjunshanRate(skill, skill.rate + huxiaoBase);
-                if (formationBonus && (target.Arms != 0 || skill.randomTargets)) {
-                    this.Manger.Record.pushRecord(this, `的【${skill.name}】发动率为${currentRate}%（形兵之极+${formationBonus}个百分点）`, 1);
-                }
-                if ((target.Arms != 0 || skill.randomTargets) && getRandomBool(currentRate)) {
+                if (getRandomBool(currentRate)) {
                     const stacks = this.Storage.shiwuStacks || 0;
                     if (stacks) {
                         this.Storage.shiwuPursuitBonus = stacks * 40;
@@ -927,7 +931,7 @@ export class BattleHero {
                             if (eligible.length) {
                                 const extra = eligible[Math.floor(random() * eligible.length)];
                                 this.Manger.Record.pushRecord(this, `的【元戎·迸发】使【${skill.name}】额外选取${extra.Name}`, 1);
-                                skill.callskill(this, extra);
+                                skill.callskill(this, extra, { extraTarget: true });
                             }
                         }
                     } finally {

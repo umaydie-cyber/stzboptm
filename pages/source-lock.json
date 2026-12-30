@@ -18,8 +18,8 @@
       "sha256": "88fecfc1efeaa1635a566b16707e9dc27371b9789fda5c6e3b14199f9b62ef92"
     },
     "docs/combat-mechanics.md": {
-      "bytes": 12412,
-      "sha256": "4928bd4815a5627bc7b6e40714646c543499179501d273a15ad4fe558bade72c"
+      "bytes": 12800,
+      "sha256": "32681fa04d169c79429860432a1af85aafb2d993199881644a9ab284e2f9f4ba"
     },
     "docs/offline.md": {
       "bytes": 551,
@@ -54,8 +54,8 @@
       "sha256": "cb8b2153d02747013cc1cca4a30b7b365420c637664256143b5273227ae17857"
     },
     "pages/build.mjs": {
-      "bytes": 7238,
-      "sha256": "0f3d703a738c762b7104e3dbcf9b89de988d4d4cbda364a6c30f4e1ab0f1c413"
+      "bytes": 7212,
+      "sha256": "20c9d7dcb12f41b0628cd67a405e5c598a6b6e8c3e2f76680ebc734dcf3e9a5a"
     },
     "pages/check-source.mjs": {
       "bytes": 1407,
@@ -63,15 +63,15 @@
     },
     "pages/contract.mjs": {
       "bytes": 3762,
-      "sha256": "42383ef3a7b4de8dac42a8718754539fcd0b1b57239bd13113733e084d4e3601"
+      "sha256": "494f6c87ad449b8e6ede65a3e26ba9f7f53c213b88581fa7bcd96ad506757f1a"
     },
     "pages/data/book.json": {
-      "bytes": 529067,
-      "sha256": "3f5233f3d8eb4ed2431a514d797137a354d52b5974be55166875b943e3d0abf8"
+      "bytes": 529046,
+      "sha256": "80b45c17597b1a7b64f60c2f992ad3d1ccafd7890e1b1b9668914751e5fe84d1"
     },
     "pages/data/regular.json": {
-      "bytes": 221600,
-      "sha256": "56429b91dfbd69b17bab5fb31dc8dd4c4d3f0b23f77b090a8ebdbd1546055a43"
+      "bytes": 224329,
+      "sha256": "98ff1d91f9ad39992a609facee5e490c9d8b51fe8f29dd65edad46468ecdb272"
     },
     "pages/entry.js": {
       "bytes": 122,
@@ -929,6 +929,10 @@
       "bytes": 2680269,
       "sha256": "e82da16065e8616c6c7c5796c4078caaf2b3c7632145393cc423d087bc2f889a"
     },
+    "public/assets/card/1342.png": {
+      "bytes": 2986843,
+      "sha256": "c20ed53917d1478ecbffe806eac16af6b63f0ac4f9e14a53389fc93f76ca81a9"
+    },
     "public/assets/card/sp-jiangwei.jpg": {
       "bytes": 242886,
       "sha256": "aba67036626885e356ef3fb641d58f05af8848a3d9f083260ab0f19ae970a505"
@@ -1390,8 +1394,8 @@
       "sha256": "a306342e91562948b8c67e681e183cefb1b469b2c3da2ee765e0145fd8731e60"
     },
     "src/battle/battleHero.js": {
-      "bytes": 184010,
-      "sha256": "43b4b1aeb982670a5e5c75eee655192fdf987ba084fb6dab0fef46d50c7a5a0a"
+      "bytes": 183931,
+      "sha256": "a7b4bc4a9fd4d5979fe26ee3f722569f68c6ef0cff7d03b3cb9c0f9a6b9386db"
     },
     "src/battle/battleManger.js": {
       "bytes": 28297,
@@ -1442,8 +1446,8 @@
       "sha256": "b0f3d09c3f6b4471eae5d2110cd44d47b4c225fa65ed3f8f9245274ccf31a05c"
     },
     "src/battle/heros.js": {
-      "bytes": 108863,
-      "sha256": "8622122e6622b365cc0e16137f6255274772c37812ad2a9187913d05309a8877"
+      "bytes": 109160,
+      "sha256": "ea9eea11d881fa390daa69ffd81c6ef8e043fdce46e9a76a0f442c85c9baa8bf"
     },
     "src/battle/infantryTraits.js": {
       "bytes": 625,
@@ -1466,8 +1470,8 @@
       "sha256": "7da7ea1ab36f98b102dc7c776a0b61da7ccb5d29f1687a9c0e1fc8a17ee713e3"
     },
     "src/battle/skills.js": {
-      "bytes": 602549,
-      "sha256": "ee268bc014441e83d1bde59447f2c77d92268b6dbe11e33fe555ba181a0d0a16"
+      "bytes": 603742,
+      "sha256": "208a6d50c524b56de75774391aff3278472d07cb2adca5ed99f01e0c1569cac2"
     },
     "src/battle/statistics.js": {
       "bytes": 6783,
@@ -1731,7 +1735,7 @@
     },
     "verify-dingjunshan.mjs": {
       "bytes": 5906,
-      "sha256": "5ed086c355e1f5beaa47e4113be429c05c38f9636fa45c45f80c36edfc9cdec2"
+      "sha256": "5f1683527021495de6b1a23f3102aac80abeb7543fbc3860af9bd45130bb1571"
     },
     "verify-dingzuojiangdong.mjs": {
       "bytes": 5155,
@@ -1836,6 +1840,10 @@
     "verify-infantry-types.mjs": {
       "bytes": 10996,
       "sha256": "15079d0871a4e90c8717cf05089287e10d19c705ef49f08ceac208e0b3552436"
+    },
+    "verify-jiangqin.mjs": {
+      "bytes": 5951,
+      "sha256": "40dde4ae1914b2c7bb697ebafbff4b2f2a14536ffdf9a06b982513114e060f6c"
     },
     "verify-jiangwan.mjs": {
       "bytes": 4235,
