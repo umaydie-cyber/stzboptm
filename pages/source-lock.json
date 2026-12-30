@@ -18,8 +18,8 @@
       "sha256": "88fecfc1efeaa1635a566b16707e9dc27371b9789fda5c6e3b14199f9b62ef92"
     },
     "docs/combat-mechanics.md": {
-      "bytes": 12800,
-      "sha256": "32681fa04d169c79429860432a1af85aafb2d993199881644a9ab284e2f9f4ba"
+      "bytes": 13149,
+      "sha256": "3f4004eddbfda6ad969756a4bfb29268f71e6b5b1849527e49ff5a8972fe2bd7"
     },
     "docs/offline.md": {
       "bytes": 551,
@@ -54,8 +54,8 @@
       "sha256": "cb8b2153d02747013cc1cca4a30b7b365420c637664256143b5273227ae17857"
     },
     "pages/build.mjs": {
-      "bytes": 7212,
-      "sha256": "20c9d7dcb12f41b0628cd67a405e5c598a6b6e8c3e2f76680ebc734dcf3e9a5a"
+      "bytes": 7250,
+      "sha256": "f055d65b1afa378d67256cd131ffddeb70d274108f62936bc8cb0eb13a03663d"
     },
     "pages/check-source.mjs": {
       "bytes": 1407,
@@ -63,15 +63,15 @@
     },
     "pages/contract.mjs": {
       "bytes": 3762,
-      "sha256": "494f6c87ad449b8e6ede65a3e26ba9f7f53c213b88581fa7bcd96ad506757f1a"
+      "sha256": "868247b92515d3e2ba177dba462388ad8175d84d8161960f83dd9b163c7e273e"
     },
     "pages/data/book.json": {
       "bytes": 529046,
-      "sha256": "80b45c17597b1a7b64f60c2f992ad3d1ccafd7890e1b1b9668914751e5fe84d1"
+      "sha256": "e212998c4bc8f55a53434901231319db383e1a90052ac18f6e2d37e1045686bc"
     },
     "pages/data/regular.json": {
       "bytes": 224329,
-      "sha256": "98ff1d91f9ad39992a609facee5e490c9d8b51fe8f29dd65edad46468ecdb272"
+      "sha256": "aa550ec93ee7a9c1a4f27791bcbad9613ae1a2c3a9bac9dae2920953865b8941"
     },
     "pages/entry.js": {
       "bytes": 122,
@@ -1470,8 +1470,8 @@
       "sha256": "7da7ea1ab36f98b102dc7c776a0b61da7ccb5d29f1687a9c0e1fc8a17ee713e3"
     },
     "src/battle/skills.js": {
-      "bytes": 603742,
-      "sha256": "208a6d50c524b56de75774391aff3278472d07cb2adca5ed99f01e0c1569cac2"
+      "bytes": 604351,
+      "sha256": "27b98a5de35fc4662fc68c88fefd49297773c85b567b8fcea2e0deb51db1d9d9"
     },
     "src/battle/statistics.js": {
       "bytes": 6783,
@@ -2168,6 +2168,10 @@
     "verify-weiguan.mjs": {
       "bytes": 5813,
       "sha256": "7d76793dcfe340af3ca7f33cb85ea6911d5169a26f7c42996a22e4e2cde6fd7c"
+    },
+    "verify-weiwu-mingqi.mjs": {
+      "bytes": 3840,
+      "sha256": "630774236caa2e6b31678a8321d81a9e7499cc310544d39a2ae098c55606271d"
     },
     "verify-weiyuchoumou.mjs": {
       "bytes": 5206,

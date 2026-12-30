@@ -29,6 +29,13 @@ function lowestEnemy(self, range, value) {
     return pickRandomTargets(enemies.filter(enemy => value(enemy) === min), 1)[0];
 }
 
+// 魏武之世与明其虚实在指挥阶段逐目标判定。明其先施加时，从首回合起只叠加自身的降谋。
+function claimCommandIntReduction(source, target, skill) {
+    if (target.hasStoredConflict('谋略降低', skill, source, target.Storage.commandIntReduction)) return false;
+    target.Storage.commandIntReduction = { skill, source };
+    return true;
+}
+
 function applyCommandRest(source, target, skill, timing, recover) {
     const existing = target.Storage.commandRest;
     if (existing) {
@@ -8386,6 +8393,7 @@ export const __SKILLS__ = [
             manager.Record.pushRecord(self, `发动【${this.name}】`);
             const enemies = self.BattleCamp === 'blue' ? manager.RedTeam.hero : manager.BlueTeam.hero;
             for (const enemy of commandRecipients(enemies.filter(hero => hero.Arms > 0), this, self)) {
+                if (!claimCommandIntReduction(self, enemy, this)) continue;
                 let perRound;
                 let lastRound = 0;
                 enemy.addHook('速度排序前', '明其虚实逐回合降谋略', () => {
@@ -8396,7 +8404,7 @@ export const __SKILLS__ = [
                     enemy.applyAttributeDelta('int', -reduction);
                     manager.Record.pushActionRecord(self, enemy, `的【${this.name}】使`,
                         `谋略降低${reduction}点（当前${enemy.Attrs.int}）`, 1);
-                }, this, self, 'debuff');
+                }, this, self, 'debuff', true, () => { delete enemy.Storage.commandIntReduction; });
             }
             for (const enemy of effectTargets(self, this.limit, this.target, 1, this)) {
                 const hesitation = enemy.applyControl('activeLimit', 2, this, self);
@@ -8869,6 +8877,7 @@ export const __SKILLS__ = [
 
             enemy.forEach(e => {
                 for (const key of ['atk', 'def', 'int', 'spd']) {
+                    if (key === 'int' && !claimCommandIntReduction(self, e, this)) continue;
                     let subattr = keepTwoDecimal(e.Attrs[key] * subrate / 100);
                     e.applyAttributeDelta(key, -subattr);
                     self.Manger.Record.pushRecord(e, `的${attrNames[key]}属性降低了${subrate}%(${subattr})(${e.Attrs[key]})`, 1);

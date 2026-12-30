@@ -63,7 +63,7 @@ if(mode==='book'){
     add('app','js',ui.js);add('style','css',ui.css)
     add('worker','js',(await bundle('src/browserFive/worker.js')).js)
     for(const key of Object.keys(inputs))add(key,'json',readFileSync('pages/data/'+key+'.json'))
-    const p={...graph,news:version===editions[0]?'新增五星吴弓蒋钦。自带追击「怒浪伐敌」每成功发动一次，后续发动率提高 10 个百分点。':'上一兼容版本 · 普通模式精选库',assets}
+    const p={...graph,news:version===editions[0]?'修正曹操「魏武之世」与弓诸葛亮「明其虚实」的指挥降谋冲突。每名目标只受先施加的降谋影响，其他效果独立结算。':'上一兼容版本 · 普通模式精选库',assets}
     checkPack(p)
     const data=encode(p),id=hash(data)
     put('releases/'+id+'.json',data)
