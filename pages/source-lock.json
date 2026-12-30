@@ -26,8 +26,8 @@
       "sha256": "696f0fba79818413d5c7b77947316d53ede49a03fd1beabd02be84b46d1ed62d"
     },
     "docs/treasure-rules.md": {
-      "bytes": 15306,
-      "sha256": "8310f4ac2d3a63795d449521053b1ab9be97b5c32962256d9869337ea8cd6567"
+      "bytes": 15420,
+      "sha256": "35c684b96a9b0003bbaa9304382377808b53f16f06dd1960d1f506b2785589a7"
     },
     "docs/率土战斗模拟器使用手册.docx": {
       "bytes": 41316,
@@ -54,8 +54,8 @@
       "sha256": "cb8b2153d02747013cc1cca4a30b7b365420c637664256143b5273227ae17857"
     },
     "pages/build.mjs": {
-      "bytes": 7208,
-      "sha256": "adaca83da235f0bb6b473a63d7473bed67bc661f93cd55cf5711d5acefba6482"
+      "bytes": 7238,
+      "sha256": "479cb30d76ab8b0dedb93e73d9b6676557c916241fbc2fa0faac6ee4ea0a1974"
     },
     "pages/check-source.mjs": {
       "bytes": 1407,
@@ -63,15 +63,15 @@
     },
     "pages/contract.mjs": {
       "bytes": 3762,
-      "sha256": "f22fe67162d9eb4d61e9bbaf31d303f9dc83c970ae90831fdc94901728a0ec75"
+      "sha256": "74458626670ffe48889d31962ebb34b875b6654177ebdfe314fbd6645fd6007f"
     },
     "pages/data/book.json": {
       "bytes": 529067,
-      "sha256": "cfbcc591a9717156f913b5af813fc471010bab5f1f57691fafe944a6bde774d6"
+      "sha256": "c5c37382675a078225f44921cf4dabc40f1259554380841597ff16e330b485eb"
     },
     "pages/data/regular.json": {
       "bytes": 221600,
-      "sha256": "d80d2b357913d47b11272611597c121478916d620a03e11703f088248e897cc9"
+      "sha256": "215c5e1566e9ba8556d0d03286501b3d38387a8648ea3cbcffc79a2e0b09fd86"
     },
     "pages/entry.js": {
       "bytes": 122,
@@ -1390,8 +1390,8 @@
       "sha256": "4299b2b3102919d83831a4a30041f6469d55d62d69315d3a18d8d65e6f8c4428"
     },
     "src/battle/battleHero.js": {
-      "bytes": 182550,
-      "sha256": "ffaf5361d6a5ec0bbd03783c6260643f2fd381127189cdcb49a719f6a77a7d89"
+      "bytes": 182889,
+      "sha256": "39ccf3c0d756c7de53f4b0ef0faaf739ba56aa47c3601aebee48c07bb0ce5692"
     },
     "src/battle/battleManger.js": {
       "bytes": 28059,
@@ -2042,8 +2042,8 @@
       "sha256": "87d5d3f28263cbc98dd2c3e75acdcb7e669e87067ef7dfbeffad88a74f9f3fb2"
     },
     "verify-shengbing.mjs": {
-      "bytes": 3834,
-      "sha256": "0cc4128d6cc9993f45eb9a56018c26ba46ebcb3f889da22b6e6b55ae1198bf3e"
+      "bytes": 6424,
+      "sha256": "e06eaab072d7d4c8bf76383c40ccc528a0445d0084118ff1cc3232bd0b044604"
     },
     "verify-shengdi-yiqiang.mjs": {
       "bytes": 1877,

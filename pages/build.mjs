@@ -63,7 +63,7 @@ if(mode==='book'){
     add('app','js',ui.js);add('style','css',ui.css)
     add('worker','js',(await bundle('src/browserFive/worker.js')).js)
     for(const key of Object.keys(inputs))add(key,'json',readFileSync('pages/data/'+key+'.json'))
-    const p={...graph,news:version===editions[0]?'掩日「谋断」与法正「难知如阴」合计最多跳过 1 回合准备，法正的发动率加成仍生效。':'上一兼容版本 · 普通模式精选库',assets}
+    const p={...graph,news:version===editions[0]?'胜兵求战、掩日「谋断」和法正「难知如阴」合计最多跳过 1 回合准备。胜兵增伤和法正的发动率加成仍生效。':'上一兼容版本 · 普通模式精选库',assets}
     checkPack(p)
     const data=encode(p),id=hash(data)
     put('releases/'+id+'.json',data)
