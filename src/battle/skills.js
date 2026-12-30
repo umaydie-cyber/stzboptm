@@ -8503,8 +8503,8 @@ export const __SKILLS__ = [
                 const bonus = ally.addState('inteDamageAdd', 0, -1, this, self);
                 if (!bonus) return;
                 let layers = 0;
-                ally.addHook('造成伤害后', '久战熟谋叠层', (attacker, target, damageInfo, sourceSkill, damage) => {
-                    if (attacker !== ally || damage <= 0 || ![2, 4].includes(damageInfo.type) || layers >= 5) return;
+                ally.addHook('造成策略伤害后', '久战熟谋叠层', () => {
+                    if (layers >= 5) return;
                     if (ally.getState('inteDamageAdd', this.type, true) !== bonus) return;
                     bonus.value = ++layers * perLayer;
                     self.Manger.Record.pushRecord(ally, `【${this.name}】已叠加${layers}/5层，策略伤害提高${bonus.value}%`, 1);
@@ -9118,14 +9118,16 @@ export const __SKILLS__ = [
         name: "驱虎吞狼",
         desc: "对敌军全体发动策略攻击（伤害率153.0%，受谋略属性影响），并使其无法恢复兵力，持续2回合",
         level: "S", type: 2, target: 3, target_type: "enemy", limit: 5, rate: 30, study: false,
+        damageIntGrowth: 1.85, // rate 单位为百分数，每点有效谋略增加 1.85 个百分点。
         callskill: function (self, currentRate) {
             if (!getRandomBool(currentRate)) return false;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
             const enemies = self.BattleCamp == 'blue' ? self.Manger.RedTeam.hero : self.Manger.BlueTeam.hero;
             const alreadyBlocked = enemies.some(e => e.Arms > 0 && e.State.noRecoverUntil > self.Manger.Round);
+            const rate = 153 + (self.Attrs.int - 80) * this.damageIntGrowth;
             const attackGroup = {};
             enemies.filter(e => e.Arms > 0).forEach(e => {
-                e.beHurt(self, { attackGroup, type: 2, rate: 153 }, this);
+                e.beHurt(self, { attackGroup, type: 2, rate }, this);
                 if (applyNoRecover(e, self.Manger.Round + 2, self, this))
                     self.Manger.Record.pushRecord(e, '无法恢复兵力，持续2回合', 1);
             });
@@ -9425,19 +9427,24 @@ export const __SKILLS__ = [
     },
     {
         id: 1049, name: "其徐如林",
-        desc: "我军全体在正式回合施加的策略伤害，对目标相邻敌军额外造成策略伤害（伤害率为原伤害率的15.0%，受谋略影响）；此比例每回合结束后提升5.0%，可叠加至战斗结束",
+        desc: "我军全体在正式回合施加的策略伤害生效时，对目标相邻敌军额外造成策略伤害。伤害率为原伤害率的15.0%，此比例每回合结束后提升5.0%，初始比例和每回合提升均受司马懿谋略影响，可叠加至战斗结束",
         level: "S", type: 1, target: 3, target_type: "team", limit: 5, rate: "--", study: false,
+        initialIntGrowth: 0.075,
+        roundIntGrowth: 0.025,
         callskill: function (self) {
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
             const team = self.BattleCamp === 'blue' ? self.Manger.BlueTeam.hero : self.Manger.RedTeam.hero;
             const enemies = self.BattleCamp === 'blue' ? self.Manger.RedTeam.hero : self.Manger.BlueTeam.hero;
-            // 单次战报只约束第2回合合计比例；按15:5同比例成长拆分各回合。
-            const scale = Math.max(0, 1 + (self.Attrs.int - 80) * ((0.4031131555 / 0.20 - 1) / 300));
-            commandRecipients(team, this).forEach(ally => ally.addHook('造成伤害后', '其徐如林策略分兵', (attacker, target, damageInfo, sourceSkill, damage) => {
-                if (self.Manger.Round < 1 || self.Arms <= 0 || !damage || ![2, 4].includes(damageInfo?.type) || damageInfo.isStrategySplash) return;
+            // 指挥发动时分别锁定初始比例和每回合增量，单位为百分点。
+            const extraInt = self.Attrs.int - 80;
+            const initial = 15 + extraInt * this.initialIntGrowth;
+            const perRound = 5 + extraInt * this.roundIntGrowth;
+            commandRecipients(team, this).forEach(ally => ally.addHook('策略分兵', '其徐如林策略分兵', (attacker, target, damageInfo, sourceSkill) => {
+                // 战前已施加、正式回合才结算的指挥伤害不触发株杀。
+                if (self.Manger.Round < 1 || self.Arms <= 0 || damageInfo.commandSnapshot) return;
                 const index = enemies.indexOf(target);
                 if (index < 0) return;
-                const ratio = (15 + 5 * (self.Manger.Round - 1)) / 100 * scale;
+                const ratio = (initial + (self.Manger.Round - 1) * perRound) / 100;
                 const attackGroup = {};
                 for (const neighbor of [enemies[index - 1], enemies[index + 1]]) {
                     if (!neighbor || neighbor.Arms <= 0 || self.Manger.Over || neighbor.blocksCommandEffect(this, self)) continue;

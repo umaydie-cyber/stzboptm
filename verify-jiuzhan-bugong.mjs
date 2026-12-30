@@ -31,7 +31,9 @@ try {
         assert(enemy.Arms < 10000, '不攻的每回合策略攻击仍然生效');
         assert.equal(bonus(liu), jiuzhanFirst ? 13 : 25);
         for (const h of [liu, xun]) {
-            for (let i = 0; i < 6; i++) h.callHook('造成伤害后', h, enemy, { type: 2, isStrategySplash: true }, null, 100);
+            for (let i = 0; i < 6; i++) {
+                enemy.beHurtByNum(h, { type: 2, rate: 100, isStrategySplash: true }, sima.Skills[1049], 100);
+            }
         }
         assert.equal(bonus(liu), jiuzhanFirst ? 65 : 25);
         assert.equal(bonus(xun), 65, '冲突仅影响刘秀');

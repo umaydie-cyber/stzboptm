@@ -83,6 +83,8 @@ export class BattleHero {
             AFTER_ATK: {}, //攻击后
             ON_DAMAGE: {}, //造成伤害时
             AFTER_DAMAGE: {}, //造成伤害后
+            AFTER_STRATEGY_DAMAGE: {},
+            STRATEGY_SPLASH: {},
             START_READY_SKILL: {},//开始准备战法时
             BEFORE_SKILL_ATTEMPT: {}, //尝试发动主动或追击战法前
             AFTER_SKILL_ACTIVATED: {}, //主动或追击战法成功发动后
@@ -2121,7 +2123,16 @@ export class BattleHero {
             const rage = this.applyControl('rage', RATTAN_INFANTRY.fireRageRounds, RATTAN_INFANTRY, this);
             if (rage) this.Manger.Record.pushRecord(this, `因【藤甲兵·惧火】陷入暴走${rage.rounds}回合`, 1);
         }
-        if (realDamage > 0) this.callHook('实际受伤后', realDamage, resolvedInfo, attacker);
+        if (realDamage > 0) {
+            this.callHook('实际受伤后', realDamage, resolvedInfo, attacker);
+            // 每段策略伤害先让受击方响应，再结算攻方叠层，最后逐个处理相邻目标。
+            if (damageInfo.type === 2 || damageInfo.type === 4) {
+                attacker.callHook('造成策略伤害后', attacker, this, damageInfo, skill, realDamage);
+                if (!damageInfo.isStrategySplash) {
+                    attacker.callHook('策略分兵', attacker, this, damageInfo, skill, realDamage);
+                }
+            }
+        }
         const bajianCounter = this.Storage.bajianHuzhu;
         const commandCounter = this.Storage.commandCounter;
         const xiandengCounter = this.Storage.xiandengCounter;
@@ -2918,6 +2929,12 @@ export class BattleHero {
                 break;
             case "造成伤害后":
                 obj = this.HOOKS.AFTER_DAMAGE;
+                break;
+            case '造成策略伤害后':
+                obj = this.HOOKS.AFTER_STRATEGY_DAMAGE;
+                break;
+            case '策略分兵':
+                obj = this.HOOKS.STRATEGY_SPLASH;
                 break;
             case "开始准备战法时":
                 obj = this.HOOKS.START_READY_SKILL;

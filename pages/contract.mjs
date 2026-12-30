@@ -5,10 +5,10 @@ import {createHash} from 'node:crypto'
 export const hash=b=>createHash('sha256').update(b).digest('hex')
 export const read=k=>JSON.parse(readFileSync(k))
 export const base='/stzboptm/'
-export const engine='stzb-v1-c394da4fd96aabfc71bf3e9a8ba421801c0b59c70109889ce3c5a146c0550728'
+export const engine='stzb-v1-5a21d80a539078c5615e6e06610d244d522a41c4930a8728543358ae501c6ed3'
 export const pool='opponents-v1-ae6716ce19df62b6a7f928d9cc25c06b5fead9ea1eabf009a87404b1001516ee'
-export const inputs={regular:'b926e6dba11eefae47bbe9416555e9e2d05be7514d33db0b61beff161e92de05',book:'a251fdbb9f8cbe6f5a726235be411fb681291496455ae441a027f469cba54846'}
-export const editions=['five-book-1.0.0-rc.5','five-book-1.0.0-rc.4']
+export const inputs={regular:'56429b91dfbd69b17bab5fb31dc8dd4c4d3f0b23f77b090a8ebdbd1546055a43',book:'3f5233f3d8eb4ed2431a514d797137a354d52b5974be55166875b943e3d0abf8'}
+export const editions=['five-book-1.0.0-rc.6','five-book-1.0.0-rc.5']
 export const roles={app:'js',worker:'js',style:'css',regular:'json',book:'json'}
 export const gate={policy:false,value:false,consistency:false,permission:false,files:[]}
 export function modeCheck(mode){
