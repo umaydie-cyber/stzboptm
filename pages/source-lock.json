@@ -10,16 +10,16 @@
       "sha256": "72526912c7bcb96a4e5d0ffa23393b26609c74fa8622027a636ef675a65b2e90"
     },
     "AGENTS.md": {
-      "bytes": 3740,
-      "sha256": "4f2fe1b43833b9bbe9962924d0e3e778b2597f7d68ac6236939bbc355b668a27"
+      "bytes": 4868,
+      "sha256": "ac2f03c5c893af13a82e5b373cb3e4843c9ef2cf7d1878864bb7e5d0a34eaf93"
     },
     "README.md": {
       "bytes": 166,
       "sha256": "88fecfc1efeaa1635a566b16707e9dc27371b9789fda5c6e3b14199f9b62ef92"
     },
     "docs/combat-mechanics.md": {
-      "bytes": 10303,
-      "sha256": "42ce0deef299f57a1ce369dd55508ffb672e8a93edcaf1c0ac107589d46d8e84"
+      "bytes": 11362,
+      "sha256": "ecd6c97c37f7028738c714ce842600f203e35b1b81517f95e089a43da2b6af2e"
     },
     "docs/offline.md": {
       "bytes": 551,
@@ -54,8 +54,8 @@
       "sha256": "cb8b2153d02747013cc1cca4a30b7b365420c637664256143b5273227ae17857"
     },
     "pages/build.mjs": {
-      "bytes": 7238,
-      "sha256": "479cb30d76ab8b0dedb93e73d9b6676557c916241fbc2fa0faac6ee4ea0a1974"
+      "bytes": 7253,
+      "sha256": "392aabf4195ad303be182ccd1c9444d410694ab378edbf705ecb9c4e9dbfedfa"
     },
     "pages/check-source.mjs": {
       "bytes": 1407,
@@ -63,15 +63,15 @@
     },
     "pages/contract.mjs": {
       "bytes": 3762,
-      "sha256": "74458626670ffe48889d31962ebb34b875b6654177ebdfe314fbd6645fd6007f"
+      "sha256": "373b99dc38618bb47a51c8f4a6eef140b7f1c473d03074846b527f61ab790cf5"
     },
     "pages/data/book.json": {
       "bytes": 529067,
-      "sha256": "c5c37382675a078225f44921cf4dabc40f1259554380841597ff16e330b485eb"
+      "sha256": "a251fdbb9f8cbe6f5a726235be411fb681291496455ae441a027f469cba54846"
     },
     "pages/data/regular.json": {
       "bytes": 221600,
-      "sha256": "215c5e1566e9ba8556d0d03286501b3d38387a8648ea3cbcffc79a2e0b09fd86"
+      "sha256": "b926e6dba11eefae47bbe9416555e9e2d05be7514d33db0b61beff161e92de05"
     },
     "pages/entry.js": {
       "bytes": 122,
@@ -1386,16 +1386,16 @@
       "sha256": "bba963d40f7ab4445cb9583b51884f4f21f3377d0401a837494098858ca890f7"
     },
     "src/battle/battleCalcFunc.js": {
-      "bytes": 46062,
-      "sha256": "4299b2b3102919d83831a4a30041f6469d55d62d69315d3a18d8d65e6f8c4428"
+      "bytes": 47157,
+      "sha256": "a306342e91562948b8c67e681e183cefb1b469b2c3da2ee765e0145fd8731e60"
     },
     "src/battle/battleHero.js": {
-      "bytes": 182889,
-      "sha256": "39ccf3c0d756c7de53f4b0ef0faaf739ba56aa47c3601aebee48c07bb0ce5692"
+      "bytes": 183213,
+      "sha256": "778d6a5f9cf9b761a934c0f4a3e36ec7d1cca684af5479da19505b02dcee55c4"
     },
     "src/battle/battleManger.js": {
-      "bytes": 28059,
-      "sha256": "1f93b6f77ea45d2ee5086644e620801650dfe73784bfe057defc4c93570ff609"
+      "bytes": 28297,
+      "sha256": "bf372c8aec7a88b2b4b74522bc3a054476b2634a17fe48ddc2e928ce3a87ba1c"
     },
     "src/battle/bowTraits.js": {
       "bytes": 659,
@@ -1422,8 +1422,8 @@
       "sha256": "062ea9c5f8ae83881e538a98a4db312a36d858da37090649725c0c0b922fe7d2"
     },
     "src/battle/damageReduction.js": {
-      "bytes": 2943,
-      "sha256": "ca3de1907e26839bd5affaaef7783a23e910de38d3d7b8d63cd7905f7b0603c8"
+      "bytes": 4027,
+      "sha256": "356c354583eec1f0a0a3593c8ef6246810eefc8eac8c63e2d959842a1ee70070"
     },
     "src/battle/environmentScore.js": {
       "bytes": 5903,
@@ -1466,8 +1466,8 @@
       "sha256": "7da7ea1ab36f98b102dc7c776a0b61da7ccb5d29f1687a9c0e1fc8a17ee713e3"
     },
     "src/battle/skills.js": {
-      "bytes": 602044,
-      "sha256": "5ca9888118f9cafaf941fde2183a39eb04701a04c85d9fc3d344d235bc46067a"
+      "bytes": 602265,
+      "sha256": "c30c38907b814f588be3803b7ddf5ca6dffdb14b01f86f602050385dc09698d7"
     },
     "src/battle/statistics.js": {
       "bytes": 6783,
@@ -1826,8 +1826,8 @@
       "sha256": "9bd10038ec7dfdde31a0623f7c00c7df69533b270df72003a53482dbb21f71a9"
     },
     "verify-huangyueying.mjs": {
-      "bytes": 4080,
-      "sha256": "d7e51e850eaf341b708c1388c909fc9986f0029fda8af5bb8b6069a1b3146d5c"
+      "bytes": 9689,
+      "sha256": "7e4c38ac8533704332bff71e65ec72ce874c2a35f43f6788cd0bbea8d1efd922"
     },
     "verify-huoshaolianying.mjs": {
       "bytes": 1742,
@@ -2110,8 +2110,8 @@
       "sha256": "779943cc18671deda6712ca1c59c7695c5feb3e688708262f99edd9921f5d513"
     },
     "verify-sunquan.mjs": {
-      "bytes": 4465,
-      "sha256": "2110482279fbff6f8400354214751e62fc70d27b64e8443bbc959484ea405668"
+      "bytes": 7171,
+      "sha256": "1c3ed952b0eb1efe86dcabe20c8b934a69f51c30d15674478796eefb1baf0121"
     },
     "verify-taie.mjs": {
       "bytes": 4127,

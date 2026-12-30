@@ -68,6 +68,97 @@ try {
         red: { morale: 100, heros: [config(1003)] } });
     assert(battle.Stats.blue['1:1140'].damage > 0, '正式战斗通过主战法入口记录伤害');
     originalLog('黄月英三段伤害、指挥阶段锁定、被动例外及战报结算验证通过');
+
+    const { withBattleRuntime } = await vite.ssrLoadModule('/src/battle/runtime.js');
+    const named = name => __SKILLS__.find(skill => skill.name === name);
+    // 两个战法走各自真实的施加和受伤入口，比较同一武将转兵前后的兵损。
+    function resolve(id, { cloak = false, early = false, late = false, dynamic = false, jianzu = false,
+        roll = 0, arms = 10000 } = {}) {
+        const m = { Round: 0, Over: false, CollectRecords: true, Stats: { blue: {}, red: {} },
+            addStat: BattleManger.prototype.addStat };
+        m.Record = new Record(m);
+        const caster = new BattleHero(config(id), 'blue', m, 100);
+        caster.Index = 1;
+        const target = new BattleHero({ ...config(1022), infantryType: cloak ? 'white-cloak' : 'basic',
+            equipskill: jianzu ? [1069, 0] : [] }, 'red', m, 100);
+        const sima = new BattleHero(config(1041), 'red', m, 100);
+        sima.Attrs.int = 260;
+        m.BlueTeam = { hero: [caster] };
+        m.RedTeam = { hero: [target, sima] };
+        target.callPassiveSkill();
+        if (early) sima.callCommandSkill();
+        caster.callCommandSkill();
+        if (late) sima.callCommandSkill();
+        target.Arms = arms;
+        if (dynamic) {
+            target.Storage.ironCampFirstDamageImmunity = true;
+            target.Storage.jiuxiHuanglongEvades = 2;
+            target.Storage.peachGardenStacks = 8;
+            target.Storage.taoyuanStrategyReduction = { round: 3, remaining: 2 };
+            target.Storage.panzhenProtection = { round: 3, strategyUsed: false };
+            target.Storage.jixianFront = { round: 3, used: false };
+            target.Storage.xpLuxunBirui = [{ source: target, reduction: 90 }];
+            target.addState('beInteDamageSub', 70, 2, { name: '主动减伤', type: 2 }, target);
+            caster.Storage.qiqinAllDamageSub = { round: 3, value: 9999, source: target };
+            caster.addState('inteDamageSub', 90, 3, named('母仪浮梦'), target);
+            caster.addState('inteDamageAdd', 80, 3, named('大赏三军'), caster);
+        }
+        const start = m.Record.Records.length;
+        withBattleRuntime(() => roll, null, () => {
+            for (m.Round = 1; m.Round <= 5; m.Round++) {
+                target.triggerContinuousDamage();
+                target.callHook('行动时');
+            }
+        });
+        const hits = m.Record.Records.slice(start).filter(r => r.damageModifiers);
+        assert.equal(hits.length, id === 1009 ? 1 : 9);
+        const loss = arms - target.Arms;
+        assert.equal(m.Stats.blue['1:' + caster.Skill].damage, loss);
+        assert.equal(hits.reduce((sum, r) => sum + Number(r.msg.match(/损失了?\s*(\d+)/)[1]), 0), loss);
+        if (dynamic) {
+            assert.equal(target.Storage.ironCampFirstDamageImmunity, true);
+            assert.equal(target.Storage.jiuxiHuanglongEvades, 2);
+            assert.equal(target.Storage.taoyuanStrategyReduction.remaining, 2);
+            assert.equal(target.Storage.panzhenProtection.strategyUsed, false);
+            assert.equal(target.Storage.jixianFront.used, false);
+            assert.equal(target.Storage.xpLuxunBirui.length, 1);
+            assert.ok(!target.Storage.whiteCloakFirstHitTaken);
+            target.beHurt(caster, { type: 1, rate: 100 });
+            assert.equal(target.Storage.ironCampFirstDamageImmunity, false, '首次免疫可留给普通伤害');
+        }
+        if (cloak && !dynamic) {
+            assert.ok(!target.Storage.whiteCloakFirstHitTaken);
+            target.beHurt(caster, { type: 2, rate: 100 });
+            assert.ok(target.Storage.whiteCloakFirstHitTaken, '首次减伤可留给后续的普通策略攻击');
+        }
+        return { loss, modifiers: hits.map(r => r.damageModifiers) };
+    }
+    for (const id of [1009, 1058]) {
+        const base = resolve(id);
+        assert.deepEqual(resolve(id, { cloak: true }), base);
+        assert.deepEqual(resolve(id, { cloak: true, late: true, dynamic: true }), base);
+        const reduced = resolve(id, { early: true });
+        assert.ok(reduced.loss < base.loss);
+        assert.ok(reduced.modifiers.every(m => m.entries.some(e => e.name === '谋议宏图' && e.value === -60)));
+        assert.deepEqual(resolve(id, { early: true, cloak: true, dynamic: true }), reduced);
+        const passive = resolve(id, { jianzu: true });
+        assert.ok(passive.loss < base.loss && passive.loss > 0);
+        assert.ok(passive.modifiers.every(m => m.entries.some(e => e.name === '健卒不殆' && e.value === -50)));
+        assert.deepEqual(resolve(id, { jianzu: true, roll: 0.99 }), base);
+    }
+    assert.equal(resolve(1009, { arms: 27 }).loss, 27, '白衣战报和统计只记录剩余兵力');
+    const lethal = withBattleRuntime(() => 0.95, null, () => new BattleManger({
+        blue: { morale: 100, heros: [config(1009)] },
+        red: { morale: 100, heros: [config(1015), { ...config(1032), arms: 27 }] }
+    }, { strictErrors: true }));
+    const fallen = lethal.RedTeam.hero[1];
+    const records = lethal.Record.Records;
+    const killed = records.findIndex(r => r.hero2 === fallen && r.predicate?.includes('白衣渡江') &&
+        r.msg === '损失了27兵力(0)');
+    assert.ok(killed >= 0, '白衣在第3回合行动时击杀张春华');
+    assert.ok(!records.slice(killed + 1).some(r => r.hero1 === fallen && /强势|发动普通攻击/.test(r.msg)),
+        '被白衣击杀后不能再发动主动战法或普攻');
+    originalLog('白衣、匠心的指挥顺序、健卒、白衣死士、铁壁营、回合内减伤次数和实损验证通过');
 } finally {
     console.log = originalLog;
     await vite.close();

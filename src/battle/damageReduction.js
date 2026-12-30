@@ -12,6 +12,25 @@ export function reductionApplies(effect, type) {
     return false;
 }
 
+// 不在通用状态栏中的常驻指挥减伤。白衣、匠心在准备时读取一次，普通伤害在命中时读取。
+export function appendCommandReductions(target, type, modifiers, preparing = false) {
+    const s = target.Storage;
+    const inBattle = target.Manger.Round >= 1 || preparing;
+    if (reductionApplies(s.dangdiZhijueReduction, type)) modifiers.push(s.dangdiZhijueReduction);
+    const protection = s.jiuchiRoulin;
+    if (inBattle && protection?.protected && reductionApplies(protection, type)) {
+        modifiers.push({ name: protection.skill.name, value: -protection.reduction, hero: protection.source });
+    }
+    const formation = s.xingbingLiezhen;
+    if (formation?.reduction && reductionApplies(formation, type)) {
+        modifiers.push({ name: formation.skill.name, value: -formation.reduction, hero: formation.source });
+    }
+    const front = s.xingbingZhiji;
+    if (inBattle && front?.damageReduction && reductionApplies(front, type)) {
+        modifiers.push({ name: front.name, value: -front.damageReduction, hero: front.hero });
+    }
+}
+
 // 特殊减伤仍按原战法的时点衰减、消耗和移除。查找时只考虑实际生效的那一项。
 export function damageReductionSource(hero, name, skillType) {
     const state = hero.State[name][hero.getSkillTypeName(skillType)];

@@ -1,5 +1,5 @@
 import { random, debug } from './runtime';
-import { reductionApplies } from './damageReduction';
+import { appendCommandReductions, reductionApplies } from './damageReduction';
 /**
  * 战斗相关计算方法
  */
@@ -94,6 +94,7 @@ export const clacInteDamage = (attacker, target, damageInfo, skill) => {
     let basicDamage = attacker.Attrs.int * 0.5 * damageAddition * inteEffect;
     //主要伤害
     let mainDamage = (((300 * attacker.Arms) / (3500 + attacker.Arms)) * (DamageRate / 100) * damageAddition) * inteEffect;
+    if (damageInfo.commandSnapshot) damageInfo.strategyDamageBeforeModifiers = (basicDamage + mainDamage) / damageAddition;
 
     debug?.(attacker.Name, "兵力基础伤害:", armsDamage, "兵力:", attacker.Arms, "策略基础伤害:", basicDamage, "主要伤害:", mainDamage, "总伤害:", Math.round(armsDamage + basicDamage + mainDamage));
 
@@ -174,6 +175,15 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         beActiveDamageAdd: '受到主动战法伤害提高', beActiveDamageSub: '受到主动战法伤害降低'
     };
     const add = (hero, name, sign) => {
+        if (damageInfo.passiveReductionOnly) {
+            // 只锁定已经生效的指挥项，概率减伤预备还没有生效。
+            const state = hero.getState(name, 1, true);
+            if (state && !state.from.hitReductionChance &&
+                !(state.from.damageBonusAgainstOtherCampsOnly && attacker.Camp === target.Camp)) {
+                special(state.from.name, sign * state.value, state.hero);
+            }
+            return;
+        }
         const consumed = hero === attacker && damageInfo.attackGroup?.shiji?.[name];
         if (consumed) special('始计', sign * consumed.value, consumed.hero);
         const passive = damageInfo.commandSnapshot ? hero.getState(name, 4) : 0;
@@ -201,7 +211,13 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         if (dingjunshan.selectedSkill === skill) special('定军山', -9999, dingjunshan.source);
     }
     const simayan = target.Storage.simayanReduction;
-    if (reductionApplies(simayan, type) && target.Manger.Round >= 1 && target.Manger.Round <= 8)
+    if (damageInfo.passiveReductionOnly) {
+        // 谋议宏图先发动时锁定初始减伤，不按以后各回合的衰减值重新计算。
+        if (reductionApplies(simayan, type)) special('谋议宏图', -simayan.value, simayan.source);
+        const reductions = [];
+        appendCommandReductions(target, type, reductions, true);
+        for (const effect of reductions) special(effect.name, effect.value, effect.hero);
+    } else if (reductionApplies(simayan, type) && target.Manger.Round >= 1 && target.Manger.Round <= 8)
         special('谋议宏图', -simayan.value * (9 - target.Manger.Round) / 8, simayan.source);
     if (target.Storage.chengyuDamageTaken?.round === target.Manger.Round)
         special('审时定计', target.Storage.chengyuDamageTaken.value, target.Storage.chengyuDamageTaken.source);
@@ -292,7 +308,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         add(attacker, "inteDamageSub", -1);
         add(target, "beInteDamageAdd", 1);
         add(target, "beInteDamageSub", -1);
-        if (type == 2) {
+        if (type == 2 && !damageInfo.passiveReductionOnly) {
             if (target.State.nextInteDamageSub?.value) special(target.State.nextInteDamageSub.from?.name || '下一次策略减伤', -target.State.nextInteDamageSub.value, target);
             if (damageInfo.wenfaSource) special('文伐', 20, damageInfo.wenfaSource);
             const taoyuan = target.Storage.taoyuanStrategyReduction;

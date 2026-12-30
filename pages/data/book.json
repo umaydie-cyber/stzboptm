@@ -2,7 +2,7 @@
   "schema": "five-book-v1",
   "origin": "synthetic",
   "mode": "regular",
-  "engine": "stzb-v1-bc3c18cab41b8c6e3a55cf7f8b25ece81897442fd10b94783385e56d1ac16e55",
+  "engine": "stzb-v1-c394da4fd96aabfc71bf3e9a8ba421801c0b59c70109889ce3c5a146c0550728",
   "pool": "opponents-v1-ae6716ce19df62b6a7f928d9cc25c06b5fead9ea1eabf009a87404b1001516ee",
   "conditions": {
     "season": "synthetic",

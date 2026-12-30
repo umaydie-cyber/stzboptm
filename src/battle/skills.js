@@ -6015,7 +6015,7 @@ export const __SKILLS__ = [
     },
     {
         id: 1140, name: '匠心不竭',
-        desc: '敌军全体从第1、3、5回合起分别受到恐慌、燃烧、妖术影响，每回合开始时损失兵力，直至战斗结束。三种伤害率分别为34%、41%、44%，受谋略影响。伤害在指挥阶段确定，结算时仍受被动战法增减伤影响，并无视规避。',
+        desc: '敌军全体从第1、3、5回合起分别受到恐慌、燃烧、妖术影响，每回合开始时损失兵力，直至战斗结束。三种伤害率分别为34%、41%、44%，受谋略影响。伤害在指挥阶段确定，结算时仅额外计算被动战法减伤，并无视规避。',
         level: 'A', type: 1, target: 3, target_type: 'enemy', limit: 6, rate: '--', study: false, armies: [2],
         callskill(self) {
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
@@ -6027,7 +6027,7 @@ export const __SKILLS__ = [
             for (const enemy of effectTargets(self, this.limit, this.target, 1, this)) {
                 for (const { kind, startRound, baseRate, growth } of waves) {
                     const rate = keepTwoDecimal(baseRate + (self.Attrs.int - 80) * growth);
-                    enemy.scheduleCommandDamage(kind, self, this, rate, startRound);
+                    enemy.scheduleCommandDamage(kind, self, this, rate, startRound, { passiveReductionOnly: true });
                 }
             }
         }
@@ -7013,14 +7013,14 @@ export const __SKILLS__ = [
     },
     {
         id: 1091, name: '九锡黄龙',
-        desc: '基础发动率25%至35%。移除我军全体有害效果，并使其进入规避状态，各免疫接下来受到的2次伤害',
+        desc: '基础发动率25%至35%。移除我军全体由主动、追击战法施加的可净化有害效果，并使其进入规避状态，各免疫接下来受到的2次伤害',
         level: 'S', type: 2, target: 3, target_type: 'team', limit: 3, rate: 35, study: false,
         rateAtLevel: level => levelValue(level, 25, 35),
         callskill: function (self, currentRate) {
             if (!getRandomBool(currentRate)) return false;
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
             for (const ally of self.getTarget(this.limit, 3, 2)) {
-                ally.clearAllHarmfulEffects(this);
+                ally.clearActiveDebuffs(this);
                 // 垒实迎击与九锡黄龙的规避互斥，按目标保留先获得的效果。
                 const evasion = ally.Storage.evadeNextDamage;
                 if (evasion?.skill?.id === 1015) {
@@ -7208,10 +7208,9 @@ export const __SKILLS__ = [
                 self.Manger.Record.pushRecord(self, `的【${this.name}】获得本回合连击`, 1);
             }
             self.Storage.jizhanAttackLimitImmuneRound = self.Manger.Round;
-            if (self.State.attackLimit.rounds > 0) {
-                self.State.attackLimit.rounds = 0;
-                self.Manger.Record.pushRecord(self, `的【${this.name}】清除怯战`, 1);
-            }
+            // 本回合免疫怯战，不能移除仍在计时的指挥怯战。
+            if (self.State.attackLimit.rounds > 0)
+                self.Manger.Record.pushRecord(self, `的【${this.name}】本回合免疫怯战`, 1);
             return true;
         }
     },
@@ -8029,7 +8028,7 @@ export const __SKILLS__ = [
                 });
                 if (!effects.some(([, effect]) => effect)) return;
                 const tag = target.addHook('造成伤害后', stateNames[0], (_attacker, _defender, info) => {
-                    if (![1, 2, 3, 4].includes(info.type)) return;
+                    if (info.passiveReductionOnly || ![1, 2, 3, 4].includes(info.type)) return;
                     for (const [name, effect] of effects) {
                         if (!effect || target.getState(name, this.type, true) !== effect) continue;
                         if (info.attackGroup) {
@@ -8568,7 +8567,7 @@ export const __SKILLS__ = [
     {
         id: 1021,
         name: "白衣渡江",
-        desc: "战斗前2回合使敌军群体无法普攻，第3回合对敌军全体发动一次无视规避的策略攻击。7级地守军的怯战目标为2人，7级基础伤害率179.2%，10级215.0%，受谋略影响。",
+        desc: "战斗前2回合使敌军群体无法普攻，第3回合对敌军全体发动一次无视规避的策略攻击。伤害在指挥阶段确定，结算时仅额外计算被动战法减伤。7级地守军的怯战目标为2人，7级基础伤害率179.2%，10级215.0%，受谋略影响。",
         level: "S",
         type: 1,
         target: 3,
@@ -8592,21 +8591,16 @@ export const __SKILLS__ = [
             });
 
             enemy.forEach(e => {
-                let damageInfo = {
-                    type: 2,
-                    rate: value,
-                    ignoreEvasion: true
-                };
-                let damage = clacInteDamage(self, e, damageInfo, this);
-                e.addHook("行动时", "策略攻击伤害", () => {
-                    if (e.Manger.Round == 3) {
-                        e.beHurtByNum(self, damageInfo, this, damage, () => {
-                            self.Manger.Record.pushActionRecord(self, e, `由于`,`【${this.name}】施加的效果损失了${damage}兵力(${e.Arms})`);
-                        });
-                        
-                    }
-                }, this, self, "debuff");
-                self.Manger.Record.pushRecord(e, "的受到策略攻击伤害效果已施加", 1);
+                const info = { type: 2, rate: value, ignoreEvasion: true, commandSnapshot: true, passiveReductionOnly: true };
+                const damage = clacInteDamage(self, e, info, this);
+                const tag = e.addHook('行动时', '策略攻击伤害', () => {
+                    if (e.Manger.Round !== 3) return;
+                    e.clearHook('行动时', tag);
+                    e.beHurtByNum(self, info, this, damage, realDamage => {
+                        self.Manger.Record.pushActionRecord(self, e, `的【${this.name}】使`, `损失了${realDamage}兵力(${e.Arms})`);
+                    });
+                }, this, self, 'debuff');
+                self.Manger.Record.pushActionRecord(self, e, `的【${this.name}】已对`, `施加第3回合策略攻击，预计伤害${damage}`, 1);
             });
         },
     },

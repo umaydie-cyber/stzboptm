@@ -446,6 +446,7 @@ export class BattleManger {
             this.SortSpdHeros.forEach((e) => {
                 if(e.Arms > 0 && this.Round > 0){
                     e.triggerContinuousDamage();
+                    if (e.Arms <= 0 || this.Over) return;
                     e.callHook("回合开始时");
                 }
             });
@@ -491,6 +492,8 @@ export class BattleManger {
                         e.triggerContinuousDamage(false, true);
                         if (e.Arms <= 0 || this.Over) return;
                         e.callHook("行动时");
+                        // 白衣渡江在目标行动时扣兵，阵亡的目标不能继续发动战法或普攻。
+                        if (e.Arms <= 0 || this.Over) return;
                         e.markActionControls();
                         // 判断混乱
                         if(e.isConfusion()){
