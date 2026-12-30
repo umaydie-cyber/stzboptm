@@ -10,6 +10,7 @@ try {
     const { __SKILLS__ } = await vite.ssrLoadModule('/src/battle/skills.js');
     const { skillForBattle } = await vite.ssrLoadModule('/src/battle/equippedSkillLevels.js');
     const { createHeroConfig } = await vite.ssrLoadModule('/src/heroPool.js');
+    const { treasureEvaluationVariants } = await vite.ssrLoadModule('/src/battle/treasures.js');
     const hero = regularHeroes.find(h => h.name === '法正');
     assert.deepEqual([hero.camp, hero.star, hero.cost, hero.army, hero.limit], [1, 5, 30, 3, 2]);
     assert.deepEqual(hero.attrs, { atk: 60, def: 85, int: 99, spd: 91, des: 4 });
@@ -134,6 +135,40 @@ try {
         assert.equal(guan.IN_READY_SKILL.find(Boolean).round, 1);
         assert.equal(rear.IN_READY_SKILL.find(Boolean).round, 1);
         assert.equal(battle.Record.Records.filter(r => r.msg?.includes('【难知如阴】判定')).length, 1);
+    }
+    // 第二次准备由掩日跳过一回合。法正只加发动率，不能再跳过张飞剩余的一回合。
+    const yanri = treasureEvaluationVariants().find(t => t.id === 'yanri' && t.wengu === 6);
+    assert.ok(yanri);
+    for (const [id, remaining] of [[1040, 1], [1039, 0]]) {
+        const { fa, rear, guan, act, battle, enemies } = setup(10, id);
+        guan.Arms = 0; // 让法正每次都选中大营
+        fa.Attrs.spd = 400;
+        rear.Treasure = yanri;
+        rear.SkillsOrder = [rear.Skill];
+        for (const enemy of enemies) enemy.beHurt = () => {};
+        let casts = 0;
+        rear.addHook('主动主战法发动后', '主战法计数', () => { casts++; }, main, fa);
+        const run = round => {
+            act(round);
+            rear.callActiveSkill();
+            return rear.IN_READY_SKILL.find(Boolean)?.round ?? 0;
+        };
+        assert.equal(run(1), remaining);
+        if (remaining) assert.equal(run(2), 0);
+        assert.equal(casts, 1);
+        const start = battle.Record.Records.length;
+        assert.equal(run(3), remaining);
+        assert.equal(casts, remaining ? 1 : 2);
+        const messages = battle.Record.Records.slice(start).map(r => r.msg ?? '');
+        const skill = rear.Skills[rear.Skill];
+        const rate = rear.getRealSkillRate(skill.rate) + rear.getTreasureMainRateBonus(skill) + 120;
+        assert.ok(messages.some(m => m.includes(`【${skill.name}】发动率为${rate}%`)));
+        assert.equal(messages.filter(m => m.includes('效果冲突') && m.includes('掩日·谋断') && m.includes('难知如阴')).length, 1);
+        assert.ok(!messages.some(m => m.includes('【难知如阴】判定')));
+        if (remaining) assert.equal(run(4), 0);
+        assert.equal(casts, 2);
+        assert.equal(run(5), remaining);
+        assert.equal(battle.Record.Records.filter(r => r.msg?.includes('【难知如阴】判定')).length, 2);
     }
     // 袁绍的递减与法正的加成共同参与判定。法正不能绕过犹豫。
     {

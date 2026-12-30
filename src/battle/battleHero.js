@@ -3175,17 +3175,22 @@ export class BattleHero {
                 round += this.READY_VAL[from.id].skip;
                 delete this.READY_VAL[from.id];
             }
+            let yanriSkip = false;
             if (this.Treasure?.id === 'yanri' && from.id === this.Skill && from.type === 2 && from.ready) {
                 this.Storage.yanriMainReadyCount = (this.Storage.yanriMainReadyCount || 0) + 1;
-                if (this.Storage.yanriMainReadyCount === 2) {
-                    round -= 1;
-                    this.Manger.Record.pushRecord(this, '的【掩日·谋断】第二次发动准备型主战法，跳过1个准备回合', 1);
-                }
+                yanriSkip = this.Storage.yanriMainReadyCount === 2;
             }
             const repeat = this.Storage.zhengshiRepeat || this.Storage.cijianRepeat || this.Storage.weiyuRepeat;
-            // 已经免准备的再次发动、胜兵求战或掩日不重复判定。正在准备的战法不会进入这里。
             const effect = this.getNanzhiRuyin(from);
-            if (effect && round > 0 && !repeat) {
+            // 谋断与难知如阴的跳过准备互斥，即使还剩准备回合。发动率加成已在发动前结算。
+            if (yanriSkip) {
+                round--;
+                this.Manger.Record.pushRecord(this, '的【掩日·谋断】第二次发动准备型主战法，跳过1个准备回合', 1);
+                if (effect && !repeat) {
+                    this.Manger.Record.pushRecord(this,
+                        `的【${from.name}】跳过准备效果冲突，已由【掩日·谋断】跳过1回合，法正【难知如阴】本次跳过准备无效，发动率加成仍生效`, 1);
+                }
+            } else if (effect && round > 0 && !repeat) {
                 const skip = getRandomBool(effect.skipRate);
                 if (skip) round--;
                 this.Manger.Record.pushRecord(this,
