@@ -63,7 +63,7 @@ if(mode==='book'){
     add('app','js',ui.js);add('style','css',ui.css)
     add('worker','js',(await bundle('src/browserFive/worker.js')).js)
     for(const key of Object.keys(inputs))add(key,'json',readFileSync('pages/data/'+key+'.json'))
-    const p={...graph,news:version===editions[0]?'修正曹操「魏武之世」与弓诸葛亮「明其虚实」的指挥降谋冲突。每名目标只受先施加的降谋影响，其他效果独立结算。':'上一兼容版本 · 普通模式精选库',assets}
+    const p={...graph,news:version===editions[0]?'新增五星群步妲己与指挥战法「青丘媚祸」。暴走从目标下次行动起持续一整回合，主动净化无法解除。叠加的降伤在下一次造成伤害时一次消耗。':'上一兼容版本 · 普通模式精选库',assets}
     checkPack(p)
     const data=encode(p),id=hash(data)
     put('releases/'+id+'.json',data)

@@ -483,6 +483,12 @@ const zhugeJin = {
     attrs_grow: { atk: 0.70, def: 0.84, int: 1.09, spd: 0.60, des: 0.65 }
 };
 
+const daJi = {
+    id: 1343, name: '妲己', female: true, camp: 5, star: 5, cost: 30, army: 2, limit: 2, skill: 1388,
+    attrs: { atk: 70, def: 76, int: 87, spd: 56, des: 15 },
+    attrs_grow: { atk: 1.41, def: 1.53, int: 1.76, spd: 0.75, des: 1.35 }
+};
+
 const fiveStarJiangQin = {
     id: 1342, name: '蒋钦', camp: 3, star: 5, cost: 30, army: 1, limit: 4, skill: 1387,
     attrs: { atk: 89, def: 82, int: 60, spd: 69, des: 9 },
@@ -558,6 +564,7 @@ const levelEightGuard = { landLevel: 8, heroLevel: 42, arms: 10000, attributeBon
 const levelSevenCityGuard = { city: true, landLevel: 7, heroLevel: 40, arms: 15000, attributeBonus: 0, skillLevel: 9 };
 
 export const __HEROS__ = [
+    daJi,
     fiveStarJiangQin,
     luKang,
     jiaXu,
@@ -2622,7 +2629,7 @@ export const regularHeroes = __HEROS__.filter(hero =>
 const portraitAliases = new Map(__HEROS__.filter(hero => hero.portraitId).map(hero => [hero.id, hero.portraitId]));
 
 export const getHeroPortraitId = id => portraitAliases.get(Number(id)) ?? id;
-const plainPortraitIds = new Set([jiaXu.id, luKang.id]);
+const plainPortraitIds = new Set([jiaXu.id, luKang.id, daJi.id]);
 const additionalPortraitIds = new Set([
     zhangJiArcher.id, huangZhong.id, hanLuBu.id, zhangNing.id, qiaoSisters.id, empressGuo.id, sunCe.id, weiGuanYu.id,
     1270, wuTuGu.id, ladyZhuRong.id, 1288, 1289, 1326, 1327, 1328, 1329, 1330, 1331, 1332, ganNing.id,

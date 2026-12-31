@@ -505,9 +505,9 @@ function intelligenceRecovery(self, base) {
 }
 
 // 倍率以百分数传给伤害和恢复公式，等级同时缩放基础值和成长。
-function liveIntelligenceRate(skill, self, base, growth) {
+function liveIntelligenceRate(skill, self, base, growth, round = keepTwoDecimal) {
     const scale = (1 + ((skill.battleLevel ?? 10) - 1) / 9) / 2;
-    return clacSkillAdditionRate(base * scale, growth * scale, self.Attrs.int, keepTwoDecimal);
+    return clacSkillAdditionRate(base * scale, growth * scale, self.Attrs.int, round);
 }
 
 function createSishuiSkill(id, awakened = false) {
@@ -597,6 +597,43 @@ function createFengyitingSkill(id, awakened = false) {
 }
 
 export const __SKILLS__ = [
+    {
+        id: 1388, name: '青丘媚祸', level: 'A', type: 1, target: 1, target_type: 'enemy',
+        limit: 4, rate: '--', study: false, armies: [2],
+        desc: '自身受到伤害后，有25.0%→50.0%几率（受谋略、士气影响）使距离4内的随机敌军单体在下次行动时陷入暴走，进行无差别攻击，持续1回合，并使其下一次攻击和策略攻击的伤害下降12.0%→24.0%（受谋略影响），降幅可叠加，下一次造成伤害时一次消耗全部层数。',
+        callskill(self) {
+            if (self.blocksCommandEffect(this)) return;
+            const { Record: record } = self.Manger;
+            record.pushRecord(self, `发动【${this.name}】`);
+            self.addHook('实际受伤后', this.name, loss => {
+                if (loss <= 0 || self.Arms <= 0) return;
+                // 谋略修正先四舍五入到整数，士气修正后再向下取整。
+                const base = liveIntelligenceRate(this, self, 50, 0.125, Math.round);
+                const chance = Math.min(100, self.getRealSkillRate(base));
+                const success = getRandomBool(chance);
+                record.pushRecord(self, `的【${this.name}】受伤判定（谋略修正后${base}%，士气修正后${chance}%）：${success ? '成功' : '未触发'}`, 1);
+                if (!success) return;
+                const enemies = self.getTarget(this.limit, Infinity).filter(hero => hero.BattleCamp !== self.BattleCamp);
+                const [target] = pickRandomTargets(enemies, this.target);
+                if (!target || target.blocksCommandEffect(this, self)) return;
+
+                // 已经生效的暴走不能续期，尚未生效的预备也只保留一份。降伤独立叠加。
+                const pending = target.getHookObj('行动前')[makeSkillTag(self, this, this.name)];
+                if (target.isRage() || pending) {
+                    target.recordEffectConflict('暴走', { skill: this, hero: self }, target.isRage() ? target.State.rage.from : pending);
+                } else {
+                    const tag = target.addHook('行动前', this.name, () => {
+                        target.clearHook('行动前', tag);
+                        const rage = target.applyControl('rage', 1, this, self);
+                        if (rage) record.pushRecord(target, `因【${this.name}】陷入暴走${rage.rounds}回合`, 1);
+                    }, this, self, 'debuff');
+                    record.pushActionRecord(self, target, `的【${this.name}】使`, '获得暴走预备，下次行动时生效', 1);
+                }
+                const reduction = liveIntelligenceRate(this, self, 24, 0.15, Math.round);
+                target.addNextDamageModifier(-reduction, this, self, true);
+            }, this, self);
+        }
+    },
     {
         id: 1387, name: '怒浪伐敌', level: 'A', type: 3, target: 1, target_type: 'enemy',
         limit: 0, rate: 40, study: false, armies: [1], causesAttackDamage: true,
@@ -8043,33 +8080,12 @@ export const __SKILLS__ = [
             const penalty = clacSkillAdditionRate(15 * scale, 0.25, self.Attrs.int);
             manager.Record.pushRecord(self, `发动【${this.name}】`);
 
-            const applyNextDamageModifier = (target, amount, stateNames) => {
-                if (!target || target.Arms <= 0 || target.blocksCommandEffect(this, self)) return;
-                const effects = stateNames.map(name => {
-                    const effect = target.addState(name, amount, 1, this, self, false, 2);
-                    return [name, effect];
-                });
-                if (!effects.some(([, effect]) => effect)) return;
-                const tag = target.addHook('造成伤害后', stateNames[0], (_attacker, _defender, info) => {
-                    if (info.passiveReductionOnly || ![1, 2, 3, 4].includes(info.type)) return;
-                    for (const [name, effect] of effects) {
-                        if (!effect || target.getState(name, this.type, true) !== effect) continue;
-                        if (info.attackGroup) {
-                            info.attackGroup.shiji ??= {};
-                            info.attackGroup.shiji[name] = effect;
-                        }
-                        target.delState(name, this, 1);
-                    }
-                    target.clearHook('造成伤害后', tag);
-                }, this, self, 'other', false);
-            };
-
             self.addHook('行动前', '始计施加增减伤', () => {
                 if (manager.Round > 4) return;
                 const camp = allies.find(ally => ally.Posname === '大营');
                 const strongestEnemy = enemies.reduce((best, enemy) => enemy.Arms > (best?.Arms ?? 0) ? enemy : best, null);
-                applyNextDamageModifier(camp, bonus, ['attackDamageAdd', 'inteDamageAdd']);
-                applyNextDamageModifier(strongestEnemy, penalty, ['attackDamageSub', 'inteDamageSub']);
+                camp?.addNextDamageModifier(bonus, this, self);
+                strongestEnemy?.addNextDamageModifier(-penalty, this, self);
             }, this, self, 'other', false);
             self.addHook('实际受伤后', '始计受伤洞察', (_damage, info) => {
                 if (manager.Round > 4 || self.Arms <= 0 || ![1, 2].includes(info?.type)) return;

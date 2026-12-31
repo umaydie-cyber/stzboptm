@@ -178,20 +178,18 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         if (damageInfo.passiveReductionOnly) {
             // 只锁定已经生效的指挥项，概率减伤预备还没有生效。
             const state = hero.getState(name, 1, true);
-            if (state && !state.from.hitReductionChance &&
+            if (state && !state.from.hitReductionChance && state.type !== 2 &&
                 !(state.from.damageBonusAgainstOtherCampsOnly && attacker.Camp === target.Camp)) {
                 special(state.from.name, sign * state.value, state.hero);
             }
             return;
         }
-        const consumed = hero === attacker && damageInfo.attackGroup?.shiji?.[name];
-        if (consumed) special('始计', sign * consumed.value, consumed.hero);
         const passive = damageInfo.commandSnapshot ? hero.getState(name, 4) : 0;
         value += sign * (hero.getDamageStateValue(name) - passive);
         for (const state of Object.values(hero.State?.[name] || {})) {
             if (!state || !Number.isFinite(state.value) || (damageInfo.commandSnapshot && state.from?.type === 4)) continue;
-            // 概率降伤由 beHurt 按本次攻击判定，不能再作为常驻减伤计入。
-            if (state.from?.hitReductionChance ||
+            // 概率和按次降伤由 beHurt 在命中时结算，不能再作为常驻减伤计入。
+            if (state.from?.hitReductionChance || state.type === 2 ||
                 (state.from?.damageBonusAgainstOtherCampsOnly && attacker.Camp === target.Camp)) {
                 value -= sign * state.value;
                 continue;

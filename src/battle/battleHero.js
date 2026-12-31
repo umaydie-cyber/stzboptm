@@ -24,6 +24,9 @@ const LOUYING_CHUANYING = { id: 'louying-chuanying', name: '镂影·穿影', typ
 const CONTROL_NAMES = { confusion: '混乱', rage: '暴走', attackLimit: '怯战', activeLimit: '犹豫' };
 const INSIGHT_CONTROL_STATES = ['confusion', 'activeLimit', 'attackLimit', 'rage', 'taunt'];
 const ACTIVE_CLEANSE_TYPES = [2, 3];
+const NEXT_DAMAGE_ADD = ['attackDamageAdd', 'inteDamageAdd'];
+const NEXT_DAMAGE_SUB = ['attackDamageSub', 'inteDamageSub'];
+const NEXT_DAMAGE_STATES = [...NEXT_DAMAGE_ADD, ...NEXT_DAMAGE_SUB];
 const controlSourceType = from => from?.skill?.type ?? from?.hero?.Skills?.[from.skill]?.type ??
     skillIndex?.[from?.skill]?.type;
 export function pickRandomTargets(candidates, count) {
@@ -1787,6 +1790,15 @@ export class BattleHero {
             passiveHitModifiers.push({ name: rattanAssault.skill.name, value: -rattanAssault.value, hero: rattanAssault.source });
         }
         const physicalDamage = damageInfo.type === 1 || damageInfo.type === 3;
+        // 始计和青丘媚祸在命中时取值。同段群攻共享首个有效目标的效果，途中新增的层数留给下一段。
+        const nextDamage = !passiveReductionOnly && [1, 2, 3, 4].includes(damageInfo.type) &&
+            (group?.spent ? group.spent.nextDamage : attacker.nextDamageStates());
+        if (nextDamage) {
+            const bonus = nextDamage[physicalDamage ? 'attackDamageAdd' : 'inteDamageAdd'];
+            const penalty = nextDamage[physicalDamage ? 'attackDamageSub' : 'inteDamageSub'];
+            if (bonus) passiveHitModifiers.push({ name: bonus.from.name, value: bonus.value, hero: bonus.hero });
+            if (penalty) passiveHitModifiers.push({ name: penalty.from.name, value: -penalty.value, hero: penalty.hero });
+        }
         // 概率降伤在命中时判定，同一段群攻共用结果，不提前写入持续伤害快照。
         const outgoing = attacker.State[physicalDamage ? 'attackDamageSub' : 'inteDamageSub'].command;
         if (!passiveReductionOnly && outgoing?.from?.hitReductionChance && [1, 2, 3, 4].includes(damageInfo.type)) {
@@ -1985,11 +1997,16 @@ export class BattleHero {
                 lingwukongxuanStacks, jingbianAttackBonus, quanjunAttackBonus } = attacker.Storage;
             group.spent = { lightCavalryHits, chengyingStrategyHits, wentaoUsedRound, shengbingStacks,
                 lingwukongxuanStacks, firstDamageBonus: !!firstDamageBonus, quanjunAttackBonus,
-                shanjiNextAttack: shanji,
+                shanjiNextAttack: shanji, nextDamage,
                 jiezhongBonus: attacker.Storage.jiezhongBonus,
                 jingbianAttackBonus: jingbianAttackBonus && { ...jingbianAttackBonus } };
         }
         if (consumeBonus && firstDamageBonus) firstDamageBonus.usedRound = this.Manger.Round;
+        if (consumeBonus && nextDamage) {
+            for (const [name, state] of Object.entries(nextDamage)) {
+                if (attacker.State[name].command === state) attacker.delState(name, state.from, 1);
+            }
+        }
         if (realDamage > 0 && jihuo && this.Storage.jihuoVulnerability === jihuo) delete this.Storage.jihuoVulnerability;
         if (realDamage > 0 && protection && --protection.remaining === 0) delete this.Storage.fuwangProtection;
         if (realDamage > 0 && wenfaSource) this.State.wenfaSource = null;
@@ -3131,11 +3148,28 @@ export class BattleHero {
         return true;
     }
 
+    // 攻击和策略分项判定冲突，共享一次消耗。type 2 表示次数，不随行动递减。
+    addNextDamageModifier(amount, skill, source, stack = false) {
+        if (this.Arms <= 0 || this.blocksCommandEffect(skill, source)) return;
+        for (const name of amount > 0 ? NEXT_DAMAGE_ADD : NEXT_DAMAGE_SUB) {
+            this.addState(name, Math.abs(amount), 1, skill, source, stack, 2);
+        }
+    }
+
+    nextDamageStates() {
+        let effects;
+        for (const name of NEXT_DAMAGE_STATES) {
+            const state = this.State[name].command;
+            if (state?.type === 2) (effects ??= {})[name] = state;
+        }
+        return effects;
+    }
+
     addState(name, value, round, from, hero, stack = false, type = 1) {
         if (this.blocksCommandEffect(from, hero)) return;
         const typename = this.getSkillTypeName(from.type);
         let state = this.State[name][typename];
-        const canStack = stack && state?.type === 1 && state.from === from && state.hero === hero;
+        const canStack = stack && state?.type === type && state.from === from && state.hero === hero;
         if (!canStack && this.hasDamageConflict(name, from, hero)) return;
         if (['attackDamageSub', 'inteDamageSub', 'activeDamageSub', 'pursuitDamageSub', 'allDamageSub', 'beAttackDamageAdd', 'beInteDamageAdd', 'beActiveDamageAdd'].includes(name))
             this.tryChengyuDebuff('special', hero);
@@ -3148,7 +3182,8 @@ export class BattleHero {
             state = { type, value, rounds, from, hero };
             this.State[name][typename] = state;
         }
-        const prefix = from.hitReductionChance ? `【${from.name}】有${from.hitReductionChance}%基础几率使本次` : '';
+        const prefix = from.hitReductionChance ? `【${from.name}】有${from.hitReductionChance}%基础几率使本次`
+            : type === 2 ? '下一次' : '';
         const msg = `${prefix}${from.damageBonusAgainstOtherCampsOnly ? '对异阵营目标' : ''}${this.getStateName(name)}${state.value}%`;
         if (this.Manger.Round < 1) this.Manger.Record.pushRecord(this, msg, 1);
         else this.Manger.Record.pushActionRecord(hero, this, `【${from.name}】使`, msg);
