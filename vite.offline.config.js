@@ -4,7 +4,6 @@ import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 
 const offlineWorker = fileURLToPath(new URL('./src/battle/evaluationWorker.offline.js', import.meta.url));
-const remoteArmyIcon = /https:\/\/cbg-stzb\.res\.netease\.com\/mvvm\/[^/]+\/images\/bz\/\$\{([^}]+)\}\.png/g;
 
 export default defineConfig({
     base: './',
@@ -24,9 +23,7 @@ export default defineConfig({
             enforce: 'pre',
             transform(code, id) {
                 if (!/\/src\/.*\.(js|vue)$/.test(id)) return;
-                return code.replaceAll('/stzboptm/assets/', './assets/')
-                    .replace(remoteArmyIcon,
-                        (_, army) => "./assets/${[null, 'bow', 'infantry', 'cavalry'][" + army + ']}/basic.png');
+                return code.replaceAll('/stzboptm/assets/', './assets/');
             },
             transformIndexHtml: {
                 order: 'post',

@@ -971,7 +971,7 @@ const resetHeroPoints = () => {
                     <div class="star up" v-for="s in hero.star"></div>
                 </div>
                 <div class="range">
-                    <div class="army"><img :src="`https://cbg-stzb.res.netease.com/mvvm/rc6f73b651ed47551555446b20/images/bz/${hero.army}.png`"></div>
+                    <div class="army"><img :src="ARMY_OPTIONS[hero.army]?.types[0].image"></div>
                     <span class="icon-text">{{ hero.limit }}</span>
                 </div>
                 <div class="cost">
@@ -1004,7 +1004,7 @@ const resetHeroPoints = () => {
                     <div class="star" :class="{'up': HeroConfig.up >= (i+1)}" v-for="(s,i) in hero.star"></div>
                 </div>
                 <div class="range">
-                    <div class="army"><img :src="`https://cbg-stzb.res.netease.com/mvvm/rc6f73b651ed47551555446b20/images/bz/${heroArmy}.png`"></div>
+                    <div class="army"><img :src="ARMY_OPTIONS[heroArmy]?.types[0].image"></div>
                     <span class="icon-text">{{ hero.limit + (HeroConfig.bowType === 'longbow' ? 1 : HeroConfig.bowType === 'deadly' ? -1 : 0) }}</span>
                 </div>
                 <div class="cost">
@@ -1047,7 +1047,7 @@ const resetHeroPoints = () => {
                         <small>{{ selectedArmyType?.desc }}</small>
                     </div>
                     <div class="right" v-else>
-                        <img :src="`https://cbg-stzb.res.netease.com/mvvm/rc6f73b651ed47551555446b20/images/bz/${HEROS[HeroConfig.id].army}.png`" alt="">
+                        <img :src="ARMY_OPTIONS[HEROS[HeroConfig.id].army]?.types[0].image" alt="">
                         <span>{{ { 1: '弓兵', 2: '步兵', 3: '骑兵' }[HEROS[HeroConfig.id].army] }}</span>
                     </div>
                 </div>
