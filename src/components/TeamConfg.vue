@@ -831,7 +831,7 @@ const resetHeroPoints = () => {
                         <img :src="heroCardImage(hero.id)"
                             :class="{ 'centered-art': hero.id === 1021 || isPlainPortrait(hero.id) }"
                             @error="$event.target.src = '/stzboptm/assets/card/02.jpg'">
-                        <TroopBadge class="card-troop" :hero="HEROS[hero.id]" :config="hero" />
+                        <TroopBadge :hero="HEROS[hero.id]" :config="hero" />
                         <button class="replace-hero" type="button" :aria-label="`更换${HEROS[hero.id].name}`"
                             title="更换武将" @click.stop="selectHero(camp, index)">换将</button>
                     </div>
@@ -970,10 +970,7 @@ const resetHeroPoints = () => {
                 <div class="stars">
                     <div class="star up" v-for="s in hero.star"></div>
                 </div>
-                <div class="range">
-                    <div class="army"><img :src="ARMY_OPTIONS[hero.army]?.types[0].image"></div>
-                    <span class="icon-text">{{ hero.limit }}</span>
-                </div>
+                <TroopBadge :hero="hero" :config="editingHeroPool ? heroPool[hero.id]?.config : undefined" />
                 <div class="cost">
                     <div class="cost-icon"></div>
                     <div>{{ hero.cost / 10 }}</div>
@@ -1003,10 +1000,7 @@ const resetHeroPoints = () => {
                 <div class="stars">
                     <div class="star" :class="{'up': HeroConfig.up >= (i+1)}" v-for="(s,i) in hero.star"></div>
                 </div>
-                <div class="range">
-                    <div class="army"><img :src="ARMY_OPTIONS[heroArmy]?.types[0].image"></div>
-                    <span class="icon-text">{{ hero.limit + (HeroConfig.bowType === 'longbow' ? 1 : HeroConfig.bowType === 'deadly' ? -1 : 0) }}</span>
-                </div>
+                <TroopBadge :hero="hero" :config="HeroConfig" />
                 <div class="cost">
                     <div class="cost-icon"></div>
                     <div>{{ hero.cost / 10 }}</div>
@@ -1430,14 +1424,6 @@ const resetHeroPoints = () => {
                     touch-action: none;
                     user-select: none;
 
-                    &>.card-troop {
-                        position: absolute;
-                        z-index: 1;
-                        left: 50%;
-                        bottom: 5%;
-                        transform: translateX(-50%);
-                    }
-
                     &>img {
                         position: absolute;
                         width: 100%;
@@ -1807,38 +1793,6 @@ const resetHeroPoints = () => {
                 }
             }
 
-            .range{
-                display: flex;
-                position: absolute;
-                bottom: 1.3%;
-                right: 2%;
-                color: #fff;
-                text-shadow: 0 .2vw .2vw #000;
-                white-space: nowrap;
-
-                &>span{
-                    display: block;
-                    position: absolute;
-                    right: 10%;
-                    bottom: 1%;
-                    font-size: 1vw;
-                }
-
-                &>.army{
-                    position: relative;
-                    background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAApVBMVEUAAAAREREICAgVFRUTExMREREZGRkXFxcNDQ0SEhIQEBAUFBQgICAeHh4QEBAVFRUWFhYfHx8VFRUcHBwLCwsWFhYWFhYKCgoODg4UFBQdHR0RERENDQ0MDAwICAgHBwciIiIgICAfHx8eHh4hISEMDAwSEhIeHh4hISEiIiIUFBQPDw8XFxcbGxsfHx8JCQkwMDAlJSU0NDQrKys3NzcoKCg6OjoMbVbWAAAAKnRSTlMAFuaKIhzj2dAoCgb28MWqnnEt692YkmUPtoSAd29cVEpDPDX52Lx6Z2EQI/wwAAABrElEQVRYw93N6VLCMBSG4aCggiiIggsuuGu2Nl24/0vzNJPMmdKmhtM/jt9h+AHzvGF/fpOefnHw1NMnSZ/CGDwWaF7rJHns440hF4bWC4EFkk8SW7je3185TyyM0FMK1psSvC8YKNA9FEqTiId4/+69sLdvYeA9OFxpRGRhcCIEeLd64T7W57wZ4DkWCB4LNI+Fdae/QR8ukD13hcOwPxeirDxvO5uQeYmFkA/N/iPTYGHS+b7l8O0KIZ9KERxgO1tYhT3vOMGryTTnfLXrPzhvvs8bw8Ky4fNUBsDvhdNb9PGFOdVjgeixsHaBGTFwPGAxBdk2laay8liQ8Evs0ONmEgqK7LEQ70dsZ/Pogsq8bxYyFeePwEcW1O5ZP2StW9pCDdUbMPRdBUTO2bn3FfjgVkqlmVbBaecJBfRj1rlDWwj7S/ThQlboVl9k1hMK6BcsYneuUH3w0EcXwNffP0MfXfBn/SuL3qcvKG1nikyjjyponRUGKM3DLnzB+xfGqAWzzfQUPKWwNehJhWJrzLbQ02fGyAX0hH1BAT2xoN82rMe+DXpiYcP+/X4AX3AhFMcnM/MAAAAASUVORK5CYII=) no-repeat;
-                    background-size: 100% 100%;
-                    height: 2.8vw;
-                    width: 2.8vw;
-
-                    img{
-                        width: 100%;
-                        height: 100%;
-                        transform: scale(.85);
-                    }
-                }
-            }
-
             .cost{
                 display: flex;
                 position: absolute;
@@ -2021,38 +1975,6 @@ const resetHeroPoints = () => {
 
                     &.up{
                         background-image: url(data:image/png;base64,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);
-                    }
-                }
-            }
-
-            .range{
-                display: flex;
-                position: absolute;
-                bottom: 1.3%;
-                right: 2%;
-                color: #fff;
-                text-shadow: 0 .2vw .2vw #000;
-                white-space: nowrap;
-
-                &>span{
-                    display: block;
-                    position: absolute;
-                    right: 10%;
-                    bottom: 1%;
-                    font-size: 1.5vw;
-                }
-
-                &>.army{
-                    position: relative;
-                    background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAApVBMVEUAAAAREREICAgVFRUTExMREREZGRkXFxcNDQ0SEhIQEBAUFBQgICAeHh4QEBAVFRUWFhYfHx8VFRUcHBwLCwsWFhYWFhYKCgoODg4UFBQdHR0RERENDQ0MDAwICAgHBwciIiIgICAfHx8eHh4hISEMDAwSEhIeHh4hISEiIiIUFBQPDw8XFxcbGxsfHx8JCQkwMDAlJSU0NDQrKys3NzcoKCg6OjoMbVbWAAAAKnRSTlMAFuaKIhzj2dAoCgb28MWqnnEt692YkmUPtoSAd29cVEpDPDX52Lx6Z2EQI/wwAAABrElEQVRYw93N6VLCMBSG4aCggiiIggsuuGu2Nl24/0vzNJPMmdKmhtM/jt9h+AHzvGF/fpOefnHw1NMnSZ/CGDwWaF7rJHns440hF4bWC4EFkk8SW7je3185TyyM0FMK1psSvC8YKNA9FEqTiId4/+69sLdvYeA9OFxpRGRhcCIEeLd64T7W57wZ4DkWCB4LNI+Fdae/QR8ukD13hcOwPxeirDxvO5uQeYmFkA/N/iPTYGHS+b7l8O0KIZ9KERxgO1tYhT3vOMGryTTnfLXrPzhvvs8bw8Ky4fNUBsDvhdNb9PGFOdVjgeixsHaBGTFwPGAxBdk2laay8liQ8Evs0ONmEgqK7LEQ70dsZ/Pogsq8bxYyFeePwEcW1O5ZP2StW9pCDdUbMPRdBUTO2bn3FfjgVkqlmVbBaecJBfRj1rlDWwj7S/ThQlboVl9k1hMK6BcsYneuUH3w0EcXwNffP0MfXfBn/SuL3qcvKG1nikyjjyponRUGKM3DLnzB+xfGqAWzzfQUPKWwNehJhWJrzLbQ02fGyAX0hH1BAT2xoN82rMe+DXpiYcP+/X4AX3AhFMcnM/MAAAAASUVORK5CYII=) no-repeat;
-                    background-size: 100% 100%;
-                    height: 4.2vw;
-                    width: 4.2vw;
-
-                    img{
-                        width: 100%;
-                        height: 100%;
-                        transform: scale(.85);
                     }
                 }
             }
@@ -2709,7 +2631,7 @@ const resetHeroPoints = () => {
     .herolist-warp > .herolist-box .card { width: calc((100vw - 40px) / 3); height: auto; aspect-ratio: 12 / 17; margin: 5px; }
     .herolist-warp > .herolist-box .card .hero-name, .herolist-warp > .herolist-box .card > .level { font-size: 11px; }
     .herolist-warp > .herolist-box .card .stars > .star { width: 9px; height: 9px; }
-    .herolist-warp > .herolist-box .card .range > span, .herolist-warp > .herolist-box .card .cost { font-size: 10px; }
+    .herolist-warp > .herolist-box .card .cost { font-size: 10px; }
     .heroinfo-warp > .heroinfo-box { width: 100%; height: auto; overflow-y: auto; padding: 12px; box-sizing: border-box; justify-content: center; }
     .heroinfo-warp > .heroinfo-box .card { width: 120px; height: 170px; margin: 0 auto 12px; }
     .heroinfo-warp > .heroinfo-box .card .hero-name, .heroinfo-warp > .heroinfo-box .card > .level { font-size: 12px; }

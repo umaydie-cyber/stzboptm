@@ -55,12 +55,12 @@ const number = value => Number(value).toLocaleString('zh-CN');
                     <img :src="image" alt="" @error.once="$event.target.src = '/stzboptm/assets/card/02.jpg'">
                     <span class="position">{{ positions[index] }}</span>
                     <span class="unit-level">Lv.{{ config.level }}</span>
-                    <div class="caption">
-                        <strong><img :src="`/stzboptm/assets/ui/camp${hero.camp}.png`" alt="">{{ hero.name }}</strong>
-                        <small>兵力 {{ number(remaining) }} <span v-if="live">伤 {{ number(live.HurtArms) }}</span></small>
-                    </div>
+                    <strong class="caption" :class="{ long: hero.name.length > 4 }">
+                        <img :src="`/stzboptm/assets/ui/camp${hero.camp}.png`" alt="">{{ hero.name }}
+                    </strong>
+                    <TroopBadge :hero="hero" :config="config" />
                 </div>
-                <TroopBadge :hero="hero" :config="config" />
+                <div class="unit-arms">兵力 {{ number(remaining) }} <span v-if="live">伤 {{ number(live.HurtArms) }}</span></div>
                 <div class="skill-row" v-for="(skill, i) in abilities" :key="i"
                     :title="!hero.landGuard ? skill?.desc : undefined">
                     <span class="grade" :class="skill?.level">{{ skill?.level || '·' }}</span>
@@ -69,7 +69,7 @@ const number = value => Number(value).toLocaleString('zh-CN');
                 </div>
                 <div class="unit-foot">
                     <span>进阶 +{{ config.up }}</span>
-                    <span>统率 {{ hero.cost / 10 }} · 距 {{ hero.limit }}</span>
+                    <span>统率 {{ hero.cost / 10 }}</span>
                 </div>
                 <span v-if="config.treasure" class="sr-only">{{ treasureSpecs[config.treasure.id]?.name }}</span>
             </button>
@@ -99,20 +99,21 @@ header button .icon:last-child { width: 16px; opacity: .75; }
     align-items: stretch; box-shadow: 0 8px 18px #080e1766; transition: transform .18s, border-color .18s;
 }
 .unit:enabled:hover { transform: translateY(-3px); border-color: var(--gold); filter: brightness(1.07); }
-.art { position: relative; overflow: hidden; aspect-ratio: .85; width: 100%; background: #101720; }
+.art { position: relative; overflow: hidden; aspect-ratio: .85; width: 100%; background: #101720; container-type: inline-size; }
 .art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
 .art.portrait > img { top: -6%; left: -25%; width: 129%; height: auto; }
 .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#060c1660, transparent 22%, transparent 50%, #0e1622e8 90%, #131e2b); }
 .position, .unit-level, .caption { position: absolute; z-index: 1; text-shadow: 0 1px 3px #000; }
 .position { left: 6%; top: 0; padding: 7px 5px 14px; width: 1.2em; background: var(--flag); clip-path: polygon(0 0,100% 0,100% 100%,50% 86%,0 100%); font: 14px/1.2 var(--serif); }
 .unit-level { right: 7%; top: 4%; font: 14px Georgia, serif; }
-.caption { inset: auto 0 5%; }
-.caption strong { display: flex; align-items: center; justify-content: center; letter-spacing: .06em; color: #fff3d8; font: clamp(18px,1.55vw,26px) var(--serif); }
-.caption strong img { width: 1.18em; height: 1.18em; object-fit: contain; margin-right: .2em; }
-.caption small { display: block; font-size: clamp(11px,.95vw,15px); margin-top: 4px; }
-.caption small span { color: #ffb79f; }
-.unit .troop-badge { display: flex; justify-content: center; gap: 6px; align-items: center; width: 100%; padding: 7px 0; border: 0; border-radius: 0; margin: 0 0 8px; background: #0b121c; }
-.unit .troop-badge :deep(.troop-traits) { font-size: clamp(10px,.84vw,13px); }
+.caption {
+    inset: auto 25% 5% 5%; display: flex; align-items: center; color: #fff3d8;
+    font: 20px var(--serif); font-size: clamp(12px, 12.5cqw, 24px); letter-spacing: .03em;
+}
+.caption.long { font-size: min(10.5cqw, 22px); }
+.caption img { width: 1.18em; height: 1.18em; object-fit: contain; margin-right: .2em; }
+.unit-arms { background: #0b121c; padding: 6px 0; margin-bottom: 8px; font-size: clamp(11px,.95vw,15px); }
+.unit-arms span { color: #ffb79f; }
 .skill-row { display: flex; align-items: center; gap: 9px; line-height: 1.25; margin: 4px 0; font-size: clamp(12px,1vw,16px); padding: 0 8%; text-align: left; }
 .grade { text-align: center; flex: none; width: 1.25em; line-height: 1.25; color: #8faccd; border: 1px solid currentColor; border-radius: 3px; font: italic bold .91em Georgia, serif; }
 .grade.S { color: #eac184; }
@@ -122,7 +123,6 @@ header button .icon:last-child { width: 16px; opacity: .75; }
 .skill-row small:empty { display: none; }
 .unit-foot { display: flex; justify-content: space-between; gap: 3px; flex-wrap: wrap; border-top: 1px solid var(--rule); margin: 8px 7% 0; padding: 9px 0; font-size: clamp(10px,.8vw,13px); color: #a7b2be; }
 @media (max-width: 1100px) {
-    .unit .troop-badge { flex-direction: column; gap: 0; }
     .unit-foot { justify-content: center; }
 }
 @media (max-width: 900px) {
@@ -133,8 +133,7 @@ header button .icon:last-child { width: 16px; opacity: .75; }
     .unit-foot { display: none; }
     .unit { padding-bottom: 6px; }
     .skill-row { margin: 2px 0; gap: 5px; padding: 0 5%; font-size: clamp(11px, 2.7vw, 14px); }
-    .unit .troop-badge { flex-direction: row; flex-wrap: wrap; padding: 4px 0; margin-bottom: 4px; gap: 2px; }
-    .unit .troop-badge :deep(.troop-icon img) { height: 14px; }
+    .unit-arms { padding: 4px 0; margin-bottom: 4px; }
     header button { font-size: 18px; }
     .strength b { font-size: 15px; }
     .health { margin: 6px 0 10px; height: 4px; }
@@ -142,8 +141,6 @@ header button .icon:last-child { width: 16px; opacity: .75; }
 @media (max-width: 550px) {
     .art { aspect-ratio: .81; }
     .art.portrait > img { top: -6%; }
-    .caption strong { font-size: 15px; letter-spacing: 0; }
-    .caption small { margin-top: 1px; }
-    .unit .troop-badge { flex-direction: column; gap: 0; }
+    .caption { letter-spacing: 0; }
 }
 </style>

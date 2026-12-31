@@ -44,6 +44,14 @@ export function effectiveArmy(hero, config) {
     return hero?.army;
 }
 
+// 出战前的普通攻击距离。按基础距离判断的战法不计入宝物加成。
+export function attackRange(hero, config = {}) {
+    const army = effectiveArmy(hero, config);
+    const bow = army === 1 ? config.bowType : null;
+    const basic = hero.limit + (bow === 'longbow' ? 1 : bow === 'deadly' ? -1 : 0);
+    return { army, basic, total: basic + (config.treasure?.id === 'jushu' ? 1 : 0) };
+}
+
 export function armyTypesForHero(hero, level = hero?.level) {
     const options = ARMY_OPTIONS[hero?.army];
     if (!options) return [];

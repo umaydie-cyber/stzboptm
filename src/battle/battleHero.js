@@ -7,7 +7,7 @@ import { appendCommandReductions, availableReduction, damageReductionSource, red
 import { __HEROS__ } from "./heros";
 import { peachGardenTitle } from './teamTitles';
 import { treasureSpecs, hasTreasureForge } from './treasures';
-import { effectiveArmy } from './armys';
+import { attackRange } from './armys';
 import { __SKILLS__ } from "./skills"
 import { infantryTypesForHero, RATTAN_INFANTRY, WHITE_CLOAK_INFANTRY, ZHONGYUAN_INFANTRY } from './infantryTypes';
 import { cavalryTypesForHero, ELEPHANT_CAVALRY, FULONG_CAVALRY } from './cavalryTypes';
@@ -432,11 +432,11 @@ export class BattleHero {
         this.Animation = config?.animation == true;
         // this.Camp = ['蜀', '魏', '吴', '汉', '群','晋'][hero.camp-1]
         this.Camp = hero.camp;
-        this.BisicArm = effectiveArmy(hero, config);
+        const range = attackRange(hero, config);
+        this.BisicArm = range.army;
         this.BowType = this.BisicArm === 1 ? (config.bowType || 'basic') : 'basic';
         this.BowTraits = this.BisicArm === 1 && this.BowType !== 'basic' ? (config.bowTraits || []).slice(0, 2) : [];
-        const bowRange = this.BowType === 'longbow' ? 1 : this.BowType === 'deadly' ? -1 : 0;
-        this.BasicLimit = hero.limit + bowRange;
+        this.BasicLimit = range.basic;
         const infantryType = config.infantryType || 'basic';
         const canUseInfantryType = infantryTypesForHero(hero.id).some(type => type.id === infantryType);
         this.InfantryType = this.BisicArm === 2 && canUseInfantryType ? infantryType : 'basic';
@@ -450,7 +450,7 @@ export class BattleHero {
         this.Level = level;
         this.Arms = Math.max(1, Math.floor(Number(config.arms) || 10000));
         this.HurtArms = 0;
-        this.Limit = this.BasicLimit + (this.Treasure?.id === 'jushu' ? 1 : 0);
+        this.Limit = range.total;
 
         if (this.Treasure?.forge === 'xiaorui') {
             this.Attrs.atk = keepTwoDecimal(this.Attrs.atk * (1 + this.Treasure.forgeValue / 100));
