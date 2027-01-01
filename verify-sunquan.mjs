@@ -92,18 +92,20 @@ try {
         lu.callCommandSkill();
         yue.callCommandSkill();
         const baiyi = lu.Skills[lu.Skill];
-        const disarmed = team.filter(ally => ally.State.attackLimit.from.skill === baiyi);
-        assert.ok(disarmed.length > 0);
+        assert.ok(team.every(ally => !ally.isAttackLimit()), '预备期间不立即怯战');
         const named = name => __SKILLS__.find(s => s.name === name);
         manager.Round = 1;
         for (const ally of team) {
             ally.triggerContinuousDamage();
+            ally.callHook('行动时');
             ally.addState('beInteDamageAdd', 30, 3, named('神兵天降'), lu);
             if (ally !== team[2]) ally.applyControl('activeLimit', 1, named('反计之策').id, lu);
             ally.applyControl('rage', 1, named('妖术'), lu);
             ally.applyNoRecoverUntil(3, lu, named('合纵连横'));
             ally.applyNoRecoverUntil(5, lu, named('驱虎吞狼'));
         }
+        const disarmed = team.filter(ally => ally.State.attackLimit.from.skill === baiyi);
+        assert.equal(disarmed.length, 2);
         assert.ok(skill.callskill(team[2], 100));
         for (const ally of team) {
             assert.equal(ally.State.rage.rounds, 0);

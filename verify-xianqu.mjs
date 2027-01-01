@@ -6,11 +6,9 @@ try {
   const { __SKILLS__ } = await vite.ssrLoadModule('/src/battle/skills.js');
   const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
   const skill = __SKILLS__.find(item => item.name === '先驱突击');
-  const hero = Object.create(BattleHero.prototype);
-  hero.Name = '测试武将';
-  hero.Attrs = { atk: 100 };
-  hero.State = {};
-  hero.Manger = { Round: 0, Record: { pushRecord() {} } };
+  const hero = new BattleHero({ id: 1001, level: 40, extraAttrsAlloc: {}, equipskill: [] },
+    'blue', { Round: 0, Record: { pushRecord() {} } }, 100);
+  hero.Attrs.atk = 100;
 
   skill.callskill(hero);
   assert.equal(hero.State.firstAction.rounds, 3);

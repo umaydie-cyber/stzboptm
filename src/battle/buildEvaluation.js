@@ -13,8 +13,9 @@ import { keepEquippedSkillLevels } from './equippedSkillLevels';
 
 function replaceHero(current, { skill, config, extraAttrsAlloc }) {
     const equipskill = current.equipskill.map(id => Number(id) === skill ? 0 : id);
+    const { heroTrait, ...slot } = current;
     return {
-        ...current,
+        ...slot,
         ...config,
         extraAttrsAlloc,
         equipskill,

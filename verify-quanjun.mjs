@@ -91,6 +91,9 @@ try {
         const [caster, infantry, archer] = manager.BlueTeam.hero = [1030, 1022, 1026].map(id => hero(id, 'blue'));
         const [lvMeng, xunYu] = manager.RedTeam.hero = [1009, 1016].map(id => hero(id, 'red'));
         baiyi.callskill(lvMeng);
+        for (const ally of manager.BlueTeam.hero) ally.callHook('行动时');
+        const disarmed = manager.BlueTeam.hero.filter(ally => ally.State.attackLimit.from.skill === baiyi);
+        assert.equal(disarmed.length, 2);
         quhu.callskill(xunYu, 30);
         wenfa.callskill(xunYu, caster);
         caster.addState('attackDamageSub', 15, 2, { id: 9001, name: '被动减伤', type: 4 }, lvMeng);
@@ -103,10 +106,9 @@ try {
         assert.equal(caster.State.noRecoverUntil, 0);
         assert.equal(infantry.State.noRecoverUntil, 2);
         assert.equal(caster.State.wenfaSource, null);
-        assert.equal(caster.State.attackLimit.rounds, 2);
+        assert.ok(disarmed.every(ally => ally.State.attackLimit.rounds === 2), '主动净化保留两名目标的白衣怯战');
         assert.equal(caster.State.attackDamageSub.passive.value, 15);
         assert.equal(archer.State.noRecoverUntil, 0);
-        assert.equal(archer.State.attackLimit.rounds, 2);
         manager.Round = 3;
         const before = caster.Arms;
         caster.callHook('行动时');

@@ -2,6 +2,13 @@ import { keepTwoDecimal } from './uilts.js';
 
 export const HERO_POOL_STORAGE_KEY = 'stzboptm.heroPool.v1';
 export const HERO_ATTRIBUTES = { atk: '攻击', def: '防御', int: '谋略', spd: '速度' };
+// 普通武将特性独立于兵种特性。旧构筑不指定时不加成。
+export const HERO_TRAITS = {
+    jingjinInt: { name: '精进·谋', attr: 'int', percent: 5 },
+    jingjinSpd: { name: '精进·速', attr: 'spd', percent: 5 },
+    angyangAtk: { name: '昂扬·攻', attackDamage: 5 }
+};
+export const isHeroTrait = id => typeof id === 'string' && Object.hasOwn(HERO_TRAITS, id);
 export const DEFAULT_HERO_ARMS = 10000;
 export const DEFAULT_HERO_LEVEL = 40;
 export const EARLY_GAME_HERO_LEVEL = 10;

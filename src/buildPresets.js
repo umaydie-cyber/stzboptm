@@ -8,7 +8,7 @@ import { cavalryTypesForHero } from './battle/cavalryTypes';
 import { CAVALRY_TRAIT_IDS } from './battle/cavalryTraits';
 import { BOW_TYPE_IDS } from './battle/bowTypes';
 import { BOW_TRAIT_IDS } from './battle/bowTraits';
-import { createHeroConfig, HERO_ATTRIBUTES, resolveLandGuardSkills } from './heroPool';
+import { createHeroConfig, HERO_ATTRIBUTES, isHeroTrait, resolveLandGuardSkills } from './heroPool';
 import { isEquippedSkillLevel, keepEquippedSkillLevels } from './battle/equippedSkillLevels';
 
 export const PRESET_STORAGE_KEY = 'stzboptm.myBuilds.v1';
@@ -31,6 +31,7 @@ const attributes = Object.keys(HERO_ATTRIBUTES);
 
 function validHeroStats(hero) {
     return plain(hero) && heroIds.has(Number(hero.id)) &&
+        (hero.heroTrait === undefined || isHeroTrait(hero.heroTrait)) &&
         Number.isInteger(Number(hero.level)) && Number(hero.level) >= 1 && Number(hero.level) <= 50 &&
         Number.isInteger(Number(hero.up)) && Number(hero.up) >= 0 && Number(hero.up) <= 5 &&
         Number.isInteger(Number(hero.arms)) && Number(hero.arms) >= 1 && plain(hero.extraAttrsAlloc) &&
@@ -200,6 +201,7 @@ export function parseHeroPool(text, { allowLegacy = false } = {}) {
         validateHeroTroops(config);
         const defaults = createHeroConfig(Number(id));
         const normalized = Object.fromEntries(Object.keys(defaults).map(key => [key, config[key] ?? defaults[key]]));
+        if (config.heroTrait) normalized.heroTrait = config.heroTrait;
         for (const key of ['id', 'level', 'up', 'arms']) normalized[key] = Number(normalized[key]);
         normalized.extraAttrsAlloc = Object.fromEntries(attributes.map(key => [key, Number(config.extraAttrsAlloc[key])]));
         return [[id, { enabled: entry.enabled, config: normalized }]];

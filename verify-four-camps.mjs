@@ -30,7 +30,8 @@ try {
     } finally {
         Math.random = originalRandom;
     }
-    assert.deepEqual(maxTeam.hero[0].Attrs, { atk: 120, def: 220, int: 320, spd: 420 });
+    assert.deepEqual(maxTeam.hero[0].Attrs, { atk: 120, def: 220, int: 320, spd: 430 });
+    assert.ok(maxTeam.hero.every(unit => unit.OriginAttrs.spd === 420 && unit.BaseAttrs.spd === 400));
     assert.equal(maxTeam.hero[0].Storage.ironCampFirstDamageImmunity, true);
     assert.equal(maxTeam.hero[0].Storage.martialCampIgnoreFirstCounter, true);
     assert.equal(maxTeam.hero[0].Storage.strategyCampInsight, true);

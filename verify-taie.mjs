@@ -12,7 +12,7 @@ try {
     addStat() {}, BlueTeam: { hero: [] }, RedTeam: { hero: [] } };
   const config = (id, treasure) => ({ id, level: 40, up: 5, arms: 10000,
     extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 }, equipskill: [], treasure });
-  const treasure = { id: 'taie', xiaorui: 5, mingjing: 5, forge: 'qiangren', forgeValue: 15 };
+  const treasure = { id: 'taie', xiaorui: 6, mingjing: 6, forge: 'qiangren', forgeValue: 15 };
   const low = new BattleHero(config(1001, treasure), 'blue', manager, 100);
   const lowPlain = new BattleHero(config(1001), 'blue', manager, 100);
   const high = new BattleHero(config(1002, treasure), 'blue', manager, 100);
@@ -22,9 +22,9 @@ try {
   low.Index = 1; high.Index = 2; enemy.Index = 3;
   assert.equal(low.Cost, 25);
   assert.equal(high.Cost, 30);
-  assert.equal(low.Attrs.atk, lowPlain.Attrs.atk + 10);
-  assert.equal(low.Attrs.int, lowPlain.Attrs.int + 10);
-  assert.equal(low.Attrs.def, lowPlain.Attrs.def + 7.5);
+  assert.equal(low.Attrs.atk, lowPlain.Attrs.atk + 12);
+  assert.equal(low.Attrs.int, lowPlain.Attrs.int + 12);
+  assert.equal(low.Attrs.def, lowPlain.Attrs.def + 9);
   assert.equal(high.Attrs.def, highPlain.Attrs.def, '初始统率 3 不获得明镜防御');
   const mods = (owner, info, skill) => { getDamageAddition(enemy, owner, info, skill); return info.damageModifiers.entries; };
   assert.equal(mods(low, { type: 1, rate: 100, isBasicAttack: true }).find(x => x.name === '泰阿·强韧')?.value, -15);
@@ -57,6 +57,6 @@ try {
     assert.equal(low.Storage.taieFirstDamageRound, 2);
   } finally { console.log = originalLog; }
   const fortified = new BattleHero(config(1001, { ...treasure, forge: 'wengu', forgeValue: 20 }), 'blue', manager, 100);
-  assert.equal(fortified.Attrs.def, Math.round((lowPlain.Attrs.def + 7.5) * 1.2 * 100) / 100);
+  assert.equal(fortified.Attrs.def, Math.round((lowPlain.Attrs.def * 1.2 + 9) * 100) / 100);
   console.log('泰阿战斗规则验证通过');
 } finally { await vite.close(); }

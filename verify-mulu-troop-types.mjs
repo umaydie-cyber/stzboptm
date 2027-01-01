@@ -76,9 +76,11 @@ try {
     assert.equal(elephant.Storage.simayanReduction, undefined);
     assert(tribal.Storage.henge);
     assert(tribal.Storage.yuxi);
-    assert(tribal.isAttackLimit());
+    assert(!tribal.isAttackLimit(), '白衣怯战尚未结算');
 
     manager.Round = 1;
+    tribal.callHook('行动时');
+    assert(tribal.isAttackLimit());
     skill(1080).callskill(ally);
     ally.callHook('速度排序前');
     assert.equal(elephant.Storage.panzhenProtection, undefined);
@@ -168,9 +170,9 @@ try {
     const unselectedEnemy = unit(1016, 'blue');
     manager.BlueTeam.hero.push(unselectedEnemy);
     otherCommand.callskill(feng);
-    enemyElephant.callHook('回合开始时');
-    otherEnemy.callHook('回合开始时');
-    unselectedEnemy.callHook('回合开始时');
+    enemyElephant.callHook('行动前');
+    otherEnemy.callHook('行动前');
+    unselectedEnemy.callHook('行动前');
     assert(!enemyElephant.isAttackLimit());
     assert(otherEnemy.isAttackLimit());
     assert(!unselectedEnemy.isAttackLimit());

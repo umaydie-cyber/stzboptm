@@ -12,7 +12,7 @@ try {
     addStat() {}, BlueTeam: { hero: [] }, RedTeam: { hero: [] } };
   const config = (id, treasure) => ({ id, level: 40, up: 5, arms: 10000,
     extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 }, equipskill: [], treasure });
-  const treasure = { id: 'dajiang', wengu: 5, qiangren: 5, forge: 'qiangren', forgeValue: 15 };
+  const treasure = { id: 'dajiang', wengu: 6, qiangren: 6, forge: 'qiangren', forgeValue: 15 };
   const camp = new BattleHero(config(1001), 'blue', manager, 100);
   const guard = new BattleHero(config(1002, treasure), 'blue', manager, 100);
   const plain = new BattleHero(config(1002), 'blue', manager, 100);
@@ -20,10 +20,10 @@ try {
   camp.Posname = '大营'; guard.Posname = '中军'; attacker.Posname = '大营';
   camp.Index = 1; guard.Index = 2; attacker.Index = 3;
   manager.BlueTeam.hero = [camp, guard]; manager.RedTeam.hero = [attacker];
-  assert.equal(guard.Attrs.def, Math.round(plain.Attrs.def * 1.05 * 100) / 100);
+  assert.equal(guard.Attrs.def, Math.round(plain.Attrs.def * 1.06 * 100) / 100);
   const info = { type: 1, rate: 100, isBasicAttack: true };
   getDamageAddition(attacker, guard, info, null);
-  assert.equal(info.damageModifiers.entries.find(x => x.name === '大将·强韧')?.value, -10);
+  assert.equal(info.damageModifiers.entries.find(x => x.name === '大将·强韧')?.value, -12);
   assert.equal(info.damageModifiers.entries.find(x => x.name === '大将·锻造强韧')?.value, -15);
   assert.equal(attacker.resolveBasicAttackGuard(camp), guard);
   const originalLog = console.log; console.log = () => {};

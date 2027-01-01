@@ -44,7 +44,7 @@ try {
     self.clearActiveBuffs();
     assert.equal(self.State.splitAttack.rate, 60);
     manager.Round = 0;
-    self.callHook('行动时');
+    self.callHook('行动开始时');
     assert.equal(hits.length, 0);
 
     for (const [index, [int, expected]] of [[80, 70.2], [150, 118.5], [200, 153], [250, 187.5], [300, 222]].entries()) {
@@ -52,7 +52,7 @@ try {
         self.Attrs.int = int;
         self.State.activeLimit.rounds = 1;
         self.State.attackLimit.rounds = 1;
-        self.callHook('行动时');
+        self.callHook('行动开始时');
         assert.equal(hits.length, index + 1);
         const hit = hits.at(-1);
         assert.equal(hit.enemy, middle);

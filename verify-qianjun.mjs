@@ -12,14 +12,14 @@ try {
     addStat() {}, BlueTeam: { hero: [] }, RedTeam: { hero: [] } };
   const config = (id, treasure) => ({ id, level: 40, up: 5, arms: 10000,
     extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 }, equipskill: [], treasure });
-  const treasure = { id: 'qianjun', wengu: 4, anzhen: 6, forge: 'wengu', forgeValue: 15 };
+  const treasure = { id: 'qianjun', wengu: 6, anzhen: 6, forge: 'wengu', forgeValue: 15 };
   const owner = new BattleHero(config(1007, treasure), 'blue', manager, 100);
   const plain = new BattleHero(config(1007), 'blue', manager, 100);
   const ally = new BattleHero(config(1001), 'blue', manager, 100);
   const enemy = new BattleHero(config(1002), 'red', manager, 100);
   manager.BlueTeam.hero = [owner, ally]; manager.RedTeam.hero = [enemy];
   owner.Index = 1; ally.Index = 2; enemy.Index = 3;
-  assert.equal(owner.Attrs.def, Math.round((plain.Attrs.def + 12) * 1.15 * 100) / 100);
+  assert.equal(owner.Attrs.def, Math.round((plain.Attrs.def * 1.15 + 18) * 100) / 100);
   const entries = (attacker, target, skill = null) => { const info = { type: 1, rate: 100 };
     getDamageAddition(attacker, target, info, skill); return info.damageModifiers.entries; };
   assert.equal(entries(enemy, owner).find(x => x.name === '千钧·安贞'), undefined);

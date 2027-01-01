@@ -10,6 +10,10 @@ import { treasureSpecs } from './treasures';
 
 export const LARGE_DAMAGE_REDUCTION = 9999;
 
+export function moraleRateModifier(morale) {
+    return Math.round((morale - 100) / (100 + 0.5 * morale) * 1000) / 1000;
+}
+
 function hasXiliangArmor(hero) {
     if (hero.CavalryType !== XILIANG_CAVALRY.id) return false;
     const round = hero.Manger.Round;
@@ -32,7 +36,9 @@ export const clacAttackDamage = (attacker, target, damageInfo, skill) => {
 
     let DamageRate = damageInfo.rate;
     // 兵力基础伤害
-    let armsDamage = (attacker.Arms * 373) / (7700 + attacker.Arms);
+    // 重骑反击的两项兵力计算共用本次承伤前的兵力，不回写武将状态。
+    const arms = damageInfo.counterArms ?? attacker.Arms;
+    let armsDamage = (arms * 373) / (7700 + arms);
     damageInfo.troopBaseDamage = armsDamage;
     //攻击基础伤害
     let basicDamage = attacker.Attrs.atk * getRandNum() * (DamageRate / 100) * damageAddition;
@@ -57,14 +63,16 @@ export const clacAttackDamage = (attacker, target, damageInfo, skill) => {
     if (skill && skill.id == 1011) {
         targetDef = 0;
     }
-    if (attacker.Storage.jishiIgnoreDefenseRound === attacker.Manger.Round) targetDef *= 0.4;
+    if (attacker.Storage.jishiIgnoreDefenseRound === attacker.Manger.Round) {
+        targetDef *= 1 - (attacker.Storage.jishiIgnoreDefensePercent ?? 60) / 100;
+    }
     if (attacker.Storage.zhenjiDidongIgnoreDefenseRound === attacker.Manger.Round) targetDef *= 0.75;
     const qizheng = attacker.Storage.qizhengIgnoreDefense;
     if (qizheng?.round === attacker.Manger.Round) targetDef *= 1 - qizheng.percent / 100;
     let atkdefdiff = calcAtkDefDiff(attacker.Attrs.atk, targetDef);
-    let mainDamage = (((300 * attacker.Arms) / (3500 + attacker.Arms)) * (DamageRate / 100) * damageAddition) * atkdefdiff;
+    let mainDamage = (((300 * arms) / (3500 + arms)) * (DamageRate / 100) * damageAddition) * atkdefdiff;
     if (damageInfo.commandSnapshot) damageInfo.attackDamageBeforeModifiers = (basicDamage + mainDamage) / damageAddition;
-    debug?.(attacker.Name, "兵力基础伤害:", armsDamage, "兵力:", attacker.Arms, "基础伤害:", basicDamage, "主要伤害:", mainDamage, "总伤害:", Math.round(armsDamage + basicDamage + mainDamage));
+    debug?.(attacker.Name, "兵力基础伤害:", armsDamage, "兵力:", arms, "基础伤害:", basicDamage, "主要伤害:", mainDamage, "总伤害:", Math.round(armsDamage + basicDamage + mainDamage));
     // if (skill && skill.id == 1011) {
     //     console.log(atkdefdiff, "陈到攻防", attacker.Attrs.atk, mainDamage);
     // }
@@ -145,19 +153,55 @@ const getRandNum = () => {
     return rand[Math.floor(random() * rand.length)];
 }
 
-// 指挥阶段计算白衣渡江快照时也在此抽取伤害率波动。
-const getLianweiWave = (attacker) => {
+// 同一战报前五回合的实测区间。准备阶段沿用首回合范围，另行抽取。
+const LIANWEI_RANGES = [[80, 177], [91, 168], [103, 160], [114, 153], [126, 145]];
+
+export function getLianweiRange({ max, finalMax }, round) {
+    const [start, observedMax] = LIANWEI_RANGES[0];
+    if (round <= 1) return [start, max];
+    if (round >= 6) return [finalMax, finalMax];
+    // 其他初始宽度按比例估算，区间始终包含第六回合的固定值估计。
+    const scale = (max - start) / (observedMax - start);
+    const [observedLow, observedHigh] = LIANWEI_RANGES[round - 1];
+    const low = Math.round(start + (observedLow - start) * scale);
+    const high = Math.round(max - (observedMax - observedHigh) * scale);
+    return [Math.min(low, finalMax), Math.max(high, finalMax)];
+}
+
+// 每个正式回合结束时减去初始值的六分之一，伤害结算保留小数。
+export function getLianweiBonus({ bonus }, round) {
+    const remaining = Math.min(6, Math.max(0, 7 - round));
+    return bonus * remaining / 6;
+}
+
+// 缓存放在受益武将身上。一次行动的多个目标、连击和额外追击共用本回合的抽取。
+export const getLianweiWave = (attacker) => {
     const effect = attacker.Storage.lianweiQiongji;
     if (!effect) return 1;
-    const elapsed = Math.min(6, Math.max(0, attacker.Manger.Round));
-    const minimum = 80 + (effect.finalMax - 80) * elapsed / 6;
-    const maximum = effect.max + (effect.finalMax - effect.max) * elapsed / 6;
-    const multiplier = (elapsed === 6 ? effect.finalMax : minimum + random() * (maximum - minimum)) / 100;
-    const detail = elapsed === 6
-        ? `固定为${effect.finalMax}%（不再波动）`
-        : `波动至${Number((multiplier * 100).toFixed(2))}%（范围${Number(minimum.toFixed(2))}%～${Number(maximum.toFixed(2))}%）`;
-    attacker.Manger.Record.pushRecord(attacker, `的【敛微穷极】策略伤害率${detail}`, 1);
-    return multiplier;
+    const round = attacker.Manger.Round;
+    if (effect.waveRound !== round) {
+        const [minimum, maximum] = getLianweiRange(effect, round);
+        effect.wave = minimum === maximum ? minimum : getRandomInt(minimum, maximum);
+        effect.waveRound = round;
+    }
+    if (attacker.Manger.CollectRecords !== false) {
+        const [minimum, maximum] = getLianweiRange(effect, round);
+        const detail = minimum === maximum ? `固定为${effect.wave}%（不再波动）`
+            : `波动至${effect.wave}%（范围${minimum}%～${maximum}%）`;
+        attacker.Manger.Record.pushRecord(attacker, `的【敛微穷极】策略伤害率${detail}`, 1);
+    }
+    return effect.wave / 100;
+}
+
+// 与选敌保持一致，阵亡者不再占据间隔。保留原 Index 用于战报与伤害统计。
+function battleDistance(attacker, target) {
+    const lo = Math.min(attacker.Index, target.Index);
+    const hi = Math.max(attacker.Index, target.Index);
+    let distance = hi - lo;
+    for (const hero of attacker.Manger.BattleHeros ?? []) {
+        if (hero.Index > lo && hero.Index < hi && hero.Arms <= 0) distance--;
+    }
+    return distance;
 }
 
 // 计算伤害增减
@@ -269,8 +313,10 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     if (attacker.BowTraits?.includes('volley') && attacker.Manger.Round >= 1 && attacker.Manger.Round <= 3)
         special('弓兵·齐射', 15, attacker);
     if (attacker.BowTraits?.includes('direct') && attacker.Manger.Round >= 1)
-        special('弓兵·直射', 10 - 2 * Math.max(0, Math.abs(attacker.Index - target.Index) - 1), attacker);
+        special('弓兵·直射', 10 - 2 * Math.max(0, battleDistance(attacker, target) - 1), attacker);
     if (target.InfantryType === 'guard') special('禁卫', -6, target);
+    // 烈火在挂火时已计入野性，后续引爆和按行动扣兵不再重复减伤。
+    if (target.CommandImmune && skill?.id === 1071 && type === 4) special('象兵·野性', -10, target);
     for (const { name, value, hero } of damageInfo.hitModifiers || []) special(name, value, hero ?? target);
     if (target.CavalryType === 'iron') {
         const controls = ['confusion', 'rage', 'attackLimit', 'activeLimit']
@@ -289,9 +335,13 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         if (attacker.Storage.chengjianStacks) special('乘间击隙', attacker.Storage.chengjianStacks * 15, attacker);
         if (!target.CommandImmune && target.Storage.yifudangguan?.damageReductionScale &&
             target.Posname === '前锋' && target.Manger.Round >= 1) {
-            special('一夫当关', -(19 + target.Attrs.def * 0.38) * target.Storage.yifudangguan.damageReductionScale, target);
+            const { skill: guardSkill, damageReductionScale } = target.Storage.yifudangguan;
+            special('一夫当关', -guardSkill.reduction(target.Attrs.def, damageReductionScale), target);
         }
-        if (attacker.Storage.jishiDamageRound === attacker.Manger.Round) special('击势', 50, attacker);
+        if (attacker.HeroTrait?.attackDamage && attacker.Manger.Round >= 1) {
+            special(attacker.HeroTrait.name, attacker.HeroTrait.attackDamage, attacker);
+        }
+        if (attacker.Storage.jishiDamageRound === attacker.Manger.Round) special('击势', attacker.Storage.jishiDamagePercent ?? 50, attacker);
         add(attacker, "attackDamageAdd", 1);
         add(attacker, "attackDamageSub", -1);
         add(target, "beAttackDamageAdd", 1);
@@ -300,8 +350,7 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
         add(attacker, "inteDamageAdd", 1);
         const lianwei = attacker.Storage.lianweiQiongji;
         if (lianwei?.bonus && attacker.Manger.Round < 7) {
-            const elapsed = Math.min(6, Math.max(0, (attacker.Manger.Round || 1) - 1));
-            special('敛微穷极', lianwei.bonus * (1 - elapsed / 6), lianwei.source);
+            special('敛微穷极', getLianweiBonus(lianwei, attacker.Manger.Round), lianwei.source);
         }
         add(attacker, "inteDamageSub", -1);
         add(target, "beInteDamageAdd", 1);
@@ -363,9 +412,9 @@ export const getDamageAddition = (attacker, target, damageInfo, skill) => {
     if (skill?.type === 3 && attacker.Storage.zhenjiChaweiPursuitRound === attacker.Manger.Round)
         special('察微×5', 17, attacker);
     if (attacker.Treasure?.id === 'tongsu') {
-        if (skill && [2, 3].includes(skill.type)) special('彤素·亢厉', attacker.Treasure.kangli);
-        if (type === 1) {
-            special('彤素·奇袭', Math.abs(attacker.Index - target.Index) * 3);
+        if (skill && skill.id === attacker.Skill && [2, 3].includes(skill.type)) special('彤素·亢厉', attacker.Treasure.kangli);
+        if (type === 1 || type === 3) {
+            special('彤素·奇袭', battleDistance(attacker, target) * 3);
         }
         if (skill?.type === 2 && attacker.Treasure.forge === 'zhice') special('彤素·至策', attacker.Treasure.forgeValue);
     }

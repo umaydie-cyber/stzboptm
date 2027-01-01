@@ -25,7 +25,10 @@ try {
                 if (hero.Id === cao) hero.Attrs.int = 80; // 魏武降幅固定 15%
             }
             this.RedTeam.hero.forEach((target, i) => {
-                Object.assign(target.Attrs, { atk: 100, def: 120, spd: 60, int: 200 + i * 50 });
+                // 此用例单测降谋冲突，统一设置无额外加成的基础属性与当前面板。
+                const attrs = { atk: 100, def: 120, spd: 60, int: 200 + i * 50 };
+                Object.assign(target.BaseAttrs, attrs);
+                Object.assign(target.Attrs, attrs);
             });
             super.startBattle();
         }

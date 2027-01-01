@@ -6,7 +6,8 @@ const originalLog = console.log;
 try {
     const { __HEROS__ } = await vite.ssrLoadModule('/src/battle/heros.js');
     const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
-    const { clacInte2Damage, getDamageAddition } = await vite.ssrLoadModule('/src/battle/battleCalcFunc.js');
+    const { clacAttackDamage, clacInte2Damage, getDamageAddition } = await vite.ssrLoadModule('/src/battle/battleCalcFunc.js');
+    const { withBattleRuntime } = await vite.ssrLoadModule('/src/battle/runtime.js');
     const { armyTypesForHero, withArmyChoice } = await vite.ssrLoadModule('/src/battle/armys.js');
     const { armyEvaluationVariants } = await vite.ssrLoadModule('/src/battle/armyEvaluation.js');
     const { validateBuild } = await vite.ssrLoadModule('/src/buildPresets.js');
@@ -50,13 +51,70 @@ try {
 
     const heavy = new BattleHero(config(horse.id, 'heavy'), 'blue', manager, 100);
     const counters = [];
-    const attacker = { Arms: 1000, beHurt(_source, info, skill) { counters.push({ info, skill }); } };
-    heavy.callHook('受伤时', attacker, { type: 1, isBasicAttack: true }, null, 100);
+    manager.Record.Records = [];
+    manager.addStat = () => {};
+    const attacker = new BattleHero(config(horse.id), 'red', manager, 100);
+    manager.BlueTeam = { hero: [heavy] };
+    manager.RedTeam = { hero: [attacker] };
+    attacker.beHurt = (_source, info, skill) => counters.push({ info, skill });
+    const attackHeavy = () => heavy.beHurtByNum(attacker, { type: 1, isBasicAttack: true }, null, 100);
+    attackHeavy();
     assert.equal(counters.length, 1);
     assert.deepEqual([counters[0].info.rate, counters[0].info.isCounterattack], [75, true]);
+    assert.equal(counters[0].info.counterArms, 10000);
+    assert.equal(heavy.Arms, 9900, '反击取受击前兵力，不能恢复已扣兵力');
+    attacker.Treasure = { id: 'fenran', xiaorui: 6, buyi: 6, forge: 'qiangji', forgeValue: 3 };
+    attackHeavy();
+    assert.equal(counters.length, 1, '强击阻止重骑反击');
+    attacker.Treasure = null;
     manager.Round = 3;
-    heavy.callHook('受伤时', attacker, { type: 1, isBasicAttack: true }, null, 100);
+    attackHeavy();
     assert.equal(counters.length, 1);
+
+    // 同一场两次低兵重骑反击。扣兵和判定存活先执行，反击伤害读取该次受击前的兵力。
+    {
+        const cao = new BattleHero(config(1012, 'heavy'), 'blue', manager, 100);
+        const oldRound = manager.Round, oldBlue = manager.BlueTeam, oldRed = manager.RedTeam;
+        const replies = [];
+        manager.BlueTeam = { hero: [cao] };
+        cao.Attrs.atk = 186.3;
+        for (const [round, id, def, arms, damage, observed] of [[1,1009,232.23,601,231,80], [2,1027,207.73,370,213,60]]) {
+            const enemy = new BattleHero({ ...config(id), bowType: 'deadly' }, 'red', manager, 100);
+            manager.Round = round;
+            manager.RedTeam = { hero: [enemy] };
+            enemy.Attrs.def = def;
+            enemy.beHurt = (source, info, skill) => {
+                assert.equal(source.Arms, arms - damage);
+                assert.equal(info.counterArms, arms);
+                const values = props => Array.from({ length: 10 }, (_, i) => withBattleRuntime(
+                    () => (i + 0.5) / 10, null, () => clacAttackDamage(cao, enemy, { ...props }, skill)));
+                const range = values(info);
+                assert(range.includes(observed), `${observed} 应在实际取值中 ${range}`);
+                assert(Math.max(...values({ ...info, counterArms: undefined })) < observed);
+                replies.push(observed);
+            };
+            cao.Arms = arms;
+            cao.beHurtByNum(enemy, { type: 1, isBasicAttack: true }, null, damage);
+        }
+        const [enemy] = manager.RedTeam.hero;
+        const hit = () => cao.beHurtByNum(enemy, { type: 1, isBasicAttack: true }, null, 1);
+        cao.State.attackLimit.rounds = 1;
+        hit();
+        cao.State.attackLimit.rounds = 0;
+        cao.State.confusion.rounds = 1;
+        hit();
+        cao.State.confusion.rounds = 0;
+        const range = cao.Limit;
+        cao.Limit = 0;
+        hit();
+        cao.Limit = range;
+        cao.Arms = 1;
+        hit();
+        assert.deepEqual(replies, [80, 60], '怯战、混乱、超出攻击距离或阵亡不反击');
+        manager.Round = oldRound;
+        manager.BlueTeam = oldBlue;
+        manager.RedTeam = oldRed;
+    }
 
     manager.Round = 1;
     const traitConfig = (traits) => ({ ...config(horse.id, 'light'), cavalryTraits: traits });

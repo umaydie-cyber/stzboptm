@@ -1,5 +1,5 @@
 import { validateBuild } from '../buildPresets';
-import { heroAttributePoints } from '../heroPool';
+import { heroAttributePoints, isHeroTrait } from '../heroPool';
 import { armyTypesForHero, effectiveArmy, ARMY_OPTIONS } from '../battle/armys';
 import { conflictsWithAwakening, isZhenjiCuifengSkill, skillSupportsArmy } from '../battle/skills';
 import { isEquippedSkillLevel, supportsEquippedSkillLevel } from '../battle/equippedSkillLevels';
@@ -19,7 +19,7 @@ const filters = {
     allowedCamps: id => campIds.has(id), bannedHeroes: id => heroes.has(id),
     bannedSkills: id => skills.has(id), bannedTreasures: treasureId
 };
-const fields = ['id','level','up','arms','equipskill','skillLevels','extraAttrsAlloc','treasure','animation',
+const fields = ['id','level','up','arms','equipskill','skillLevels','extraAttrsAlloc','treasure','animation','heroTrait',
     ...Object.values(ARMY_OPTIONS).flatMap(a => [a.typeKey,a.traitsKey])];
 const only = (o,keys) => isObject(o) && Object.keys(o).every(k => keys.includes(k));
 const error = (code,path,message) => ({code,path,message});
@@ -168,6 +168,7 @@ export function validateTeam(input) {
             (integer(h.level,1,50) && attributes.reduce((n,k)=>n+alloc[k],0) > heroAttributePoints(h.level)))
             fail('ATTRIBUTES',path+'.extraAttrsAlloc','四维加点必须是非负整数且总和不超过预算');
         if (!validArmy(hero,h)) fail('ARMY',path,'兵种或特性不匹配');
+        if (h.heroTrait !== undefined && !isHeroTrait(h.heroTrait)) fail('HERO_TRAIT',path + '.heroTrait','未知武将特性');
         if (h.treasure != null) {
             const t = h.treasure;
             if (!validTreasure(t)) fail('TREASURE',path+'.treasure','非法词条、点数分配或锻造值');

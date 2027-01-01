@@ -8,7 +8,7 @@ try {
     const { armyTypesForHero, withArmyChoice } = await vite.ssrLoadModule('/src/battle/armys.js');
     const choices = armyTypesForHero(__HEROS__.find(hero => hero.id === 1013));
     assert.deepEqual(choices.map(type => type.id).sort(), ['basic', 'longbow', 'pike']);
-    const manager = { Round: 2, Over: false, Record: { pushRecord() {}, pushActionRecord() {} }, addStat() {} };
+    const manager = { Round: 2, Over: false, Record: { Records: [], pushRecord() {}, pushActionRecord() {} }, addStat() {} };
     const unit = (id, camp = 'red', type = 'basic') => new BattleHero(withArmyChoice({
         id, level: 40, up: 0, arms: 10000, equipskill: [0, 0],
         extraAttrsAlloc: { atk: 0, def: 0, int: 0, spd: 0 }
@@ -23,6 +23,7 @@ try {
     function check(level, intelligence, burn, expected, fire) {
         const enemies = [unit(1009), unit(1016)];
         manager.RedTeam = { hero: enemies };
+        if (typeof burn === 'function') burn(enemies);
         source.Attrs.int = intelligence;
         let resolve;
         source.addReadySkill = (_, rounds, callback) => {
@@ -39,7 +40,7 @@ try {
         }
         const cast = { ...skill, battleLevel: level };
         assert.equal(cast.callskill(source, 100), true);
-        if (burn) enemies[0].State.continuousDamage[burn] = { expiresRound: 3 };
+        if (typeof burn === 'string') enemies[0].State.continuousDamage[burn] = { expiresRound: 3 };
         resolve();
         assert.deepEqual(hits, [expected, expected]);
         const hooks = enemies[0].HOOKS.ON_HURT;
@@ -52,6 +53,35 @@ try {
     check(10, 180, '疲兵沮意燃烧', 264, 466);
     check(1, 80, '恐慌', 55.5, 110.5);
     check(1, 80, '指挥·燃烧', 84.5, 110.5);
+
+    // 烈火焚舟引爆后仅剩强化焚烧，末跳结算后不再为火势风威提供增伤。
+    const huanggai = unit(1027, 'blue');
+    huanggai.Attrs.int = 80;
+    manager.BlueTeam = { hero: [source, huanggai] };
+    for (const stage of ['强化', '末跳后', '清理后']) {
+        manager.Round = 2;
+        check(10, 80, enemies => {
+            const fire = huanggai.Skills[huanggai.Skill];
+            fire.callskill(huanggai, enemies[0]);
+            fire.callskill(huanggai, enemies[0]);
+            for (const enemy of enemies) {
+                assert.deepEqual(Object.keys(enemy.State.continuousDamage), ['烈火焚舟焚烧']);
+                if (stage === '强化') continue;
+                enemy.LastActionRound = 2;
+                enemy.triggerContinuousDamage(false, true);
+                assert.equal(enemy.State.continuousDamage['烈火焚舟焚烧'], undefined);
+            }
+            if (stage === '强化') return;
+            manager.Round = 3;
+            for (const enemy of enemies) {
+                enemy.triggerContinuousDamage();
+                if (stage !== '清理后') continue;
+                enemy.LastActionRound = 3;
+                enemy.clearStateRounds();
+            }
+        }, stage === '强化' ? 169 : 111, 221);
+    }
+    manager.Round = 2;
 
     // 火势风威先结算全体直伤，再逐目标施加燃烧。引爆时不应重复判定。
     const chengyu = unit(1035, 'blue');

@@ -60,6 +60,7 @@ try {
         assert.equal(target.getState('attackDamageAdd', 2), 20);
         assert.ok(cast());
         assert.equal(clears(), 0);
+        act(1); // 同一行动再次检查不能多扣一次动摇或多清除一次增益。
         for (let r = 1; r <= 4; r++) act(r);
         const dot = [3, Math.round(650 * (level + 8) / 9) / 10];
         assert.deepEqual(hits, [[1, 80 + level * 10], dot, dot, dot]);

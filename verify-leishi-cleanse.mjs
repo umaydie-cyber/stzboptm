@@ -28,6 +28,8 @@ try {
             luXun.callHook('回合开始时');
             luXun.beHurtByNum(owner, { type: 2, rate: 100 }, owner.Skills[owner.Skill], 100);
             owner.callHook('行动前');
+            owner.callHook('行动开始时');
+            owner.callHook('行动时');
             if (!whiteCloak) attacker.Skills[attacker.Skill].callskill(attacker, 100); // 强势
             huangGai.callPursuitSkill(owner);
             owner.addState('attackDamageSub', 15, 2, { type: 4, name: '被动降伤' }, attacker);

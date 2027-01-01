@@ -1,12 +1,14 @@
 import { BattleHero } from './battleHero';
 import { BattleManger } from './battleManger';
 import { WHITE_CLOAK_INFANTRY } from './infantryTypes';
+import { withBattleRuntime } from './runtime';
 import { battleMetrics, weightedOutcomeRates } from './statistics';
 
 // 使用战斗引擎的武将属性及队伍加成，读取开战时的速度，不运行随机对战。
 export function teamSpeedProfile(build) {
     const manager = Object.create(BattleManger.prototype);
     manager.Record = { pushRecord() {} };
+    manager.Over = false;
     const positions = ['大营', '中军', '前锋'];
     const team = { hero: build.heros.map((config, index) => {
         const hero = new BattleHero(config, 'blue', manager, build.morale);
@@ -14,20 +16,19 @@ export function teamSpeedProfile(build) {
         hero.applyBowTraitPositionBonuses();
         return hero;
     }) };
-    manager.applyFourCampBaseAttributes(team, build.fourCampLevels, 10);
-    team.hero.forEach(hero => {
-        hero.TeamBonusBaseAttrs = Object.fromEntries(['atk', 'def', 'int', 'spd'].map(key => [key, hero.Attrs[key]]));
-        hero.TeamBonusRates = { atk: 0, def: 0, int: 0, spd: 0 };
+    // 设施随机选人不影响速度，隔离其随机数，避免预览改变后续战斗。
+    withBattleRuntime(() => 0, null, () => {
+        manager.applyTeamBonuses(team, build);
+        manager.applyHeroTraits(team);
+        manager.Round = 1;
+        for (const hero of team.hero) hero.callHook('速度排序前');
     });
-    manager.applyTroopBonus(team);
-    manager.applyCampBonus(team, build.generalPlatformLevel, build.zongheng);
-    manager.applyBannerCavalryTitle(team);
     return team.hero.map(hero => ({
         id: hero.Id,
         army: hero.BisicArm,
-        speed: hero.Attrs.spd,
+        speed: hero.OriginAttrs.spd,
         whiteCloak: hero.InfantryType === WHITE_CLOAK_INFANTRY.id,
-        firstRoundSpeed: hero.Attrs.spd + (!hero.LandGuard && team.fourCampLevels.swift === 10 ? 10 : 0) - (hero.InfantryType === 'heavy' ? 15 : 0)
+        firstRoundSpeed: hero.Attrs.spd
     })).sort((a, b) => a.id - b.id || a.army - b.army || a.speed - b.speed || a.firstRoundSpeed - b.firstRoundSpeed || a.whiteCloak - b.whiteCloak);
 }
 

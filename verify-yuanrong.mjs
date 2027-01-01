@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 
-const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
+const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' });
 try {
   const { BattleHero } = await vite.ssrLoadModule('/src/battle/battleHero.js');
   const { getDamageAddition } = await vite.ssrLoadModule('/src/battle/battleCalcFunc.js');
@@ -82,8 +82,10 @@ try {
   assert.deepEqual([single.front.Morale, single.middle.Morale, single.rear.Morale], [90, 90, 100]);
   assert.ok(single.front.State.continuousDamage['烈火焚舟焚烧']);
   single.attack();
-  assert.equal(single.records.filter(r => r.msg.includes('元戎·迸发')).length, 1);
-  assert.ok(single.front.State.continuousDamage['烈火焚舟燃烧'], '第二次普攻不再迸发');
+  assert.equal(single.records.filter(r => r.msg.includes('元戎·迸发')).length, 1, '第二次普攻不再迸发');
+  assert.equal(single.front.State.continuousDamage['烈火焚舟燃烧'], undefined);
+  assert.ok(single.front.State.continuousDamage['烈火焚舟焚烧'], '第三次追击再次引爆并重挂强化火');
+  assert.deepEqual([single.front.Morale, single.middle.Morale, single.rear.Morale], [80, 80, 100]);
 
   const same = firstAttack('basic', 0.999);
   assert.deepEqual(same.burns, [same.front.Id, same.front.Id], '有多个目标时也可以选回原目标');
@@ -92,6 +94,73 @@ try {
   assert.ok(other.middle.State.continuousDamage['烈火焚舟燃烧'], '迸发可选取另一名敌军');
   const shifted = firstAttack('basic', 0, true);
   assert.ok(shifted.rear.State.continuousDamage['烈火焚舟燃烧'], '敌前锋阵亡后，敌大营进入距离 2');
+
+  // 实战两次普攻带出三次烈火。用一次确定规避隔离单骑的选人和几率判定。
+  withBattleRuntime(() => 0, null, () => {
+    const fourCampLevels = { iron: 0, strategy: 0, swift: 0, martial: 0 };
+    const weapon = { ...treasure, forge: 'xuanfeng', forgeValue: 20 };
+    const battle = new Setup({
+      blue: { morale: 128, fourCampLevels, heros: [config(1026), config(1009),
+        { ...config(1027, weapon), bowType: 'deadly', equipskill: [1072] }] },
+      red: { morale: 120, fourCampLevels, heros: [config(1015),
+        { ...config(1050), cavalryType: 'elephant' }, config(1012)] }
+    }, { strictErrors: true });
+    const owner = battle.BlueTeam.hero[2];
+    const [rear, middle, front] = battle.RedTeam.hero;
+    owner.callPassiveSkill();
+    middle.LastActionRound = 1;
+    const snapshots = [], hits = [];
+    for (const victim of [middle, front]) {
+      victim.addHook('被施加持续伤害时', '记录烈火快照', (skill, source, damage, info) => {
+        if (skill.id !== 1071) return;
+        const bonus = name => info.damageModifiers.entries.find(e => e.name === name)?.value ?? 0;
+        assert.equal(info.ignoreEvasion, true);
+        snapshots.push([victim.Id, bonus('势无虚动'), bonus('元戎·选锋'), damage]);
+      }, owner.Skills[1071], owner);
+      victim.addHook('实际受伤后', '核对扣兵和规避', (damage, info) => {
+        if (info.isBasicAttack) victim.Storage.evadeNextDamage = true;
+        if (info.type === 4) hits.push({ victim, damage, info });
+      }, owner.Skills[1071], owner);
+    }
+
+    owner.basicAttack(front);
+    assert.equal(front.Storage.evadeNextDamage, true, '两次旧火均无视规避，规避留给第二次普攻');
+    assert.deepEqual(hits.map(h => h.damage), [snapshots[0][3], snapshots[0][3]]);
+    assert.deepEqual([front.Morale, middle.Morale, rear.Morale], [110, 110, 120]);
+    const old = middle.State.continuousDamage['烈火焚舟焚烧'];
+    owner.basicAttack(front);
+    assert.equal(front.Storage.evadeNextDamage, false, '第二次普攻被规避，仍能触发追击和选锋');
+    assert.deepEqual([front.Morale, middle.Morale, rear.Morale], [100, 100, 120]);
+    const refreshed = middle.State.continuousDamage['烈火焚舟焚烧'];
+    assert.notEqual(refreshed, old, '相邻目标的强化火被刷新');
+    assert.deepEqual(refreshed.damageModifiers.entries.filter(e => e.name === '象兵·野性').map(e => e.value), [-10]);
+    const bonusesFor = unit => snapshots.filter(([id]) => id === unit.Id).map(s => s.slice(1, 3));
+    assert.deepEqual(bonusesFor(front), [[40, 20], [40, 0], [40, 20]]);
+    assert.deepEqual(bonusesFor(middle), [[40, 0], [40, 20]]);
+    assert.deepEqual([owner.Storage.yuanrongXuanfengReady, owner.Storage.shiwuIgnoreNextDamage,
+      owner.Storage.shiwuStacks, owner.Storage.shiwuPursuitBonus], [false, false, 0, 0]);
+    const records = battle.Record.Records;
+    assert.equal(records.filter(r => r.msg.includes('追击增伤累计40%')).length, 3);
+    assert.equal(records.filter(r => r.msg.includes('【烈火焚舟】发动率为100%')).length, 2, '迸发不另掷发动率');
+    assert.ok(records.some(r => r.hero1 === middle && r.msg.includes('烈火焚舟焚烧效果已刷新')));
+    assert.equal(hits.length, 3);
+    front.Storage.evadeNextDamage = true;
+    front.LastActionRound = 1;
+    front.triggerContinuousDamage(false, true);
+    const [first, second, third] = snapshots.filter(([id]) => id === front.Id).map(s => s[3]);
+    assert.deepEqual(hits.map(h => h.damage), [first, first, second, third], '曹操的四次燃烧均按原快照扣兵');
+    assert.equal(front.Storage.evadeNextDamage, true, '按行动结算仍无视规避');
+    assert.equal(middle.Arms, 10000);
+    battle.Round = 2;
+    middle.LastActionRound = 2;
+    middle.triggerContinuousDamage(false, true);
+    assert.equal(hits.length, 5);
+    const last = hits.at(-1);
+    assert.equal(last.victim, middle);
+    assert.deepEqual(last.info.damageModifiers.entries.filter(e => e.name === '象兵·野性').map(e => e.value), [-10]);
+    assert.equal(last.info.damageModifiers.total, refreshed.damageModifiers.total, '野性只在挂火时计算一次');
+    assert.equal(last.damage, refreshed.damage, '按行动扣兵不再追加野性减伤');
+  });
 
   withBattleRuntime(() => 0, null, () => {
     for (const [forge, forgeValue] of [['xiaorui', 10], ['tianzi', 10], ['benxi', 6],

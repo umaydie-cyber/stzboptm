@@ -20,7 +20,7 @@ import SkillPool from './SkillPool.vue';
 import OpeningPointEvaluation from './OpeningPointEvaluation.vue';
 import TroopBadge from './TroopBadge.vue';
 import GuardDetails from './GuardDetails.vue';
-import { createHeroConfig, createLandGuardConfig, normalizeGuardLevel, resolveLandGuardSkills, heroAttributePoints, HERO_ATTRIBUTES, DEFAULT_HERO_ARMS, DEFAULT_HERO_LEVEL, EARLY_GAME_HERO_LEVEL, earlyGameHeroArms } from '../heroPool';
+import { createHeroConfig, createLandGuardConfig, normalizeGuardLevel, resolveLandGuardSkills, heroAttributePoints, HERO_ATTRIBUTES, HERO_TRAITS, DEFAULT_HERO_ARMS, DEFAULT_HERO_LEVEL, EARLY_GAME_HERO_LEVEL, earlyGameHeroArms } from '../heroPool';
 import { DEFAULT_OPENING_METRIC, evaluationMetrics } from '../battle/statistics';
 import { treasureSpecs, treasureImageUrl, TREASURE_BASE_POINTS, TREASURE_MAX_POINTS, TREASURE_UPGRADE_POINTS, TREASURE_SECOND_UNLOCK_POINTS } from '../battle/treasures';
 
@@ -175,7 +175,7 @@ const scoreEnvironment = (preset, evaluation = null) => {
 };
 const generalPlatformLevels = Array.from({ length: 11 }, (_, level) => level);
 const fourCampDefinitions = [
-    { key: 'swift', name: '疾风营', attr: '速度', special: '10级：首回合全体速度额外+10' },
+    { key: 'swift', name: '疾风营', attr: '速度', special: '10级：准备回合至首回合结束全体速度额外+10' },
     { key: 'iron', name: '铁壁营', attr: '防御', special: '10级：单体免疫首次伤害' },
     { key: 'strategy', name: '军机营', attr: '谋略', special: '10级：随机单体首回合洞察' },
     { key: 'martial', name: '尚武营', attr: '攻击', special: '10级：单体首次攻击无视相克' }
@@ -545,6 +545,7 @@ const saveConfig = () =>{
         return;
     }
     const config = { ...HeroConfig.value };
+    if (!config.heroTrait || configuredGuard.value) delete config.heroTrait;
     if (editingHeroPool.value && configuredGuard.value) return;
     if (configuredGuard.value) {
         config.level = normalizeGuardLevel(configuredGuard.value, config.level);
@@ -579,6 +580,7 @@ const saveConfig = () =>{
         return;
     }
     Object.assign(current, config, { equipskill, animation: false });
+    if (!config.heroTrait) delete current.heroTrait;
     if (configuredGuard.value) delete current.skillLevels;
     else if (current.skillLevels) current.skillLevels = keepEquippedSkillLevels(current);
     showHeroInfo.value = false;
@@ -891,7 +893,7 @@ const resetHeroPoints = () => {
                     <h3>宝物效果</h3>
                     <p>前两条共可加点 {{ TREASURE_UPGRADE_POINTS }} 次，剩余 {{ remainingTreasurePoints }} 点。第一条到 {{ TREASURE_SECOND_UNLOCK_POINTS }} 点后可加第二条，满点仅支持 11/1 或 6/6。</p>
                     <div class="treasure-point"><strong>{{ treasureSpec.firstName }}</strong><span>{{ treasureDraft.id === 'zhengang' ? `攻击伤害无视目标防御 ${treasureDraft.podi}%` : treasureDraft.id === 'jingni' ? `受到攻击伤害 -${treasureDraft.buyi}%` : treasureDraft.id === 'mingshangouyue' ? `防御 +${treasureDraft.wengu * 3}` : treasureDraft.id === 'qulu' ? `攻击 +${treasureDraft.xiaorui * 2}` : treasureDraft.id === 'zhengjiaoqiang' ? `追击战法伤害 +${treasureDraft.wuwei}%` : treasureDraft.id === 'kunwu' ? `防御 +${treasureDraft.wengu * 2}` : treasureDraft.id === 'minghong' || treasureDraft.id === 'bieming' ? `防御 +${treasureDraft.wengu * 3}` : treasureDraft.id === 'qi' ? `攻击 +${treasureDraft.xiaorui * 2}` : treasureDraft.id === 'bolang' ? `控制状态下受到伤害 -${treasureDraft.anzhen}%` : treasureDraft.id === 'jingyangwanren' ? `防御 +${treasureDraft.wengu * 3}` : treasureDraft.id === 'xuanyi' ? `防御属性 +${(treasureDraft.wengu * 1.5).toFixed(1)}%` : treasureDraft.id === 'renfeng' ? `受到策略伤害 -${treasureDraft.xianzhi}%` : treasureDraft.id === 'shaofu' ? `攻击 +${treasureDraft.xiaorui * 2}` : treasureDraft.id === 'yanri' ? `防御 +${(treasureDraft.wengu * 1.5).toFixed(1)}` : treasureDraft.id === 'dajiang' ? `防御属性 +${treasureDraft.wengu}%` : treasureDraft.id === 'taie' ? `攻击 +${treasureDraft.xiaorui * 2}` : treasureDraft.id === 'dalu' ? `受到普通攻击伤害 -${treasureDraft.qiangren}%` : treasureDraft.id === 'qianjun' ? `防御 +${treasureDraft.wengu * 3}` : treasureDraft.id === 'jushu' ? `追击战法伤害 +${treasureDraft.wuwei}%` : treasureDraft.id === 'tengshe' ? `速度 +${treasureDraft.lingdong}` : ['xiuni', 'zhangri'].includes(treasureDraft.id) ? `受到主动战法伤害 -${treasureDraft.jianren}%` : treasureDraft.id === 'shenfeng' ? `追击战法伤害 +${treasureDraft.wuwei}%` : treasureDraft.id === 'canghai' ? `防御 +${(treasureDraft.wengu * 2.5).toFixed(1)}` : treasureDraft.id === 'xinghan' ? `防御属性 +${treasureDraft.wengu}%` : treasureDraft.id === 'weizhisan_gong' ? `防御 +${treasureDraft.wengu * 3}` : treasureDraft.id === 'jinjiu' ? `攻击伤害无视目标防御 ${treasureDraft.podi}%` : treasureDraft.id === 'shanjun' ? `攻击伤害无视目标防御 ${(treasureDraft.podi * 1.5).toFixed(1)}%` : treasureDraft.id === 'yuanrong' ? `普通攻击伤害 +${treasureDraft.xianzhen}%` : treasureDraft.id === 'youpiao' ? `受到策略伤害 -${treasureDraft.xianzhi}%` : ['wuhao', 'xushibishou', 'longlin'].includes(treasureDraft.id) ? `速度 +${(treasureDraft.lingdong * 1.5).toFixed(1)}` : treasureDraft.id === 'louying' ? `受到主动战法伤害 -${treasureDraft.jianren}%` : treasureDraft.id === 'tianwen' ? `受到攻击伤害 -${treasureDraft.buyi}%` : `攻击 +${(treasureDraft.xiaorui * 2.5).toFixed(1)}` }}</span><button type="button" :disabled="!canChangeTreasurePoint(treasureSpec.first, -1)" @click="changeTreasurePoint(treasureSpec.first, -1)">−</button><span>{{ treasureDraft[treasureSpec.first] }}</span><button type="button" :disabled="!canChangeTreasurePoint(treasureSpec.first, 1)" @click="changeTreasurePoint(treasureSpec.first, 1)">+</button><button class="treasure-max-button" type="button" :disabled="!canChangeTreasurePoint(treasureSpec.first, 1)" @click="maxTreasurePoint(treasureSpec.first)">点满</button></div>
-                    <div class="treasure-point"><strong>{{ treasureSpec.secondName }}</strong><span>{{ treasureDraft.id === 'zhangri' ? `受到攻击伤害 -${treasureDraft.buyi * 2}%` : treasureDraft.id === 'zhengang' ? `攻击 +${treasureDraft.xiaorui * 3}` : treasureDraft.id === 'jingni' ? `攻击伤害无视目标防御 ${(treasureDraft.podi * 1.5).toFixed(1)}%` : treasureDraft.id === 'mingshangouyue' ? `主动、追击主战法伤害 +${treasureDraft.kangli}%` : treasureDraft.id === 'qulu' ? `追击战法伤害 +${treasureDraft.wuwei}%` : treasureDraft.id === 'zhengjiaoqiang' ? `攻击 +${treasureDraft.xiaorui * 3}` : treasureDraft.id === 'kunwu' ? `主动主战法伤害 +${treasureDraft.kangli * 2}%` : treasureDraft.id === 'minghong' ? `攻击、谋略 +${(treasureDraft.yingcai * 1.5).toFixed(1)}` : treasureDraft.id === 'bieming' ? `受到所有伤害 -${treasureDraft.buyi}%` : treasureDraft.id === 'qi' ? `防御 +${treasureDraft.wengu * 3}` : treasureDraft.id === 'bolang' ? `受到主动战法伤害 -${treasureDraft.jianren * 2}%` : treasureDraft.id === 'chengying' ? `谋略 +${(treasureDraft.tianzi * 2.5).toFixed(1)}` : treasureDraft.id === 'jingyangwanren' ? `主动战法伤害 +${treasureDraft.kangli}%` : treasureDraft.id === 'xuanyi' ? `攻击属性 +${treasureDraft.xiaorui}%` : treasureDraft.id === 'renfeng' ? `速度 +${treasureDraft.lingdong * 2}` : treasureDraft.id === 'shaofu' ? `前4回合普攻伤害 +${treasureDraft.xianzhen * 2}%` : treasureDraft.id === 'yanri' ? `主动主战法伤害 +${treasureDraft.kangli}%` : treasureDraft.id === 'dajiang' ? `受到普通攻击伤害 -${treasureDraft.qiangren * 2}%` : treasureDraft.id === 'taie' ? `谋略 +${treasureDraft.mingjing * 2}；初始统率 <3 时防御 +${(treasureDraft.mingjing * 1.5).toFixed(1)}` : treasureDraft.id === 'dalu' ? `受到主动战法伤害 -${treasureDraft.jianren}%` : treasureDraft.id === 'qianjun' ? `控制状态下受到伤害 -${treasureDraft.anzhen}%` : treasureDraft.id === 'jushu' ? `速度 +${treasureDraft.lingdong}` : treasureDraft.id === 'tengshe' ? `攻击 +${treasureDraft.xiaorui * 2}` : treasureDraft.id === 'xiuni' ? `攻击 +${treasureDraft.xiaorui * 2}` : treasureDraft.id === 'shenfeng' ? `攻击、谋略 +${(treasureDraft.yingcai * 1.5).toFixed(1)}` : treasureDraft.id === 'canghai' ? `受到主动战法伤害 -${treasureDraft.jianren}%` : treasureDraft.id === 'xinghan' ? `受到所有伤害 -${treasureDraft.buyi}%` : treasureDraft.id === 'weizhisan_gong' ? `火攻、燃烧伤害 +${treasureDraft.yanshi}%` : treasureDraft.id === 'jinjiu' ? `主动战法伤害 +${treasureDraft.kangli}%` : treasureDraft.id === 'shanjun' ? `攻击属性 +${treasureDraft.xiaorui}%` : treasureDraft.id === 'tongsu' ? `主动、追击伤害 +${treasureDraft.kangli}%` : treasureDraft.id === 'yuanrong' ? `追击伤害 +${treasureDraft.wuwei * 2}%` : treasureDraft.id === 'youpiao' ? `主动策略伤害 +${treasureDraft.miaosuan}%` : treasureDraft.id === 'wuhao' ? `主动、追击主战法伤害 +${treasureDraft.kangli * 2}%` : treasureDraft.id === 'longlin' ? `追击主战法伤害 +${treasureDraft.kangli * 2}%` : treasureDraft.id === 'xushibishou' ? `攻击伤害无视目标防御 ${(treasureDraft.podi * 1.5).toFixed(1)}%` : treasureDraft.id === 'louying' ? `攻击、谋略 +${treasureDraft.yingcai}` : treasureDraft.id === 'tianwen' ? `谋略 +${(treasureDraft.tianzi * 2.5).toFixed(1)}` : `受到所有伤害 -${treasureDraft.buyi}%` }}</span><button type="button" :disabled="!canChangeTreasurePoint(treasureSpec.second, -1)" @click="changeTreasurePoint(treasureSpec.second, -1)">−</button><span>{{ treasureDraft[treasureSpec.second] }}</span><button type="button" :disabled="!canChangeTreasurePoint(treasureSpec.second, 1)" @click="changeTreasurePoint(treasureSpec.second, 1)">+</button><button class="treasure-max-button" type="button" :disabled="!canChangeTreasurePoint(treasureSpec.second, 1)" @click="maxTreasurePoint(treasureSpec.second)">点满</button></div>
+                    <div class="treasure-point"><strong>{{ treasureSpec.secondName }}</strong><span>{{ treasureDraft.id === 'zhangri' ? `受到攻击伤害 -${treasureDraft.buyi * 2}%` : treasureDraft.id === 'zhengang' ? `攻击 +${treasureDraft.xiaorui * 3}` : treasureDraft.id === 'jingni' ? `攻击伤害无视目标防御 ${(treasureDraft.podi * 1.5).toFixed(1)}%` : treasureDraft.id === 'mingshangouyue' ? `主动、追击主战法伤害 +${treasureDraft.kangli}%` : treasureDraft.id === 'qulu' ? `追击战法伤害 +${treasureDraft.wuwei}%` : treasureDraft.id === 'zhengjiaoqiang' ? `攻击 +${treasureDraft.xiaorui * 3}` : treasureDraft.id === 'kunwu' ? `主动主战法伤害 +${treasureDraft.kangli * 2}%` : treasureDraft.id === 'minghong' ? `攻击、谋略 +${(treasureDraft.yingcai * 1.5).toFixed(1)}` : treasureDraft.id === 'bieming' ? `受到所有伤害 -${treasureDraft.buyi}%` : treasureDraft.id === 'qi' ? `防御 +${treasureDraft.wengu * 3}` : treasureDraft.id === 'bolang' ? `受到主动战法伤害 -${treasureDraft.jianren * 2}%` : treasureDraft.id === 'chengying' ? `谋略 +${(treasureDraft.tianzi * 2.5).toFixed(1)}` : treasureDraft.id === 'jingyangwanren' ? `主动战法伤害 +${treasureDraft.kangli}%` : treasureDraft.id === 'xuanyi' ? `攻击属性 +${treasureDraft.xiaorui}%` : treasureDraft.id === 'renfeng' ? `速度 +${treasureDraft.lingdong * 2}` : treasureDraft.id === 'shaofu' ? `前4回合普攻伤害 +${treasureDraft.xianzhen * 2}%` : treasureDraft.id === 'yanri' ? `主动主战法伤害 +${treasureDraft.kangli}%` : treasureDraft.id === 'dajiang' ? `受到普通攻击伤害 -${treasureDraft.qiangren * 2}%` : treasureDraft.id === 'taie' ? `谋略 +${treasureDraft.mingjing * 2}；初始统率 <3 时防御 +${(treasureDraft.mingjing * 1.5).toFixed(1)}` : treasureDraft.id === 'dalu' ? `受到主动战法伤害 -${treasureDraft.jianren}%` : treasureDraft.id === 'qianjun' ? `控制状态下受到伤害 -${treasureDraft.anzhen}%` : treasureDraft.id === 'jushu' ? `速度 +${treasureDraft.lingdong}` : treasureDraft.id === 'tengshe' ? `攻击 +${treasureDraft.xiaorui * 2}` : treasureDraft.id === 'xiuni' ? `攻击 +${treasureDraft.xiaorui * 2}` : treasureDraft.id === 'shenfeng' ? `攻击、谋略 +${(treasureDraft.yingcai * 1.5).toFixed(1)}` : treasureDraft.id === 'canghai' ? `受到主动战法伤害 -${treasureDraft.jianren}%` : treasureDraft.id === 'xinghan' ? `受到所有伤害 -${treasureDraft.buyi}%` : treasureDraft.id === 'weizhisan_gong' ? `火攻、燃烧伤害 +${treasureDraft.yanshi}%` : treasureDraft.id === 'jinjiu' ? `主动战法伤害 +${treasureDraft.kangli}%` : treasureDraft.id === 'shanjun' ? `攻击属性 +${treasureDraft.xiaorui}%` : treasureDraft.id === 'tongsu' ? `主动、追击主战法伤害 +${treasureDraft.kangli}%` : treasureDraft.id === 'yuanrong' ? `追击伤害 +${treasureDraft.wuwei * 2}%` : treasureDraft.id === 'youpiao' ? `主动策略伤害 +${treasureDraft.miaosuan}%` : treasureDraft.id === 'wuhao' ? `主动、追击主战法伤害 +${treasureDraft.kangli * 2}%` : treasureDraft.id === 'longlin' ? `追击主战法伤害 +${treasureDraft.kangli * 2}%` : treasureDraft.id === 'xushibishou' ? `攻击伤害无视目标防御 ${(treasureDraft.podi * 1.5).toFixed(1)}%` : treasureDraft.id === 'louying' ? `攻击、谋略 +${treasureDraft.yingcai}` : treasureDraft.id === 'tianwen' ? `谋略 +${(treasureDraft.tianzi * 2.5).toFixed(1)}` : `受到所有伤害 -${treasureDraft.buyi}%` }}</span><button type="button" :disabled="!canChangeTreasurePoint(treasureSpec.second, -1)" @click="changeTreasurePoint(treasureSpec.second, -1)">−</button><span>{{ treasureDraft[treasureSpec.second] }}</span><button type="button" :disabled="!canChangeTreasurePoint(treasureSpec.second, 1)" @click="changeTreasurePoint(treasureSpec.second, 1)">+</button><button class="treasure-max-button" type="button" :disabled="!canChangeTreasurePoint(treasureSpec.second, 1)" @click="maxTreasurePoint(treasureSpec.second)">点满</button></div>
                     <div class="treasure-fixed"><strong>{{ treasureSpec.fixedName }}</strong><span>{{ treasureSpec.fixedDesc }}</span></div>
                     <h3>锻造词条（选择一条）</h3>
                     <div class="forge-options">
@@ -1025,6 +1027,14 @@ const resetHeroPoints = () => {
                         <div class="star" :class="{'up': HeroConfig.up >= (i+1)}" v-for="(s,i) in HEROS[HeroConfig.id].star"></div>
                     </div>
                     <div class="add-btn" @click="changeConfig('up',1)"></div>
+                    <label v-if="!earlyGameMode" class="hero-trait">武将特性
+                        <select :value="HeroConfig.heroTrait || ''" @change="HeroConfig.heroTrait = $event.target.value">
+                            <option value="">无</option>
+                            <option v-for="(trait, id) in HERO_TRAITS" :key="id" :value="id">
+                                {{ trait.name }} · {{ trait.attr ? HERO_ATTRIBUTES[trait.attr] : '攻击伤害' }} +{{ trait.percent || trait.attackDamage }}%
+                            </option>
+                        </select>
+                    </label>
                 </div>
                 <div class="army-type-box">
                     <div class="left">兵种</div>
@@ -2015,6 +2025,15 @@ const resetHeroPoints = () => {
                     height: 1.6vw;
                     object-fit: contain;
                 }
+            }
+
+            .hero-trait select {
+                margin-left: .5em;
+                padding: .25em;
+                font: inherit;
+                color: #f6e6b6;
+                border: 1px solid #806c4a;
+                background: #26231f;
             }
 
             .infantry-option {
