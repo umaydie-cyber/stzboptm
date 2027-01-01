@@ -1818,7 +1818,9 @@ export class BattleHero {
         if (this.Storage.duanshouReduction && reductionApplies(this.Storage.duanshouEffect, damageInfo.type)) {
             passiveHitModifiers.push({ name: '断首何怒', value: -this.Storage.duanshouReduction });
         }
-        if (reductionApplies(this.Storage.manwangReduction, damageInfo.type)) passiveHitModifiers.push(this.Storage.manwangReduction);
+        const manwang = this.Storage.manwangReduction;
+        const manwangActive = reductionApplies(manwang, damageInfo.type);
+        if (manwangActive) passiveHitModifiers.push(manwang);
         if (reductionApplies(this.Storage.bubuWeiying, damageInfo.type)) passiveHitModifiers.push(this.Storage.bubuWeiying);
         const duanshou = (damageInfo.type === 1 || damageInfo.type === 2) && attacker.Storage.duanshouNextAttack;
         if (duanshou) passiveHitModifiers.push({ name: '断首何怒', value: -duanshou.value, hero: duanshou.source });
@@ -1881,8 +1883,11 @@ export class BattleHero {
         if (baizhanActive) {
             passiveHitModifiers.push({ name: baizhan.name, value: -baizhan.stacks * baizhan.reductionPerStack });
         }
+        // 已生效的同类被动减伤优先。按本次伤害类型和友军当前状态判断，保留健卒的反击。
         // 百战的层数在受伤后才消耗，最后一层仍占用本次被动减伤。
-        const reduceThisHit = jianzuTriggered && !baizhanActive;
+        const jianzuConflict = jianzuTriggered && (manwangActive ? manwang :
+            baizhanActive && { skill: baizhan, hero: this });
+        const reduceThisHit = jianzuTriggered && !jianzuConflict;
         const bingwu = this.Storage.bingwuReduction;
         if (reductionApplies(bingwu, damageInfo.type)) passiveHitModifiers.push(bingwu);
         const resolvedInfo = { ...damageInfo, ...(reduceThisHit ? { jianzuReduction } : {}),
@@ -1895,9 +1900,9 @@ export class BattleHero {
         const qiqinActive = attacker.Storage.qiqinAllDamageSub?.round === this.Manger.Round;
         const qiqinInSnapshot = damageInfo.damageModifiers?.entries?.some(entry => entry.name === '七擒七纵');
         const applyQiqinToSnapshot = num != null && qiqinActive && !qiqinInSnapshot;
-        if (jianzuTriggered && baizhanActive) {
+        if (jianzuConflict) {
             this.recordEffectConflict(physicalDamage ? '受到攻击伤害降低' : '受到策略攻击伤害降低',
-                { skill: jianzu, hero: this }, { skill: baizhan, hero: this });
+                { skill: jianzu, hero: this }, jianzuConflict);
         } else if (jianzu) this.Manger.Record.pushRecord(this,
             `的【健卒不殆】减伤判定（${reductionRate}%）：${reduceThisHit ? `成功，本次伤害降低${jianzuReduction}%` : '未触发'}`, 1);
         const taoyuan = !passiveReductionOnly && this.Storage.taoyuanStrategyReduction;

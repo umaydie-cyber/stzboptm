@@ -33,8 +33,11 @@ function heroAllocationVariants(config) {
     }));
 }
 
-// 百战无怯与健卒不殆的被动减伤冲突。仍允许手动搭配、测评原队。
-const conflictsWithPassiveReduction = (a, b) =>
+// 健卒不殆与本将的百战无怯、蛮王御众减伤冲突。只过滤推荐，保留原队测评和手动搭配。
+const conflictsWithManwang = (innate, a, b) =>
+    innate === 1367 && (a === 1069 || b === 1069);
+const conflictsWithPassiveReduction = (innate, a, b) =>
+    conflictsWithManwang(innate, a, b) ||
     (a === 1117 && b === 1069) || (a === 1069 && b === 1117);
 
 const skillsById = new Map(__SKILLS__.map(skill => [skill.id, skill]));
@@ -87,9 +90,10 @@ function evaluationSlots(build, evaluation, heroPool, { includeEmptyTreasures, p
             const ownVariants = heroAllocationVariants(hero)
                 .filter(({ extraAttrsAlloc }) => attributeKeys.some(key => extraAttrsAlloc[key] !== Number(currentAllocation[key])))
                 .map(variant => ({ id: heroId, ...variant }));
-            const available = preserveSkills
-                ? replacements.filter(candidate => canKeepSkills(hero, candidate.army, candidate.skill))
-                : replacements;
+            const [first, second] = hero.equipskill.map(Number);
+            const available = replacements.filter(candidate =>
+                !conflictsWithManwang(candidate.skill, first, second) &&
+                (!preserveSkills || canKeepSkills(hero, candidate.army, candidate.skill)));
             return { heroId, heroIndex, currentAllocation, candidates: [...available, ...ownVariants] };
         });
     }
@@ -100,14 +104,15 @@ function evaluationSlots(build, evaluation, heroPool, { includeEmptyTreasures, p
     ]);
     const candidates = __SKILLS__.filter(skill => skill.study === true && !usedSkills.has(skill.id));
     return build.heros.flatMap((hero, heroIndex) => {
-        const army = effectiveArmy(__HEROS__.find(item => item.id === Number(hero.id)), hero);
+        const unit = __HEROS__.find(item => item.id === Number(hero.id));
+        const army = effectiveArmy(unit, hero);
         const eligible = candidates.filter(skill => skillSupportsArmy(skill, army));
         return hero.equipskill.flatMap((skillId, slotIndex) => {
             if (!Number(skillId)) return [];
             return [{ heroId: hero.id, heroIndex, slotIndex, skillId,
                 candidates: eligible.filter(skill =>
                     !conflictsWithAwakening(skill.id, hero.equipskill[1 - slotIndex]) &&
-                    !conflictsWithPassiveReduction(skill.id, Number(hero.equipskill[1 - slotIndex])) &&
+                    !conflictsWithPassiveReduction(unit?.skill, skill.id, Number(hero.equipskill[1 - slotIndex])) &&
                     canEquipZhenjiCuifengSkill(build, heroIndex, slotIndex, skill.id)) }];
         });
     });
@@ -194,7 +199,7 @@ function skillPairCandidates(build, heroIndex, skillIds) {
     for (let i = 0; i < eligible.length; i++) {
         for (let j = i + 1; j < eligible.length; j++) {
             if (conflictsWithAwakening(eligible[i], eligible[j])) continue;
-            if (conflictsWithPassiveReduction(eligible[i], eligible[j])) continue;
+            if (conflictsWithPassiveReduction(hero.skill, eligible[i], eligible[j])) continue;
             const equipskill = [eligible[i], eligible[j]];
             const heros = [...build.heros];
             heros[heroIndex] = { ...current, equipskill,

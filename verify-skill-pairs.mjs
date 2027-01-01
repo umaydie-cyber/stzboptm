@@ -29,6 +29,35 @@ try {
             assert(!(ids.includes(1117) && ids.includes(1069)), '单槽替换也不推荐冲突减伤');
         }
     }
+    const meng = { ...hero, id: 1331, equipskill: [1069, 1079] };
+    const mengBuild = { ...blue, heros: [meng] };
+    const mengPairs = prepareSkillPairEvaluation({
+        ...context, build: mengBuild, skillIds: [1069, 1079, 1080]
+    });
+    assert.equal(mengPairs.pairCount, 1, '孟获双槽不推荐健卒不殆');
+    assert.equal(mengPairs.total, 12, '仍可测评携带健卒的原队');
+    for (const equipskill of [[1069, 1079], [1079, 1080]]) {
+        const build = { ...blue, heros: [{ ...meng, equipskill }] };
+        const slots = prepareBuildEvaluation({ ...context, build, evaluation: 'skill' });
+        assert(slots.jobCount > context.opponents.length);
+        for (let i = context.opponents.length; i < slots.jobCount; i++) {
+            assert(!slots.job(i).config.red.heros[0].equipskill.includes(1069), '换一槽也不推荐冲突搭配');
+        }
+    }
+    const teammate = { ...dianwei, equipskill: [1079, 1080] };
+    const allyPairs = prepareSkillPairEvaluation({
+        ...context, build: { ...blue, heros: [teammate, { ...meng, equipskill: [0, 0] }] },
+        skillIds: [1069, 1079, 1080]
+    });
+    assert.equal(allyPairs.pairCount, 3, '不限制孟获的普通友军携带健卒');
+    for (const preserveSkills of [false, true]) {
+        const build = { ...blue, heros: [{ ...teammate, equipskill: [1069, 1079] }] };
+        const heroes = prepareBuildEvaluation({ ...context, build, evaluation: 'hero', preserveSkills });
+        assert(heroes.jobCount > context.opponents.length);
+        for (let i = 0; i < heroes.jobCount; i++) {
+            assert.notEqual(heroes.job(i).config.red.heros[0].id, 1331, '保留健卒换将时不推荐孟获');
+        }
+    }
     const preview = prepareSkillPairEvaluation(context);
     assert.equal(preview.pairCount, 15);
     assert.equal(preview.total, 90); // 原搭配已在集合中，只算一次。
