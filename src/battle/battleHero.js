@@ -928,13 +928,14 @@ export class BattleHero {
                             }
                         }
                         if (burst && !this.Manger.Over && this.Arms > 0) {
+                            // 按首次追击结算后的存活队列重新选敌，原目标仍可入选。
                             const enemies = this.BattleCamp === 'blue' ? this.Manger.RedTeam.hero : this.Manger.BlueTeam.hero;
-                            const eligible = enemies.filter(hero => hero !== target && hero.Arms > 0 &&
-                                Math.abs(this.Index - hero.Index) <= this.Limit);
-                            if (eligible.length) {
-                                const extra = eligible[Math.floor(random() * eligible.length)];
-                                this.Manger.Record.pushRecord(this, `的【元戎·迸发】使【${skill.name}】额外选取${extra.Name}`, 1);
-                                skill.callskill(this, extra, { extraTarget: true });
+                            const inRange = this.getTarget(this.Limit, Infinity);
+                            const [extra] = pickRandomTargets(enemies.filter(hero => inRange.includes(hero)), 1);
+                            if (extra) {
+                                const selection = skill.randomTargets ? '' : `，选取${extra.Name}${extra === target ? '（原目标）' : ''}`;
+                                this.Manger.Record.pushRecord(this, `的【元戎·迸发】使【${skill.name}】额外触发一次${selection}`, 1);
+                                skill.callskill(this, extra);
                             }
                         }
                     } finally {

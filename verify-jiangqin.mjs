@@ -85,11 +85,16 @@ try {
         assert.equal(missed.hits.length, 0);
         missed.checkRate(50); // 追击被规避仍算成功发动。
 
-        const burst = setup([], { id: 'yuanrong', xianzhen: 6, wuwei: 6, forge: 'benxi', forgeValue: 6 });
-        burst.owner.callPursuitSkill(burst.target);
-        assert.deepEqual(burst.hits.map(h => h[0]), [burst.target.Id, burst.other.Id]);
-        burst.checkRate(56); // 元戎·迸发额外选取目标，只算一次发动。
-        assert.ok(burst.battle.Record.Records.some(r => /发动率为56%.*元戎·奔袭\+6%.*自身累计\+10/.test(r.msg)));
+        // 固定随机值 0 让迸发选取敌方大营，首次追击分别打敌方前锋和大营。
+        for (const sameTarget of [false, true]) {
+            const burst = setup([], { id: 'yuanrong', xianzhen: 6, wuwei: 6, forge: 'benxi', forgeValue: 6 });
+            const first = sameTarget ? burst.other : burst.target;
+            burst.owner.callPursuitSkill(first);
+            assert.deepEqual(burst.hits.map(h => h[0]), [first.Id, burst.other.Id]);
+            assert.equal(burst.owner.RATE_VAL[main.id].value, 20, '迸发选中同人或不同人都应累计两次');
+            burst.checkRate(66);
+            assert.ok(burst.battle.Record.Records.some(r => /发动率为66%.*元戎·奔袭\+6%.*自身累计\+20/.test(r.msg)));
+        }
 
         const repeat = setup([1052]);
         repeat.owner.callCommandSkill();
