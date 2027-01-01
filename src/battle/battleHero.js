@@ -1656,8 +1656,12 @@ export class BattleHero {
             return;
         }
         if (this.Storage.evadeNextDamage && !damageInfo.ignoreEvasion) {
+            const evasion = this.Storage.evadeNextDamage.skill;
             this.Storage.evadeNextDamage = false;
-            this.Manger.Record.pushRecord(this, '规避了本次伤害', 1);
+            const source = damageInfo.kind || skill?.name;
+            this.Manger.Record.pushRecord(this, evasion
+                ? `的【${evasion.name}】规避了本次伤害${source ? `（${source}）` : ''}`
+                : '规避了本次伤害', 1);
             return;
         }
         if (this.Storage.weiciEvasionRound === this.Manger.Round && !damageInfo.ignoreEvasion) {
@@ -2643,91 +2647,12 @@ export class BattleHero {
         this.StateFlag.attackLimit = true;
     }
 
-    //(镇静)清除所有控制与恐慌 妖术 燃烧 动摇 围困 
-    clearDebuff(skill, hero, types = ["主动", "追击"]) {
-        if (skill.type === 2) return this.clearActiveDebuffs(skill);
+    // 镇静按负面效果的来源过滤。垒实迎击自身是被动，默认仍只净化主动和追击。
+    clearDebuff(skill, hero, types) {
         this.Manger.Record.pushActionRecord(this, hero, "受到了", `【${skill.name}】的镇静`);
-
-        let clear = false;
-        if (this.State.confusion.rounds > 0) {
-            this.State.confusion.rounds = 0;
-            this.Manger.Record.pushRecord(this, "的混乱效果被消除了", 1)
-            clear = true;
-        }
-
-        if (this.State.rage.rounds > 0) {
-            this.State.rage.rounds = 0;
-            this.StateFlag.rage = false;
-            this.Manger.Record.pushRecord(this, "的暴走效果被消除了", 1);
-            clear = true;
-        }
-
-        if (this.State.taunt.rounds > 0) {
-            this.State.taunt.rounds = 0;
-            this.StateFlag.taunt = false;
-            this.Manger.Record.pushRecord(this, '的挑衅效果被消除了', 1);
-            clear = true;
-        }
-
-        if (this.State.activeLimit.rounds > 0) {
-            this.State.activeLimit.rounds = 0;
-            this.Manger.Record.pushRecord(this, "的犹豫效果被消除了", 1)
-            clear = true;
-        }
-
-        if (this.State.attackLimit.rounds > 0) {
-            this.State.attackLimit.rounds = 0;
-            this.Manger.Record.pushRecord(this, "的怯战效果被消除了", 1)
-            clear = true;
-        }
-
-        let skillTypeName2Id = {
-            "主动": 2,
-            "指挥": 1,
-            "追击": 3,
-            "被动": 4
-        }
-        let claerType = [];
-        types.forEach(e => {
-            claerType.push(skillTypeName2Id[e])
-        });
-
-        const shanji = this.Storage.shanjiNextAttack;
-        if (shanji && claerType.includes(shanji.skill.type)) {
-            delete this.Storage.shanjiNextAttack;
-            this.Manger.Record.pushActionRecord(this, shanji.source, '消除了来自', `【${shanji.skill.name}】的攻击降伤效果`, 1);
-            clear = true;
-        }
-
-        // 清除执行堆里的负面效果
-        for (const key in this.HOOKS) {
-            const element = this.HOOKS[key];
-
-            for (const key2 in element) {
-                const hook = element[key2];
-                debug?.(hook);
-                //如果类型是需要清除的类型且是负面效果
-                if (claerType.includes(hook.skill.type) && hook.type == "debuff" && hook.canClear == true) {
-                    clear = true;
-                    hook.cleanup?.();
-                    delete this.HOOKS[key][key2];
-                    this.Manger.Record.pushActionRecord(this, hook.hero, "消除了来自", `【${hook.skill.name}】的负面效果`, 1);
-                }
-            }
-        }
-
-        if (!clear) this.Manger.Record.pushRecord(this, "没有效果可消除", 1);
-
-        // 战法类型优先级
-        // let skillTypeLevel = {
-        //     2: 1, // 主动
-        //     3: 1, // 追击
-        //     1: 2, // 指挥
-        //     4: 3 // 被动
-        // }
-
-
-        //TODO 后续添加 暴走 恐慌 妖术 燃烧 动摇 围困 时添加清除
+        if (!types) return this.clearActiveDebuffs(skill);
+        const typeIds = { 指挥: 1, 主动: 2, 追击: 3, 被动: 4 };
+        return this.clearAllHarmfulEffects(skill, types.map(type => typeIds[type]));
     }
 
     clearActiveDebuffs(skill) {
