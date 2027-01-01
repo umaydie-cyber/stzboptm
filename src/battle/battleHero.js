@@ -1468,22 +1468,24 @@ export class BattleHero {
         if (!seal || damage <= 0 || seal.source.Arms <= 0) return damage;
         const absorbed = Math.min(damage, Math.round(damage * seal.rate / 100));
         seal.source.Storage.yuxiAbsorbed = (seal.source.Storage.yuxiAbsorbed || 0) + absorbed;
-        this.Manger.Record.pushRecord(this, `的【玉玺】承担${absorbed}伤害，剩余${damage - absorbed}伤害`, 1);
+        this.Manger.Record.pushActionRecord(seal.source, this, '的【玉玺】效果为',
+            `承担了${absorbed}兵力的伤害(${seal.source.Storage.yuxiAbsorbed})，剩余${damage - absorbed}伤害`, 1);
         return damage - absorbed;
     }
 
-    settleYuxiDamage(source, skill, damage) {
+    settleYuxiDamage(source, skill, damage, damageInfo) {
         if (this.Manger.Over || this.Arms <= 0 || damage <= 0) return;
-        // 玉玺伤害不走攻击、策略或通用增减伤，也无视规避；仅玉玺自身可以再次承担。
+        // 本次只承担一次，重新承担的部分累计到下一回合。玉玺无视规避与增减伤。
+        this.Manger.Record.pushActionRecord(null, this, '【玉玺】对', `发动策略攻击（${damage}伤害）`, 1);
         const remaining = this.absorbYuxiDamage(damage);
         const loss = Math.min(this.Arms, remaining);
         this.Arms -= loss;
         this.HurtArms += Math.floor(loss * 0.95);
         if (this.Arms === 0) this.HurtArms = Math.floor(this.HurtArms * 0.6);
         this.Manger.addStat(source, skill, loss, 0);
-        this.Manger.Record.pushRecord(this, `受到【玉玺】伤害，损失 ${loss} 兵力(${this.Arms})`, 1);
+        this.Manger.Record.pushActionRecord(source, this, '【玉玺】的效果使', `损失了${loss}兵力(${this.Arms})`, 1);
         if (this.Posname === '大营' && this.Arms === 0) this.Manger.Over = true;
-        if (loss > 0) this.callHook('实际受伤后', loss, null, source);
+        if (loss > 0) this.callHook('实际受伤后', loss, damageInfo, source);
     }
 
     // 仅在效果确认施加后、属性写入前调用。到期、净化和撤销不属于新效果。
@@ -1613,7 +1615,7 @@ export class BattleHero {
                 return dianwei.beHurt(attacker, { ...damageInfo, dianweiRedirected: true }, skill, num, record);
             }
         }
-        if (damageInfo.yuxiSettlement) return this.settleYuxiDamage(attacker, skill, num);
+        if (damageInfo.yuxiSettlement) return this.settleYuxiDamage(attacker, skill, num, damageInfo);
         // 白衣、匠心及势无加持的烈火已在施加时标记无视规避，不能消耗铁壁营的首次规避。
         const liehuoSnapshot = skill?.id === 1071 && damageInfo.type === 4;
         // 仅手动引爆按旧火保存的单跳值逐次结算。保留规避、分摊、实际兵损及受伤响应。

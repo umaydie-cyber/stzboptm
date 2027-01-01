@@ -867,9 +867,14 @@ export const __SKILLS__ = [
                     // 两侧分别监听每次实际伤害，层数随武将和伤害类型独立保存。
                     const stacks = { [physical]: 0, [strategy]: 0 };
                     const onDamage = (damage, info) => {
-                        if (damage <= 0 || target.Arms <= 0 || ![1, 2, 3, 4].includes(info?.type)) return;
+                        // 玉玺自己发动策略攻击，只有实际扣兵的袁术判定策略易伤。
+                        const sealHit = !friendly && info?.yuxiSettlement;
+                        if (damage <= 0 || target.Arms <= 0 || (!sealHit && ![1, 2, 3, 4].includes(info?.type))) return;
                         const key = info.type === 1 || info.type === 3 ? physical : strategy;
-                        if (stacks[key] >= 5 || !getRandomBool(self.getRealSkillRate(60))) return;
+                        if (stacks[key] >= 5) return;
+                        const chance = self.getRealSkillRate(60);
+                        if (sealHit) record.pushActionRecord(target, self, '来自', `的【${this.name}】当前生效几率为${chance}%`, 1);
+                        if (!getRandomBool(chance)) return;
                         if (!target.addState(key, perLayer, -1, this, self, true)) return;
                         stacks[key]++;
                         record.pushRecord(target, `【${this.name}】${key === physical ? '物理' : '策略'}${friendly ? '增伤' : '易伤'}已叠加${stacks[key]}/5层`, 1);
@@ -7046,11 +7051,12 @@ export const __SKILLS__ = [
     },
     {
         id: 1095, name: '僭号天子',
-        desc: '战斗开始后获得玉玺：我军全体受到的所有伤害由玉玺承担32.0%，袁术每20点防御提高1个百分点，最高100%；第二回合起，每回合开始时玉玺对袁术造成其上一回合承担所有伤害，袁术仅受到来自玉玺伤害的50%，该比例每回合上升10%。玉玺造成的伤害无视规避，不受袁术属性及增减伤影响，且可再次被玉玺承担',
+        desc: '战斗开始后获得玉玺，为我军全体（含袁术）承担伤害。袁术有效防御为80时承担32%，每增减20点防御，承担比例相应增减1个百分点，最高100%。第2回合起，每回合开始时玉玺按上回合累计承担量的50%对袁术发动策略攻击，结算比例每回合提高10个百分点，最高100%。该伤害无视规避，不受袁术属性及增减伤影响，玉玺可再次承担并计入本回合累计量。',
         level: 'S', type: 1, target: 3, target_type: 'team', limit: 3, rate: '--', study: false,
         callskill: function (self) {
             self.Manger.Record.pushRecord(self, `发动【${this.name}】`);
-            const rate = Math.min(100, 32 + self.Attrs.def / 20);
+            // 按指挥发动时的有效防御锁定，单位为百分点。只在显示时舍入比例。
+            const rate = Math.min(100, 32 + (self.Attrs.def - 80) / 20);
             const allies = commandRecipients(self.BattleCamp === 'blue' ? self.Manger.BlueTeam.hero : self.Manger.RedTeam.hero, this);
             self.Storage.yuxiAbsorbed = 0;
             for (const ally of allies) {
